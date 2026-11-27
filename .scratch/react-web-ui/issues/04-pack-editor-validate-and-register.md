@@ -1,6 +1,6 @@
 # 04: Pack Editor — dry-run validate and register a pack / Pack Version
 
-**Status:** ready-for-agent
+**Status:** done (2026-11-27, delivered as react-pack-editor 01–04, last commit `7366503`)
 **Blocked by:** 03
 **Detailed spec:** `.scratch/react-pack-editor/spec.md` (2026-11-27; supersedes the "What to build" and acceptance criteria below: a keyword editor like the prototype, not a JSON editor, tested as rendered screens only).
 

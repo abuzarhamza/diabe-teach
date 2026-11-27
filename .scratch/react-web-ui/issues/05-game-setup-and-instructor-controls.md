@@ -2,6 +2,7 @@
 
 **Status:** ready-for-agent
 **Blocked by:** 02, 03
+**Detailed spec:** `.scratch/react-game-setup/spec.md` (2026-11-27; supersedes the "What to build" and acceptance criteria below: classroom games only, two round timers with the other phases teacher-paced, no `study-rct`, solo left to 13).
 
 **What to build:**
 - `sessionsApi.createSession`, `transitionPhase`, `extendPhase`, `endSession`, `leaveSession`.
