@@ -24,7 +24,7 @@ Preconditions:
 
 Steps:
 
-- **`topbar-shown`.** After signing in, tab 1 is at `/setup`. The `header.top` reads "Packs Signed in as panel.teacher@example.edu Sign out" (`link "Packs"` in `navigation "Teacher screens"`, `button "Sign out"`), and the heading "Game setup" is shown. Wait for `/setup` after `Sign in` before you `navigate` anywhere.
+- **`topbar-shown`.** After signing in, tab 1 is at `/setup`. The `header.top` reads "Packs Signed in as panel.teacher@example.edu Sign out" (`link "Packs"` in `navigation "Teacher screens"`, `button "Sign out"`), and the Game setup form is shown. Wait for `/setup` after `Sign in` before you `navigate` anywhere.
 - **`panel-shown`.** `navigate` tab 1 to `/login`. The form `Teacher sign in` is absent, and the page shows "Signed in as panel.teacher@example.edu", `link "Continue to Game setup →"` and `button "Sign out"`. The `Join a game` form is still below.
 - **`panel-continue`.** Click `Continue to Game setup →`. The path becomes `/setup`.
 - **`second-tab-sync` (prepare).** `tabs_create_mcp` (tab 2) and `navigate` to `/login`. It shows the panel.
@@ -38,4 +38,5 @@ Steps:
 - The TopBar Sign out is the race that jsdom tests missed. A regression shows "Sign in to continue." after a deliberate Sign out. Read the alert straight after the click, and again after 2 s.
 - Another tab at `/setup` **should** show "Sign in to continue." when signed out elsewhere. The no-alert rule applies only to the tab where the teacher clicked.
 - The one-time reason is in `sessionStorage` per tab, and a reload of `/login` clears it. Don't reload before reading.
+- The game screen (`/sessions/<id>`) has no TopBar, so there is no Sign out there. Sign out from `/setup` or the panel.
 - The panel reads the token from storage and doesn't call the API, so a token from an earlier run still shows the panel. `/setup` then calls `/accounts/me`, which can answer 401 because the database is new.

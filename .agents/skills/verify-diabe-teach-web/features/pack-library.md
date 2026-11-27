@@ -36,7 +36,7 @@ Steps:
 - **`library-unarchive`.** Click `Unarchive pack Endocrine Pathophysiology Intro`. The pack loses "Archived" and shows `Start Game with Pack` and `Archive` again.
 - **`detail-sections`.** Click `link "Endocrine Pathophysiology Intro"`. The path is `/packs/endocrine-intro`. Read each `section h3` and its text: Board "3 × 3 board · chains of 3+ cards · any of the 8 neighbouring cards", Semantic Domains (Hormones & Signaling, Glucose Metabolism), Keyword Cards grouped by domain ("Hormones & Signaling (4)" …), Adjudication Rubric (Evaluator, Subject, criteria), Assessment questions "This pack has no assessment questions.", Survey items "This pack has no perception survey.". Record and screenshot.
 - **`detail-system-pack`.** `navigate` to `/packs/diabe-teach`. The header shows "v1.0.0" and "System Pack", there is no Archive/Unarchive button, and the question and survey lists are filled.
-- **`start-game`.** Click `link "Start Game with Pack Diabe-teach: …"`. The path is `/setup` with search `?packId=diabe-teach`, heading "Game setup". Game Setup loads the pack list (`GET /api/v1/packs -> 200`) and the radio for `diabe-teach` in `Pick a topic` is checked.
+- **`start-game`.** Click `link "Start Game with Pack Diabe-teach: …"`. The path is `/setup` with search `?packId=diabe-teach`, heading "Game setup". Game Setup loads the pack list (`GET /api/v1/packs -> 200`) and the radio for `diabe-teach` in `Pick a topic` is checked. The rest of Setup is in [Game Setup](./game-setup.md); a good moment for its archived-`?packId` bullet is right after `library-archive`.
 - **Finish.** Click `Sign out`, close the tab, run cleanup.
 
 ## Gotchas
