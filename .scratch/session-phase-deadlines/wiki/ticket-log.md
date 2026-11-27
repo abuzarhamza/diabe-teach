@@ -186,3 +186,20 @@
 - Research agent `research-05` (Herdr `t9`) wrote `.scratch/research/game-setup-api-contract.md` as of `8a6b428`. It found six places where the contract and the code disagree: a solo game starts in `pretest`, not Round 1; only the instructor may change phase; `advance` from `completed` is a 200 no-op; `study-rct` behaves like `classroom`; `adjudicationMode` is not enforced; the public state has no `timerConfig`. The spec corrects the first three in the OpenAPI descriptions; the rest are recorded only.
 - Spec `.scratch/react-game-setup/spec.md` supersedes ticket 05's "What to build". Ticket 04's status was corrected to done (it was delivered as react-pack-editor 01–04, last commit `7366503`). The umbrella spec's open question (b) is marked answered.
 - Next: `to-tickets` on the new spec.
+
+## 2026-11-27: react-game-setup 01–06 and a verify-web maintain pass
+
+The user approved the 6-ticket breakdown unchanged (`6dd1a2a`). Branch `feat/react-game-setup`, stacked on `feat/react-packs` (PR #10). Each ticket was one Herdr agent, run one at a time in the order 01, 03, 02, 04, 05, 06. Every ticket passed all checks except the known lint baselines (root 29, boundaries 6).
+
+| ticket | commit | tests | live check |
+|---|---|---|---|
+| 01 Teacher starts a Classroom Game | `099a2c9` | 1179 | Room Code shown with no state request first |
+| 03 Phase timer | `950d3ff` | 1201 | countdown, low, Time's up, Teacher-paced |
+| 02 Setup refusals | `5d991fd` | 1216 | archived and unknown `?packId`; keyboard-only start |
+| 04 Next phase | `3b83609` | 1236 | learner followed in 1.3 s |
+| 05 +1 min and End game | `3aa1cf6` | 1252 | both timers moved; two-click End |
+| 06 Learner leaves | `ff95b37` | 1261 | roster showed "(left)" 2.9 s after the click |
+
+- `11fb469`: the AGENTS.md "Node on PATH" note now says the pre-commit hook needs Node too (gs-01's friction).
+- `11ec339`: maintain pass on `verify-diabe-teach-web`, outcome "changed". It added the game-setup and two-tab instructor-controls recipes, and all 9 features passed live. Evidence is at `.verification/maintain-web-2026-11-27-gs/`; Claude checked it for tokens and found none.
+- Correction to the spec (`5483301`): it said the generated request schemas stay untouched, but OpenAPI descriptions flow into the generated module, so ticket 04 had to regenerate it.
