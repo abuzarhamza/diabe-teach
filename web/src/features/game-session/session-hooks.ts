@@ -3,7 +3,7 @@ import type { JoinedSession, PublicSessionState } from "../../api/sessions-api.t
 import type { RoundTimers } from "../../domain/game-setup.ts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { clearSeat } from "../../api/session-seat-store.ts";
-import { advancePhase, createSession, getSessionState, joinSession } from "../../api/sessions-api.ts";
+import { advancePhase, createSession, endSession, extendPhase, getSessionState, joinSession } from "../../api/sessions-api.ts";
 import { classroomGameRequest } from "../../domain/game-setup.ts";
 import { phaseActionRefusal } from "../../domain/phase-actions.ts";
 import { useSessionSeat } from "./use-session-seat.ts";
@@ -83,18 +83,18 @@ export function useCreateClassroomGame({ onSuccess }: CreateGameCallbacks) {
   });
 }
 
-// Move the class to the next phase: POST /phase { action: "advance" } with the instructor seat. The
-// reply's state goes straight into the cache, so this screen updates without waiting for the poll
-// (learners follow on theirs). A "moved on" 409 asks for the state again; a 403 forgets the seat the
-// server no longer accepts, so the Session Shell shows its no-seat screen.
-export function useAdvancePhase(sessionId: string) {
+// An instructor phase action (advance, +1 min, end) that answers with the new state. The reply's state
+// goes straight into the cache, so this screen updates without waiting for the poll (learners follow on
+// theirs). A "moved on" 409 asks for the state again; a 403 forgets the seat the server no longer
+// accepts, so the Session Shell shows its no-seat screen.
+function usePhaseAction(sessionId: string, call: (sessionId: string) => Promise<PublicSessionState>) {
   const queryClient = useQueryClient();
   const seat = useSessionSeat(sessionId);
   const key = sessionStateKey(sessionId, seat?.token);
   return useMutation<PublicSessionState, ApiHttpError, void>({
     // The call `mutate()` makes.
-    mutationFn: () => advancePhase(sessionId),
-    // Runs once the server has moved the game: show the new phase at once.
+    mutationFn: () => call(sessionId),
+    // Runs once the server has changed the game: show it at once.
     onSuccess: (state) => {
       queryClient.setQueryData(key, state);
     },
@@ -107,4 +107,19 @@ export function useAdvancePhase(sessionId: string) {
         clearSeat(sessionId);
     },
   });
+}
+
+// Move the class to the next phase: POST /phase { action: "advance" }.
+export function useAdvancePhase(sessionId: string) {
+  return usePhaseAction(sessionId, advancePhase);
+}
+
+// Give the current timed phase one more minute: POST /phase/extend { seconds: 60 }.
+export function useExtendPhase(sessionId: string) {
+  return usePhaseAction(sessionId, extendPhase);
+}
+
+// End the game for everyone: POST /end, no body.
+export function useEndGame(sessionId: string) {
+  return usePhaseAction(sessionId, endSession);
 }

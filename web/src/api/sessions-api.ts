@@ -94,6 +94,26 @@ export async function advancePhase(sessionId: string): Promise<PublicSessionStat
   return response.state;
 }
 
+// POST /api/v1/sessions/{sessionId}/phase/extend (200), extendSessionPhase, with `{ seconds: 60 }` and this
+// tab's instructor seat. The server moves the deadline to max(phaseEndsAt, now) + 60 s, so an expired
+// phase reopens.
+export async function extendPhase(sessionId: string): Promise<PublicSessionState> {
+  const response = await apiRequest<{ state: PublicSessionState }>("POST", `/api/v1/sessions/${encodeURIComponent(sessionId)}/phase/extend`, {
+    body: { seconds: 60 },
+    auth: seatAuth(sessionId),
+  });
+  return response.state;
+}
+
+// POST /api/v1/sessions/{sessionId}/end (200), endGameSession, with no body and this tab's instructor seat:
+// moves the game straight to `completed`.
+export async function endSession(sessionId: string): Promise<PublicSessionState> {
+  const response = await apiRequest<{ state: PublicSessionState }>("POST", `/api/v1/sessions/${encodeURIComponent(sessionId)}/end`, {
+    auth: seatAuth(sessionId),
+  });
+  return response.state;
+}
+
 // docs/api/openapi.yaml SessionTimerConfig: whole seconds per phase, or null for a teacher-paced phase.
 // A field left out gets the server's default (15–20 minutes), so it is not teacher-paced.
 export interface SessionTimerConfig {

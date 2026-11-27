@@ -1,22 +1,28 @@
 import type { PublicSessionState } from "../../api/sessions-api.ts";
 import type { PhaseScreen } from "../../domain/session-phase.ts";
 import { Link } from "react-router";
-import { ALREADY_MOVED_ON, phaseActionRefusal } from "../../domain/phase-actions.ts";
+import { ALREADY_MOVED_ON, offersExtend, phaseActionRefusal } from "../../domain/phase-actions.ts";
 import { nextPhaseLabel } from "../../domain/session-phase.ts";
+import { ConfirmButton } from "../shared/ConfirmButton.tsx";
 import { ErrorBanner } from "../shared/ErrorBanner.tsx";
 import { PhaseTimer } from "./PhaseTimer.tsx";
-import { useAdvancePhase } from "./session-hooks.ts";
+import { useAdvancePhase, useEndGame, useExtendPhase } from "./session-hooks.ts";
 
 interface InstructorControlsProps {
   screen: PhaseScreen;
   state: PublicSessionState;
 }
 
-// The instructor's control bar on the game screen: the phase timer and the next-phase button, named by
-// where it leads. Every control is disabled while an action is in flight. Once the game has ended, the
-// bar gives way to "Start a new game". What shows comes only from `phaseScreen`.
+// The instructor's control bar on the game screen: the phase timer, the next-phase button (named by
+// where it leads), "+1 min" while the phase has a deadline, and "End game" with an in-page confirm. Every
+// control is disabled while any action is in flight, and the banner shows the latest action's refusal.
+// Once the game has ended, the bar gives way to "Start a new game". What shows comes only from
+// `phaseScreen` and the phase timer rules.
 export function InstructorControls({ screen, state }: InstructorControlsProps) {
   const advance = useAdvancePhase(state.sessionId);
+  const extend = useExtendPhase(state.sessionId);
+  const end = useEndGame(state.sessionId);
+  const actions = [advance, extend, end];
   const label = nextPhaseLabel(state.currentPhase);
 
   if (screen.canStartNewGame) {
@@ -26,22 +32,41 @@ export function InstructorControls({ screen, state }: InstructorControlsProps) {
       </div>
     );
   }
-  if (!screen.canAdvance)
+  if (!screen.canAdvance && !screen.canEnd)
     return null;
 
-  const busy = advance.isPending;
-  const refusal = advance.error && phaseActionRefusal(advance.error);
+  // Pressing one action clears the others' refusals, so the banner speaks of the latest only.
+  function run(action: typeof advance) {
+    actions.filter(other => other !== action).forEach(other => other.reset());
+    action.mutate();
+  }
+
+  const busy = actions.some(action => action.isPending);
+  const error = actions.find(action => action.error)?.error ?? null;
+  const refusal = error && phaseActionRefusal(error);
   return (
     <section className="bar" aria-label="Game controls">
       <PhaseTimer timing={state} />
-      {label && (
-        <button className="btn primary" type="button" disabled={busy} onClick={() => advance.mutate()}>
+      {offersExtend(screen, state) && (
+        <button className="btn" type="button" disabled={busy} onClick={() => run(extend)}>+1 min</button>
+      )}
+      {screen.canAdvance && label && (
+        <button className="btn primary" type="button" disabled={busy} onClick={() => run(advance)}>
           {label}
         </button>
       )}
+      {screen.canEnd && (
+        <ConfirmButton
+          label="End game"
+          question="End the game for everyone?"
+          confirmLabel="Yes, end the game"
+          disabled={busy}
+          onConfirm={() => run(end)}
+        />
+      )}
       <ErrorBanner
         alert
-        error={advance.error}
+        error={error}
         sentence={refusal === "moved-on"
           ? ALREADY_MOVED_ON
           : null}
