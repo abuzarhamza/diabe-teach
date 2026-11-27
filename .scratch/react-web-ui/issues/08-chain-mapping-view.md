@@ -2,6 +2,7 @@
 
 **Status:** ready-for-agent
 **Blocked by:** 05
+**Detailed spec:** `.scratch/react-chain-mapping/spec.md` (2026-11-27; supersedes the "What to build" and acceptance criteria below: `minChainLength` added to the API's dealt board, teacher sees board + live chain list, non-touching cards disabled).
 
 **What to build:** `domain/chain-path.ts` (Chebyshev-8 adjacency, no duplicate cells, click-last-to-pop, `minChainLength` check, selectable-cells set); `sessionsApi.submitChain`; `views/ChainMappingView.tsx` rendering `state.activeBoard`, highlighting selectable cells, Undo/Clear, `narrativeExplanation` + optional `stepRationales`, list of my submitted chains. Look from `participant.html` board. Instructor sees the board read-only (`teacher.html`).
 

@@ -203,3 +203,17 @@ The user approved the 6-ticket breakdown unchanged (`6dd1a2a`). Branch `feat/rea
 - `11fb469`: the AGENTS.md "Node on PATH" note now says the pre-commit hook needs Node too (gs-01's friction).
 - `11ec339`: maintain pass on `verify-diabe-teach-web`, outcome "changed". It added the game-setup and two-tab instructor-controls recipes, and all 9 features passed live. Evidence is at `.verification/maintain-web-2026-11-27-gs/`; Claude checked it for tokens and found none.
 - Correction to the spec (`5483301`): it said the generated request schemas stay untouched, but OpenAPI descriptions flow into the generated module, so ticket 04 had to regenerate it.
+
+## 2026-11-27: Chain Mapping spec (react-web-ui 08)
+
+- Research agent `research-08` (Herdr `t17`) wrote `.scratch/research/chain-mapping-api-contract.md` as of `db31412`. It found seven places where the contract and the code disagree:
+  - `orthogonal-4` is not enforced
+  - the 201 reply omits `stepRationales`
+  - the contract doesn't say submission is participant-only
+  - topology is checked before phase and time
+  - `roundNumber` is parsed with `parseInt` on submit
+  - the narrative is not trimmed
+  - adjudication has no phase check
+- It also found that the state's board lacks `minChainLength`, and the pack call returns only the latest Pack Version.
+- Spec `.scratch/react-chain-mapping/spec.md` supersedes ticket 08's "What to build". It includes one server change: the dealt board records `minChainLength`, and submission checks against it.
+- Next: `to-tickets` on the new spec.
