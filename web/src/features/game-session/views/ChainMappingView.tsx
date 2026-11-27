@@ -8,6 +8,7 @@ import { submissionsOpen } from "../../../domain/phase-timer.ts";
 import { ErrorBanner } from "../../shared/ErrorBanner.tsx";
 import { useRoundChains, useSubmitChain } from "../session-hooks.ts";
 import { useClockNow } from "../use-clock-now.ts";
+import { CHAIN_STATUS } from "./chain-status.ts";
 import { ChainBoard } from "./ChainBoard.tsx";
 
 interface ChainMappingViewProps {
@@ -33,13 +34,6 @@ function submitHint(blocker: SubmitBlocker, minChainLength: number): string {
       return "You've already submitted this chain.";
   }
 }
-
-// The status words and class of a submitted chain (look from claudPoc/concept-chain/shared.js statusBadge).
-const CHAIN_STATUS: Record<SubmittedChainListItem["status"], { className: string; text: string }> = {
-  "pending-review": { className: "pending", text: "To check" },
-  "approved": { className: "valid", text: "Approved" },
-  "rejected": { className: "invalid", text: "Not approved" },
-};
 
 interface MyChainsProps {
   board: BoardGridView;
