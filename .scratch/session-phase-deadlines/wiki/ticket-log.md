@@ -217,3 +217,4 @@ The user approved the 6-ticket breakdown unchanged (`6dd1a2a`). Branch `feat/rea
 - It also found that the state's board lacks `minChainLength`, and the pack call returns only the latest Pack Version.
 - Spec `.scratch/react-chain-mapping/spec.md` supersedes ticket 08's "What to build". It includes one server change: the dealt board records `minChainLength`, and submission checks against it.
 - Next: `to-tickets` on the new spec.
+- 2026-11-27: the user asked to see more detail before approving, then approved the 5-ticket Chain Mapping breakdown unchanged (`b316708`). The order is 01 → 02 → 03, then 04 and 05.
