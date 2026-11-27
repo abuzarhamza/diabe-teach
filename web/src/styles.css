@@ -47,6 +47,7 @@ textarea{resize:vertical;min-height:64px}
 .timer{display:flex;align-items:baseline;gap:8px}
 .clock{font-family:var(--font-mono);font-size:32px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .clock.low{color:var(--warn)} .clock.over{color:var(--bad)}
+.clock.paced{font-family:inherit;font-size:14px;font-weight:700;color:var(--muted)}
 .phase-pill{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:4px 10px;border-radius:999px;background:var(--sunk);color:var(--accent)}
 
 .main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start}

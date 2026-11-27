@@ -4,6 +4,7 @@ import type { PhaseScreen } from "../../domain/session-phase.ts";
 import { Link, useParams } from "react-router";
 import { PHASE_STEP_COUNT, phaseScreen, roundViewKey } from "../../domain/session-phase.ts";
 import { ErrorBanner } from "../shared/ErrorBanner.tsx";
+import { PhaseTimer } from "./PhaseTimer.tsx";
 import { useSessionState } from "./session-hooks.ts";
 import { useSessionSeat } from "./use-session-seat.ts";
 import { ComingSoonView } from "./views/ComingSoonView.tsx";
@@ -70,7 +71,10 @@ export function SessionShellPage() {
             <span>Chain</span>
           </h1>
         </div>
-        <span className="phase-pill" title={`Step ${screen.step} of ${PHASE_STEP_COUNT}`}>{screen.title}</span>
+        <div className="timer">
+          <span className="phase-pill" title={`Step ${screen.step} of ${PHASE_STEP_COUNT}`}>{screen.title}</span>
+          <PhaseTimer timing={state} />
+        </div>
       </header>
       {/* A failed poll keeps the last state on screen and says why; the next poll may succeed. */}
       {session.error && <ErrorBanner error={session.error} />}

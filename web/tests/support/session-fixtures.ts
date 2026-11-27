@@ -103,3 +103,21 @@ export function createReply(sessionId: string, roomCode: string, instructorToken
 export function storedSeats(): Record<string, unknown> {
   return JSON.parse(sessionStorage.getItem(SEATS_KEY) ?? "{}") as Record<string, unknown>;
 }
+
+// Puts a seat for `sessionId` in this tab's seat store, as joining (a learner) or creating (the
+// instructor) would, so a test can open /sessions/:sessionId directly.
+export function seatIn(sessionId: string, role: "instructor" | "participant", learner: Learner | null = null): void {
+  sessionStorage.setItem(SEATS_KEY, JSON.stringify({
+    ...storedSeats(),
+    [sessionId]: {
+      sessionId,
+      role,
+      token: role === "instructor"
+        ? "cap.instructor"
+        : `cap.${learner?.participantId ?? "learner"}`,
+      participantId: learner?.participantId ?? null,
+      displayName: learner?.displayName ?? null,
+      roomCode: "K7Q2MX",
+    },
+  }));
+}

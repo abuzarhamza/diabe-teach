@@ -14,7 +14,7 @@ description: "Launch, health-check and drive the diabe-teach React web app (web/
 | `/packs`, `/packs/:packId` | teacher only (same guard) | Pack Library (New pack, Show archived, Archive/Unarchive, Start Game with Pack) and read-only Pack Detail |
 | `/packs/new` | teacher only (same guard) | Pack Editor: paste, upload a .txt/.csv or copy a pack's words; chips with Remove, Clear all, word notes; name, level, objective, Publish, Cancel |
 | `/packs/:packId/new-version` | teacher only (same guard) | the same editor prefilled from the pack (Edit → save as new version on Pack Detail, hidden for System Packs); Publish releases the next minor version |
-| `/sessions/:sessionId` | whoever holds a seat in this tab | Session Shell: polls the session every 2 s, shows the Lobby during `pretest` |
+| `/sessions/:sessionId` | whoever holds a seat in this tab | Session Shell: polls the session every 2 s, shows the Lobby during `pretest`. Its header has the phase pill and `role="timer"` "Phase timer": `MM:SS` (class `clock normal`, `clock low` under 30 s), "Time's up" (`clock over`), "Teacher-paced" (`clock paced`) for a null `phaseEndsAt`, and no timer in a round summary or `completed` |
 | anything else | | redirects to `/login` |
 
 The API is driven by the sibling skill [`verify-diabe-teach-api`](../verify-diabe-teach-api/SKILL.md). This skill reuses its `vapi.ts` (run dir, API-side setup and reads, token redaction) and its `cleanup.sh`. Don't copy them. Read that skill for the API routes and auth model. Terms such as Game Session, Room Code and Instructor Account are in `GLOSSARY.md`.
