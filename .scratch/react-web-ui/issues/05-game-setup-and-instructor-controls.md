@@ -1,6 +1,6 @@
 # 05: Game Setup → create Classroom Game → instructor control bar and phase timer
 
-**Status:** ready-for-agent
+**Status:** done (2026-11-27, delivered as react-game-setup 01–06, last commit `ff95b37`)
 **Blocked by:** 02, 03
 **Detailed spec:** `.scratch/react-game-setup/spec.md` (2026-11-27; supersedes the "What to build" and acceptance criteria below: classroom games only, two round timers with the other phases teacher-paced, no `study-rct`, solo left to 13).
 
