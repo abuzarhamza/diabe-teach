@@ -89,7 +89,7 @@ describe("teacher Login screen (react-login-screen 01)", () => {
     expect(router.state.location.pathname).toBe("/login");
   });
 
-  it("renders the Game Setup placeholder at /setup for a signed-in teacher", async () => {
+  it("renders Game Setup at /setup for a signed-in teacher", async () => {
     installFakeFetch({
       "GET /api/v1/accounts/me": { status: 200, body: instructorAccountView },
     });

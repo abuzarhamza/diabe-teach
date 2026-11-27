@@ -1,9 +1,10 @@
-// Game Session calls (docs/api/openapi.yaml, tag Sessions). In-game routes send the session seat's
-// Capability Token (BearerAuth), never the Account Token (ADR-0007).
+// Game Session calls (docs/api/openapi.yaml, tag Sessions). Creating a classroom game sends the teacher's
+// Account Token (AccountAuth); in-game routes send the session seat's Capability Token (BearerAuth), never
+// the Account Token (ADR-0007).
 
 import type { PhaseIdentifier } from "../domain/session-phase.ts";
 import type { SessionSeat } from "./session-seat-store.ts";
-import { ApiHttpError, apiRequest } from "./http-client.ts";
+import { accountAuth, ApiHttpError, apiRequest } from "./http-client.ts";
 import { readSeat, saveSeat } from "./session-seat-store.ts";
 
 // docs/api/openapi.yaml SessionParticipantView.
@@ -75,4 +76,53 @@ export async function getSessionState(sessionId: string): Promise<PublicSessionS
     auth: { kind: "capability", token: seat.token },
   });
   return response.state;
+}
+
+// docs/api/openapi.yaml SessionTimerConfig: whole seconds per phase, or null for a teacher-paced phase.
+// A field left out gets the server's default (15–20 minutes), so it is not teacher-paced.
+export interface SessionTimerConfig {
+  pretestSec?: number | null;
+  trialOrientationSec?: number | null;
+  roundMappingSec?: number | null;
+  roundAdjudicationSec?: number | null;
+  posttestSec?: number | null;
+  feedbackSurveySec?: number | null;
+}
+
+// docs/api/openapi.yaml CreateSessionRequest.
+export interface CreateSessionRequest {
+  packId: string;
+  mode: PublicSessionState["mode"];
+  adjudicationMode: PublicSessionState["adjudicationMode"];
+  timerConfig?: SessionTimerConfig;
+  seed?: string;
+  creatorDisplayName?: string;
+}
+
+// docs/api/openapi.yaml CreateSessionResponse. participantId and participantToken are set for solo only.
+interface CreateSessionResponse {
+  sessionId: string;
+  roomCode: string;
+  instructorToken: string;
+  participantId: string | null;
+  participantToken: string | null;
+  state: PublicSessionState;
+}
+
+// POST /api/v1/sessions (201), createGameSession, with the teacher's Account Token. The instructor
+// Capability Token is saved as this tab's instructor seat for the new session.
+export async function createSession(request: CreateSessionRequest): Promise<JoinedSession> {
+  const response = await apiRequest<CreateSessionResponse>("POST", "/api/v1/sessions", {
+    body: request,
+    auth: accountAuth(),
+  });
+  const seat = saveSeat({
+    sessionId: response.sessionId,
+    role: "instructor",
+    token: response.instructorToken,
+    participantId: null,
+    displayName: null,
+    roomCode: response.roomCode,
+  });
+  return { seat, state: response.state };
 }

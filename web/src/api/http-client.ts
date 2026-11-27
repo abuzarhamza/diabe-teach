@@ -6,7 +6,7 @@
 // A 401 on an Account-Token request signs the teacher out: the token is cleared and the Login screen is
 // told why ("not accepted"); the teacher route guard, which watches the token, then sends them to /login.
 
-import { clearAccount } from "./account-token-store.ts";
+import { accountFromSnapshot, clearAccount, readStoredAccountSnapshot } from "./account-token-store.ts";
 import { setLoginReason, SIGN_IN_NOT_ACCEPTED } from "./login-reason-store.ts";
 
 export type ApiErrorDetails = Record<string, unknown> | null;
@@ -30,6 +30,14 @@ export class ApiHttpError extends Error {
 export interface ApiAuth {
   kind: "account" | "capability";
   token: string;
+}
+
+// AccountAuth with the stored Account Token, or the 401 the server would give without one (nothing is sent).
+export function accountAuth(): ApiAuth {
+  const account = accountFromSnapshot(readStoredAccountSnapshot());
+  if (!account)
+    throw new ApiHttpError(401, "UNAUTHORIZED_TOKEN", "Sign in to continue.");
+  return { kind: "account", token: account.accountToken };
 }
 
 export interface ApiRequestOptions {

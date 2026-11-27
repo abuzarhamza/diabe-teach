@@ -1,8 +1,7 @@
 // Curriculum Pack calls (docs/api/openapi.yaml, tag Packs). Reading the library needs no token; archive
 // and unarchive send the teacher's Account Token (AccountAuth), never a Capability Token (ADR-0007).
 
-import { accountFromSnapshot, readStoredAccountSnapshot } from "./account-token-store.ts";
-import { ApiHttpError, apiRequest } from "./http-client.ts";
+import { accountAuth, apiRequest } from "./http-client.ts";
 
 // docs/api/openapi.yaml BoardConfig.
 export interface BoardConfig {
@@ -137,22 +136,11 @@ export interface PackUnarchived {
   unarchivedBy: string;
 }
 
-// The stored Account Token, or the 401 the server would give without one (nothing is sent).
-function accountToken(): string {
-  const account = accountFromSnapshot(readStoredAccountSnapshot());
-  if (!account)
-    throw new ApiHttpError(401, "UNAUTHORIZED_TOKEN", "Sign in to continue.");
-  return account.accountToken;
-}
-
 // POST /api/v1/packs/{packId}/archive (200) with the Account Token. A System Pack is refused with 403
 // PACK_IS_SYSTEM_PACK; an archived one with 409 PACK_ALREADY_ARCHIVED.
 export async function archivePack(packId: string): Promise<PackArchived> {
   return apiRequest<PackArchived>("POST", `${packPath(packId)}/archive`, {
-    auth: {
-      kind: "account",
-      token: accountToken(),
-    },
+    auth: accountAuth(),
   });
 }
 
@@ -160,10 +148,7 @@ export async function archivePack(packId: string): Promise<PackArchived> {
 // refused with 409 PACK_NOT_ARCHIVED.
 export async function unarchivePack(packId: string): Promise<PackUnarchived> {
   return apiRequest<PackUnarchived>("POST", `${packPath(packId)}/unarchive`, {
-    auth: {
-      kind: "account",
-      token: accountToken(),
-    },
+    auth: accountAuth(),
   });
 }
 
@@ -201,10 +186,7 @@ export interface PackRegistered {
 export async function registerPack(input: CurriculumPackInput): Promise<PackRegistered> {
   return apiRequest<PackRegistered>("POST", "/api/v1/packs", {
     body: input,
-    auth: {
-      kind: "account",
-      token: accountToken(),
-    },
+    auth: accountAuth(),
   });
 }
 
@@ -221,9 +203,6 @@ export interface PackValidation {
 export async function validatePack(input: CurriculumPackInput): Promise<PackValidation> {
   return apiRequest<PackValidation>("POST", "/api/v1/packs/validate", {
     body: input,
-    auth: {
-      kind: "account",
-      token: accountToken(),
-    },
+    auth: accountAuth(),
   });
 }

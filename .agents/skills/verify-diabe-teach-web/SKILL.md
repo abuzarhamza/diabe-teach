@@ -10,7 +10,7 @@ description: "Launch, health-check and drive the diabe-teach React web app (web/
 | Route | Who | What |
 |---|---|---|
 | `/login` | teacher and learner | form `Teacher sign in` (Email, Password, `Sign in`, `Create account`), or the signed-in panel; below it, form `Join a game` (Room code, Your name, `Join`) |
-| `/setup` | teacher only (guard `requireTeacher`) | TopBar (`Packs` link, "Signed in as …", `Sign out`) and the Game setup placeholder |
+| `/setup` | teacher only (guard `requireTeacher`) | TopBar (`Packs` link, "Signed in as …", `Sign out`) and Game Setup: radiogroup `Pick a topic` (non-archived packs; `?packId` preselects), comboboxes `Building chains` / `Reviewing chains`, a summary line and `Start game`, which creates a Classroom Game and opens `/sessions/<id>` |
 | `/packs`, `/packs/:packId` | teacher only (same guard) | Pack Library (New pack, Show archived, Archive/Unarchive, Start Game with Pack) and read-only Pack Detail |
 | `/packs/new` | teacher only (same guard) | Pack Editor: paste, upload a .txt/.csv or copy a pack's words; chips with Remove, Clear all, word notes; name, level, objective, Publish, Cancel |
 | `/packs/:packId/new-version` | teacher only (same guard) | the same editor prefilled from the pack (Edit → save as new version on Pack Detail, hidden for System Packs); Publish releases the next minor version |
@@ -89,7 +89,7 @@ How to act like the user, with stable handles:
   Refusals appear in a `role="status"` region inside their form (`ErrorBanner`). In development it ends with the API `code`, for example `…ROOM_CODE_NOT_FOUND`. The one-time "why you were sent here" message is a `role="alert"` paragraph above the form.
 - **Second learner or second teacher view**: open another tab with `tabs_create_mcp`. Each tab keeps its own seats (`sessionStorage`, `cc-session-seats-v1`), while the teacher's Account Token (`localStorage`, `cc-account-token-v1`) is shared by every tab.
 - **Console**: `read_console_messages` with pattern `\[API\]` lists every call as `[API] METHOD /path -> status`. The tool keeps a tab's messages across navigations (even a full `navigate`), so earlier pages' lines show up too: call it with `clear: true` right before the action, then read again after it.
-- **What the browser cannot do yet**: create a Game Session (Game Setup is a placeholder). Do that with `vapi` and an Account Token, then drive the learner side in the browser.
+- **Creating a Game Session in the browser**: sign in, open `/setup`, pick a topic and click `Start game`. The teacher lands on the Lobby (`/sessions/<id>`, "Your game is open") with the Room Code in `.room .code`, and this tab holds the instructor seat. `vapi` can still create one when only the learner side is under test.
 
 The recipes are in the feature map, [`features/README.md`](features/README.md). Pick the feature, check its preconditions, and run its bullets in order.
 

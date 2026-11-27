@@ -11,7 +11,7 @@ A signed-in teacher opens `/packs` and sees the shared library's Curriculum Pack
 - `library-unarchive`: `Unarchive` puts the pack back as active, with `Start Game with Pack` and `Archive`.
 - `detail-sections`: a pack's title link opens `/packs/<id>` with its six sections; missing questions or survey are said in words.
 - `detail-system-pack`: `/packs/diabe-teach` shows "System Pack", no archive control, and its questions and survey items.
-- `start-game`: `Start Game with Pack` opens `/setup?packId=<id>` (Game Setup is still a placeholder).
+- `start-game`: `Start Game with Pack` opens `/setup?packId=<id>` with that pack chosen.
 
 ## How to get to it (user POV)
 
@@ -36,7 +36,7 @@ Steps:
 - **`library-unarchive`.** Click `Unarchive pack Endocrine Pathophysiology Intro`. The pack loses "Archived" and shows `Start Game with Pack` and `Archive` again.
 - **`detail-sections`.** Click `link "Endocrine Pathophysiology Intro"`. The path is `/packs/endocrine-intro`. Read each `section h3` and its text: Board "3 × 3 board · chains of 3+ cards · any of the 8 neighbouring cards", Semantic Domains (Hormones & Signaling, Glucose Metabolism), Keyword Cards grouped by domain ("Hormones & Signaling (4)" …), Adjudication Rubric (Evaluator, Subject, criteria), Assessment questions "This pack has no assessment questions.", Survey items "This pack has no perception survey.". Record and screenshot.
 - **`detail-system-pack`.** `navigate` to `/packs/diabe-teach`. The header shows "v1.0.0" and "System Pack", there is no Archive/Unarchive button, and the question and survey lists are filled.
-- **`start-game`.** Click `link "Start Game with Pack Diabe-teach: …"`. The path is `/setup` with search `?packId=diabe-teach`, heading "Game setup". No `[API]` request follows the click: Game Setup is a placeholder and does not read `packId` yet (the `GET /api/v1/packs/diabe-teach -> 200` you may see is Pack Detail's own load, before the click).
+- **`start-game`.** Click `link "Start Game with Pack Diabe-teach: …"`. The path is `/setup` with search `?packId=diabe-teach`, heading "Game setup". Game Setup loads the pack list (`GET /api/v1/packs -> 200`) and the radio for `diabe-teach` in `Pick a topic` is checked.
 - **Finish.** Click `Sign out`, close the tab, run cleanup.
 
 ## Gotchas

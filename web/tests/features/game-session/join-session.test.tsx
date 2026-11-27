@@ -1,84 +1,16 @@
-import type { FakeReply } from "../../support/fake-fetch.ts";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
+import { ACCOUNT_KEY, storedAccount } from "../../support/pack-fixtures.ts";
 import { renderApp } from "../../support/render-app.tsx";
-
-const ACCOUNT_KEY = "cc-account-token-v1";
-const SEATS_KEY = "cc-session-seats-v1";
-
-const storedAccount = {
-  accountId: "acc_01",
-  email: "rahman.s@aku.edu",
-  accountToken: "account.header.signature",
-  expiresAt: "2099-01-01T12:00:00.000Z",
-};
-
-interface Learner {
-  participantId: string;
-  displayName: string;
-  leftAt?: string | null;
-}
-
-// A docs/api/openapi.yaml PublicSessionState.
-function sessionState(sessionId: string, roomCode: string, learners: Learner[], currentPhase = "pretest") {
-  const participants = learners.map(learner => ({
-    participantId: learner.participantId,
-    displayName: learner.displayName,
-    joinedAt: "2026-11-27T09:00:00.000Z",
-    leftAt: learner.leftAt ?? null,
-  }));
-  return {
-    sessionId,
-    roomCode,
-    packId: "diabe-teach",
-    packVersion: "1.0.0",
-    mode: "classroom",
-    adjudicationMode: "peer-instructor",
-    currentPhase,
-    activeRoundNumber: null,
-    phaseStartedAt: "2026-11-27T09:00:00.000Z",
-    phaseEndsAt: "2026-11-27T09:15:00.000Z",
-    activeBoard: null,
-    participantCount: participants.filter(p => p.leftAt === null).length,
-    participants,
-  };
-}
-
-const asha: Learner = { participantId: "par_asha", displayName: "Asha" };
-const bilal: Learner = { participantId: "par_bilal", displayName: "Bilal" };
-
-function joinReply(sessionId: string, roomCode: string, learner: Learner, token: string): FakeReply {
-  return {
-    status: 200,
-    body: {
-      sessionId,
-      participantId: learner.participantId,
-      participantToken: token,
-      state: sessionState(sessionId, roomCode, [learner]),
-    },
-  };
-}
-
-function stateReply(sessionId: string, roomCode: string, learners: Learner[], currentPhase?: string): FakeReply {
-  return {
-    status: 200,
-    body: {
-      state: sessionState(sessionId, roomCode, learners, currentPhase),
-    },
-  };
-}
+import { asha, bilal, joinReply, SEATS_KEY, stateReply, storedSeats } from "../../support/session-fixtures.ts";
 
 async function joinAs(user: ReturnType<typeof userEvent.setup>, roomCode: string, displayName: string) {
   const form = await screen.findByRole("form", { name: "Join a game" });
   await user.type(within(form).getByLabelText("Room code"), roomCode);
   await user.type(within(form).getByLabelText("Your name"), displayName);
   await user.click(within(form).getByRole("button", { name: "Join" }));
-}
-
-function storedSeats(): Record<string, unknown> {
-  return JSON.parse(sessionStorage.getItem(SEATS_KEY) ?? "{}") as Record<string, unknown>;
 }
 
 afterEach(() => {

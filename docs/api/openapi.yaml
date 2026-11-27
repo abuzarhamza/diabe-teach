@@ -512,12 +512,15 @@ paths:
     post:
       operationId: createGameSession
       tags: [Sessions]
-      summary: Create a new Game Session (auto-joins and starts Round 1 when mode is "solo")
+      summary: Create a new Game Session (auto-joins the creator when mode is "solo")
       description: >-
         A **classroom** (or any non-solo) Game Session needs a signed-in
         teacher: send an Account Token (`AccountAuth`). The session records
-        that Instructor Account as its owner. A **solo** session needs no
-        Account Token and records no owner. Either way the response returns
+        that Instructor Account as its owner. `study-rct` currently behaves
+        exactly like `classroom`. A **solo** session needs no Account Token
+        and records no owner; it auto-joins the creator as its one
+        participant (`participantId`, `participantToken`). Every new session,
+        solo included, starts in `pretest`. Either way the response returns
         the per-session `instructorToken` Capability Token, and every in-game
         route (state, phase transition, adjudication, standings) keeps using
         it, so the Account Token expiring or the teacher signing out never

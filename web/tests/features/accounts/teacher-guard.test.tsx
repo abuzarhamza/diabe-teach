@@ -76,11 +76,13 @@ describe("teacher screens send signed-out teachers to login (react-login-screen 
 
     await expectOnLoginWith(router, NOT_ACCEPTED);
     expect(localStorage.getItem(ACCOUNT_KEY)).toBeNull();
-    expect(requests).toHaveLength(1);
-    expect(requests[0]!.headers.authorization).toBe("Bearer header.payload.signature");
+    // Game Setup's pack list needs no token; the Account Token goes only to the one teacher check.
+    const checks = requests.filter(r => r.path === "/api/v1/accounts/me");
+    expect(checks).toHaveLength(1);
+    expect(checks[0]!.headers.authorization).toBe("Bearer header.payload.signature");
   });
 
-  it("keeps the /setup placeholder when GET /accounts/me confirms the teacher", async () => {
+  it("keeps Game Setup at /setup when GET /accounts/me confirms the teacher", async () => {
     const requests = installFakeFetch({
       "GET /api/v1/accounts/me": { status: 200, body: instructorAccountView },
     });
@@ -88,7 +90,7 @@ describe("teacher screens send signed-out teachers to login (react-login-screen 
     const { router } = renderApp("/setup");
 
     expect(await screen.findByRole("heading", { name: "Game setup" })).toBeTruthy();
-    await vi.waitFor(() => expect(requests).toHaveLength(1));
+    await vi.waitFor(() => expect(requests.filter(r => r.path === "/api/v1/accounts/me")).toHaveLength(1));
     // Let the confirmation settle, then check the teacher is still here.
     await act(async () => {});
     expect(router.state.location.pathname).toBe("/setup");

@@ -172,3 +172,15 @@ header.top nav a{font-weight:700;color:var(--accent)}
 .issues h4{margin:10px 0 4px}
 .issues ul{margin:0;padding-left:20px;font-size:14px;overflow-wrap:anywhere}
 .issues.err li::marker{color:var(--bad)} .issues.warn li::marker{color:var(--warn)}
+
+/* Game Setup (claudPoc/concept-chain/setup.html) */
+.step{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--surface);font-size:14px;margin-right:8px;vertical-align:2px}
+.pack.choice{cursor:pointer}
+.pack.choice:hover{border-color:var(--accent)}
+.pack.choice:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.pack.choice input{margin:0;accent-color:var(--accent)}
+.side{align-self:stretch}
+.startp{position:sticky;top:12px}
+@media (max-width:920px){.startp{position:static}}
+.sum{margin:0;font-size:15px;line-height:1.5}
+.btn.start{font-size:17px;padding:12px 18px;width:100%}

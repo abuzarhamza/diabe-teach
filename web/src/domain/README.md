@@ -4,6 +4,7 @@ Put **pure UI domain rules and calculations** here (per [ADR-0008](../../../docs
 - Board path adjacency (`chain-path.ts`)
 - Phase countdown and grace-period math (`phase-timer.ts`)
 - Game Session phase-to-view mapping (`session-phase.ts`)
+- Game Setup rules: playable packs, the preselected pack, round timer choices and defaults, the summary line, the Classroom Game create body (`game-setup.ts`)
 - Pack Editor rules: word cleaning, board size, pack and card ids, the new-pack body, the next Pack Version and its body (`pack-editor.ts`)
 - Pack wording: byline, board summary, pack refusal sentences (409/403/422/400/network), validator issues named by the part of the pack they concern (`pack-library.ts`)
 
