@@ -133,6 +133,7 @@ implements TransitionSessionPhaseUseCasePort {
         seed,
         rows: pack.boardConfig.rows,
         cols: pack.boardConfig.cols,
+        minChainLength: pack.minChainLength,
       },
       "board dealt",
     );
@@ -142,6 +143,7 @@ implements TransitionSessionPhaseUseCasePort {
         seed,
         rows: pack.boardConfig.rows,
         cols: pack.boardConfig.cols,
+        minChainLength: pack.minChainLength,
         cards: pack.cards,
       },
       this.#seededRandom.forSeed(seed),

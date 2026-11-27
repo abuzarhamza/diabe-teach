@@ -105,6 +105,8 @@ const roundBoardSchema = new Schema(
     seed: { type: String, required: true },
     rows: { type: Number, required: true },
     cols: { type: Number, required: true },
+    // Absent on boards stored before boards carried it; read as 4.
+    minChainLength: { type: Number },
     cells: {
       type: [
         [keywordCardSnapshotSchema],

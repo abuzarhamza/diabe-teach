@@ -12,6 +12,7 @@ import { createTransitionPhaseHandler } from "../../netlify/functions/sessions/t
 import { FakeCapabilityTokenAdapter } from "../../src/adapters/outbound/fake-capability-token-adapter.js";
 import { InMemoryCurriculumPackRepository } from "../../src/adapters/outbound/in-memory-curriculum-pack-repository.js";
 import { InMemoryGameSessionRepository } from "../../src/adapters/outbound/in-memory-game-session-repository.js";
+import { CurriculumPack } from "../../src/domain/curriculum-pack/curriculum-pack.js";
 import { DIABE_TEACH_PACK } from "../../src/domain/curriculum-pack/diabe-teach-pack.js";
 import { GameSession as GameSessionAggregate } from "../../src/domain/game-session/game-session.js";
 import { SessionId as SessionIdValue } from "../../src/domain/game-session/session-id.js";
@@ -27,6 +28,7 @@ interface BoardGridView {
   readonly seed: string;
   readonly rows: number;
   readonly cols: number;
+  readonly minChainLength: number;
   readonly cells: readonly (readonly BoardCellView[])[];
 }
 
@@ -126,8 +128,9 @@ async function invoke(
 function makeHandlers(options: {
   sessionRepo?: GameSessionRepositoryPort;
   seedGenerator?: BoardSeedGeneratorPort;
+  packRepo?: InMemoryCurriculumPackRepository;
 } = {}) {
-  const packRepo = new InMemoryCurriculumPackRepository([DIABE_TEACH_PACK]);
+  const packRepo = options.packRepo ?? new InMemoryCurriculumPackRepository([DIABE_TEACH_PACK]);
   const sessionRepo = options.sessionRepo ?? new InMemoryGameSessionRepository();
   const tokenAdapter = new FakeCapabilityTokenAdapter();
   const seedGenerator = options.seedGenerator ?? new CountingSeedGenerator();
@@ -137,7 +140,7 @@ function makeHandlers(options: {
     join: createJoinSessionHandler({ sessionRepo, tokenSigner: tokenAdapter }),
     get: createGetSessionHandler({ sessionRepo, tokenVerifier: tokenAdapter }),
     submit: createSubmitChainHandler({
-      packRepo: new InMemoryCurriculumPackRepository(),
+      packRepo,
       sessionRepo,
       tokenVerifier: tokenAdapter,
     }),
@@ -153,10 +156,10 @@ function makeHandlers(options: {
 type Handlers = ReturnType<typeof makeHandlers>;
 
 /** Creates a classroom session and returns helpers to drive it. */
-async function createSession(handlers: Handlers, seed?: string) {
+async function createSession(handlers: Handlers, seed?: string, packId = "diabe-teach") {
   const created = await invoke(handlers.create, makeEvent("POST", "/api/v1/sessions", {
     body: {
-      packId: "diabe-teach",
+      packId,
       mode: "classroom",
       adjudicationMode: "peer-instructor",
       ...(seed !== undefined && { seed }),
@@ -580,5 +583,95 @@ describe("concept Chains checked against the round's board", () => {
     expect(response.statusCode).toBe(201);
     expect(response.body.chain.keywordIds).toEqual(["kw-1", "kw-2", "kw-3", "kw-4"]);
     expect(response.body.chain.path).toEqual(farAway);
+  });
+});
+
+describe("the dealt board's minimum chain length", () => {
+  /** The default pack under its own id, whose chains need `minChainLength` cards. */
+  const shortChainPack = (version: string, minChainLength: number) => CurriculumPack.create({
+    ...DIABE_TEACH_PACK,
+    id: "short-chain-pack",
+    version,
+    boardConfig: { ...DIABE_TEACH_PACK.boardConfig, minChainLength },
+    isSystemPack: false,
+  });
+
+  const STRAIGHT_LINE = [
+    { row: 0, col: 0 },
+    { row: 0, col: 1 },
+    { row: 0, col: 2 },
+  ];
+
+  /** A session pinned to version 1.0.0 (chains of 3+), in round 1's chain-mapping, with one learner. */
+  async function roundOneOnShortChainPack() {
+    const packRepo = new InMemoryCurriculumPackRepository([
+      shortChainPack("1.0.0", 3),
+    ]);
+    const handlers = makeHandlers({ packRepo });
+    const session = await createSession(handlers, "short-chains", "short-chain-pack");
+    const round1 = await session.advanceTo("round-1:chain-mapping");
+    const joined = await invoke(handlers.join, makeEvent("POST", "/api/v1/sessions/join", {
+      body: { roomCode: session.roomCode, displayName: "Alice" },
+    }));
+    expect(joined.statusCode).toBe(200);
+    const participantToken = joined.body.participantToken as string;
+
+    const submitCells = (cellCount: number) => invoke(handlers.submit, makeEvent("POST", `/api/v1/sessions/${session.sessionId}/rounds/1/chains`, {
+      body: {
+        path: STRAIGHT_LINE.slice(0, cellCount),
+        narrativeExplanation: `A ${cellCount}-cell chain`,
+      },
+      pathParameters: { sessionId: session.sessionId, roundNumber: "1" },
+      token: participantToken,
+    }));
+
+    return {
+      packRepo,
+      handlers,
+      session,
+      round1,
+      joined: joined.body,
+      submitCells,
+    };
+  }
+
+  it("records the pinned pack's minChainLength on the dealt board and shows it in the state", async () => {
+    const { handlers, session, round1, joined } = await roundOneOnShortChainPack();
+
+    expect(round1.activeBoard?.minChainLength).toBe(3);
+    expect(joined.state.activeBoard.minChainLength).toBe(3);
+    const fetched = await invoke(handlers.get, makeEvent("GET", `/api/v1/sessions/${session.sessionId}`, {
+      pathParameters: { sessionId: session.sessionId },
+      token: session.instructorToken,
+    }));
+    expect(fetched.statusCode).toBe(200);
+    expect(fetched.body.state.activeBoard.minChainLength).toBe(3);
+  });
+
+  it("checks a chain against the board's minimum, even after a newer Pack Version with another minimum is registered", async () => {
+    const { packRepo, submitCells } = await roundOneOnShortChainPack();
+    await packRepo.create(shortChainPack("2.0.0", 5));
+
+    const tooShort = await submitCells(2);
+    expect(tooShort.statusCode).toBe(422);
+    expect(tooShort.body.code).toBe("CHAIN_TOPOLOGY_INVALID");
+    expect(tooShort.body.message).toContain("at least 3 cells");
+
+    const atMinimum = await submitCells(3);
+    expect(atMinimum.statusCode).toBe(201);
+    expect(atMinimum.body.chain.chainLength).toBe(3);
+  });
+
+  it("checks a chain against the board's minimum without reading the pack", async () => {
+    const { packRepo, submitCells } = await roundOneOnShortChainPack();
+    const packReads = { count: 0 };
+    const findByIdAndVersion = packRepo.findByIdAndVersion.bind(packRepo);
+    packRepo.findByIdAndVersion = async (...args) => {
+      packReads.count++;
+      return findByIdAndVersion(...args);
+    };
+
+    expect((await submitCells(3)).statusCode).toBe(201);
+    expect(packReads.count).toBe(0);
   });
 });

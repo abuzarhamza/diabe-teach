@@ -14,6 +14,7 @@ import type {
   RoundBoardDocument,
 } from "./mongo-game-session-repository.types.js";
 import { SilentLogger } from "../../application/services/silent-logger.js";
+import { CurriculumPack } from "../../domain/curriculum-pack/curriculum-pack.js";
 import { ConcurrentUpdateConflictError } from "../../domain/errors/domain-errors.js";
 import { GameSession } from "../../domain/game-session/game-session.js";
 import { DEFAULT_MONGODB_DB_NAME } from "./curriculum-pack.schema.js";
@@ -192,13 +193,18 @@ export class MongoGameSessionRepository implements GameSessionRepositoryPort {
     });
   }
 
-  /** Copies a round board card by card; serves both loading and saving. */
-  static #copyRoundBoard(board: RoundBoard): RoundBoardDocument {
+  /**
+   * Copies a round board card by card; serves both loading and saving. A
+   * board stored before boards carried a minimum chain length reads as
+   * {@link CurriculumPack.DEFAULT_MIN_CHAIN_LENGTH}.
+   */
+  static #copyRoundBoard(board: RoundBoard | RoundBoardDocument): RoundBoard & RoundBoardDocument {
     return {
       roundNumber: board.roundNumber,
       seed: board.seed,
       rows: board.rows,
       cols: board.cols,
+      minChainLength: board.minChainLength ?? CurriculumPack.DEFAULT_MIN_CHAIN_LENGTH,
       cells: board.cells.map(row => row.map(card => ({
         id: card.id,
         verbatimLabel: card.verbatimLabel,

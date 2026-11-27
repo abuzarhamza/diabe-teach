@@ -246,6 +246,7 @@ Feature: Classroom Game Session Journey
     When the instructor advances the phase 2 times
     Then the session phase should be "round-1:chain-mapping"
     And the active board should be a 7 by 7 grid of distinct Keyword Cards
+    And the active board should need chains of at least 4 Keyword Cards
     When the instructor notes the active board
     And the instructor retrieves the session state
     Then the active board should be the noted board

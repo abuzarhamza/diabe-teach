@@ -4,6 +4,7 @@
 
 import type { PhaseIdentifier } from "../domain/session-phase.ts";
 import type { ApiAuth } from "./http-client.ts";
+import type { KeywordCard } from "./packs-api.ts";
 import type { SessionSeat } from "./session-seat-store.ts";
 import { accountAuth, ApiHttpError, apiRequest } from "./http-client.ts";
 import { readSeat, saveSeat } from "./session-seat-store.ts";
@@ -17,8 +18,25 @@ export interface SessionParticipantView {
   leftAt: string | null;
 }
 
-// docs/api/openapi.yaml PublicSessionState. `activeBoard` stays `unknown` until the Chain-Mapping View
-// (react-web-ui 08) reads it.
+// docs/api/openapi.yaml BoardCellView: the Keyword Card at one cell of a round's board.
+export interface BoardCellView {
+  row: number;
+  col: number;
+  card: KeywordCard;
+}
+
+// docs/api/openapi.yaml BoardGridView: the round's dealt board, `cells[row][col]`. `minChainLength` is the
+// Pinned Pack Version's minimum, recorded when the board was dealt; the server checks chains against it.
+export interface BoardGridView {
+  seed: string;
+  rows: number;
+  cols: number;
+  minChainLength: number;
+  cells: BoardCellView[][];
+}
+
+// docs/api/openapi.yaml PublicSessionState. `activeBoard` is null outside a Gameplay Round, and for a
+// legacy round dealt before the server dealt boards.
 export interface PublicSessionState {
   sessionId: string;
   roomCode: string;
@@ -30,7 +48,7 @@ export interface PublicSessionState {
   activeRoundNumber?: 1 | 2 | null;
   phaseStartedAt: string;
   phaseEndsAt: string | null;
-  activeBoard: unknown;
+  activeBoard: BoardGridView | null;
   participantCount: number;
   participants: SessionParticipantView[];
 }

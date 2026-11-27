@@ -30,6 +30,7 @@ function dealBoard(roundNumber: 1 | 2 = 1): RoundBoard {
       seed: SEED,
       rows: ROWS,
       cols: COLS,
+      minChainLength: MIN_CHAIN_LENGTH,
       cards: DIABE_TEACH_PACK.cards,
     },
     seededRandom.forSeed(SEED),

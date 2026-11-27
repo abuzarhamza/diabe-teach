@@ -367,8 +367,11 @@ describe("key events log at info with the request id (structured-logging ticket 
       seed: "log-test-seed",
       rows: 3,
       cols: 3,
+      minChainLength: 3,
     });
-    expect(lineWith(sink, "session pack loaded", requestIds.submit)).toMatchObject({
+    // The board is dealt from the pinned Pack Version; a chain is then checked
+    // against the board's minimum, so submitting reads no pack.
+    expect(lineWith(sink, "session pack loaded", requestIds.toRound1)).toMatchObject({
       level: "debug",
       packId: "log-test-pack",
       packVersion: "1.0.0",

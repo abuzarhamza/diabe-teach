@@ -104,7 +104,8 @@ export const requestBodySchemas = {
                     "chebyshev-8",
                     "orthogonal-4"
                   ],
-                  "default": "chebyshev-8"
+                  "default": "chebyshev-8",
+                  "description": "`orthogonal-4` is accepted but not yet enforced: chains are always checked as Chebyshev-8 (horizontal, vertical or diagonal steps)."
                 }
               }
             },
@@ -419,7 +420,8 @@ export const requestBodySchemas = {
                     "chebyshev-8",
                     "orthogonal-4"
                   ],
-                  "default": "chebyshev-8"
+                  "default": "chebyshev-8",
+                  "description": "`orthogonal-4` is accepted but not yet enforced: chains are always checked as Chebyshev-8 (horizontal, vertical or diagonal steps)."
                 }
               }
             },

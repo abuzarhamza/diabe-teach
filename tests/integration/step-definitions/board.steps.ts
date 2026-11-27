@@ -6,6 +6,7 @@ interface BoardGridView {
   readonly seed: string;
   readonly rows: number;
   readonly cols: number;
+  readonly minChainLength: number;
   readonly cells: readonly (readonly { row: number; col: number; card: { id: string } }[])[];
 }
 
@@ -39,6 +40,15 @@ Then(
       });
     });
     expect(new Set(ids).size).to.equal(rows * cols);
+  },
+);
+
+Then(
+  "the active board should need chains of at least {int} Keyword Cards",
+  function (this: TestWorld, minChainLength: number) {
+    const board = activeBoardOf(this);
+    expect(board, "activeBoard").to.be.an("object");
+    expect(board!.minChainLength).to.equal(minChainLength);
   },
 );
 

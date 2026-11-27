@@ -255,6 +255,76 @@ describe("mongoGameSessionRepository timer config persistence", () => {
     expect(reloaded?.activeBoard).toBeNull();
   });
 
+  it("reads a board stored before boards carried a minimum chain length as needing 4 cards", async () => {
+    const card = (index: number) => ({
+      id: `card-${index}`,
+      verbatimLabel: `Card ${index}`,
+      displayLabel: `Card ${index}`,
+      aliases: [],
+      domainId: "domain",
+      summary: `Summary ${index}`,
+    });
+    const connection = await mongoose.createConnection(mongoUri, { dbName: mongoDbName }).asPromise();
+    try {
+      await connection.collection(MongoGameSessionRepository.collectionName).insertOne({
+        _id: "legacy-board-no-min" as unknown as never,
+        roomCode: "LGMINL",
+        packId: "diabe-teach",
+        packVersion: "1.0.0",
+        mode: "classroom",
+        adjudicationMode: "peer-instructor",
+        timerConfig: {
+          pretestSec: 900,
+          trialOrientationSec: 900,
+          roundMappingSec: 1200,
+          roundAdjudicationSec: 600,
+          posttestSec: 900,
+          feedbackSurveySec: 900,
+        },
+        currentPhase: "round-1:chain-mapping",
+        phaseStartedAt: new Date("2026-03-01T09:00:00.000Z"),
+        participants: [],
+        activeRoundNumber: 1,
+        chains: [],
+        assessments: [],
+        surveyResponses: [],
+        creationSeed: "legacy-seed",
+        roundBoards: [
+          {
+            roundNumber: 1,
+            seed: "legacy-seed",
+            rows: 2,
+            cols: 2,
+            cells: [
+              [
+                card(1),
+                card(2),
+              ],
+              [
+                card(3),
+                card(4),
+              ],
+            ],
+          },
+        ],
+        createdAt: new Date("2026-03-01T09:00:00.000Z"),
+        version: 3,
+      });
+    }
+    finally {
+      await connection.close();
+    }
+
+    const found = await repo.findById(SessionId.from("legacy-board-no-min"));
+
+    expect(found?.boardForRound(1)?.minChainLength).toBe(CurriculumPack.DEFAULT_MIN_CHAIN_LENGTH);
+    expect(CurriculumPack.DEFAULT_MIN_CHAIN_LENGTH).toBe(4);
+
+    await repo.update(found!);
+    const reloaded = await repo.findById(SessionId.from("legacy-board-no-min"));
+    expect(reloaded?.boardForRound(1)?.minChainLength).toBe(4);
+  });
+
   it("loads a session stored before Pack Versions were pinned and accounts existed: no owner, and the pack's latest version", async () => {
     const packRepo = MongoCurriculumPackRepository.fromConfig({ mongoUri, mongoDbName });
     for (const version of ["1.0.0", "2.0.0"]) {

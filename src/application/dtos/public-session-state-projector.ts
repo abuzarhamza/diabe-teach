@@ -41,6 +41,7 @@ export class PublicSessionStateProjector {
       seed: board.seed,
       rows: board.rows,
       cols: board.cols,
+      minChainLength: board.minChainLength,
       cells: board.cells.map((cards, row) =>
         cards.map((card, col) => ({ row, col, card })),
       ),
