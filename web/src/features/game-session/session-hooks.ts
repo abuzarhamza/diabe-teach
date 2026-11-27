@@ -2,8 +2,9 @@ import type { ApiHttpError } from "../../api/http-client.ts";
 import type { JoinedSession, PublicSessionState } from "../../api/sessions-api.ts";
 import type { RoundTimers } from "../../domain/game-setup.ts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router";
 import { clearSeat } from "../../api/session-seat-store.ts";
-import { advancePhase, createSession, endSession, extendPhase, getSessionState, joinSession } from "../../api/sessions-api.ts";
+import { advancePhase, createSession, endSession, extendPhase, getSessionState, joinSession, leaveSession } from "../../api/sessions-api.ts";
 import { classroomGameRequest } from "../../domain/game-setup.ts";
 import { phaseActionRefusal } from "../../domain/phase-actions.ts";
 import { useSessionSeat } from "./use-session-seat.ts";
@@ -122,4 +123,25 @@ export function useExtendPhase(sessionId: string) {
 // End the game for everyone: POST /end, no body.
 export function useEndGame(sessionId: string) {
   return usePhaseAction(sessionId, endSession);
+}
+
+// The learner leaves the game: POST /leave, no body, with the participant's Capability Token. After the
+// reply this tab forgets the seat (and its cached state) and goes to the join screen, /login, so the next
+// person at this computer starts clean. A refusal keeps the seat: the learner stays in the game and the
+// screen says leaving did not work.
+export function useLeaveGame(sessionId: string) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  return useMutation<PublicSessionState, ApiHttpError, void>({
+    // The call `mutate()` makes.
+    mutationFn: () => leaveSession(sessionId),
+    // Runs once the server has marked the learner as left.
+    onSuccess: () => {
+      void navigate("/login");
+      clearSeat(sessionId);
+      queryClient.removeQueries({
+        queryKey: ["sessions", sessionId],
+      });
+    },
+  });
 }

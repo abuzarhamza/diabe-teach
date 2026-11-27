@@ -114,6 +114,15 @@ export async function endSession(sessionId: string): Promise<PublicSessionState>
   return response.state;
 }
 
+// POST /api/v1/sessions/{sessionId}/leave (200), leaveGameSession, with no body and this tab's participant
+// seat: marks the learner as left (`leftAt`) and lowers the head count. Leaving again is a 200 no-op.
+export async function leaveSession(sessionId: string): Promise<PublicSessionState> {
+  const response = await apiRequest<{ state: PublicSessionState }>("POST", `/api/v1/sessions/${encodeURIComponent(sessionId)}/leave`, {
+    auth: seatAuth(sessionId),
+  });
+  return response.state;
+}
+
 // docs/api/openapi.yaml SessionTimerConfig: whole seconds per phase, or null for a teacher-paced phase.
 // A field left out gets the server's default (15–20 minutes), so it is not teacher-paced.
 export interface SessionTimerConfig {

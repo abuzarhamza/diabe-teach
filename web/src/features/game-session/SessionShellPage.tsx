@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router";
 import { PHASE_STEP_COUNT, phaseScreen, roundViewKey } from "../../domain/session-phase.ts";
 import { ErrorBanner } from "../shared/ErrorBanner.tsx";
 import { InstructorControls } from "./InstructorControls.tsx";
+import { LearnerControls } from "./LearnerControls.tsx";
 import { PhaseTimer } from "./PhaseTimer.tsx";
 import { useSessionState } from "./session-hooks.ts";
 import { useSessionSeat } from "./use-session-seat.ts";
@@ -80,6 +81,7 @@ export function SessionShellPage() {
         </div>
       </header>
       {(hasControlBar || screen.canStartNewGame) && <InstructorControls screen={screen} state={state} />}
+      {screen.canLeave && <LearnerControls sessionId={state.sessionId} />}
       {/* A failed poll keeps the last state on screen and says why; the next poll may succeed. */}
       {session.error && <ErrorBanner error={session.error} />}
       <PhaseView key={roundViewKey(state.currentPhase, state.activeRoundNumber ?? null)} screen={screen} state={state} seat={seat} />
