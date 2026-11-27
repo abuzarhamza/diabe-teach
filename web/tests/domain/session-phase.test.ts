@@ -1,6 +1,6 @@
 import type { PhaseIdentifier, PhaseScreen, SessionRole } from "../../src/domain/session-phase.ts";
 import { describe, expect, it } from "vitest";
-import { isPhaseIdentifier, PHASE_IDENTIFIERS, phaseScreen, roundViewKey } from "../../src/domain/session-phase.ts";
+import { isPhaseIdentifier, nextPhase, nextPhaseLabel, PHASE_IDENTIFIERS, phaseScreen, roundViewKey } from "../../src/domain/session-phase.ts";
 
 type Row = [PhaseIdentifier, string, PhaseScreen["view"]];
 
@@ -47,6 +47,7 @@ describe("session-phase: currentPhase to screen and controls", () => {
         canExtend: TIMED.includes(phase),
         canEnd: phase !== "completed",
         canLeave: false,
+        canStartNewGame: phase === "completed",
       });
     });
 
@@ -56,6 +57,7 @@ describe("session-phase: currentPhase to screen and controls", () => {
         canExtend: false,
         canEnd: false,
         canLeave: phase !== "completed",
+        canStartNewGame: false,
       });
     });
   });
@@ -69,5 +71,28 @@ describe("session-phase: currentPhase to screen and controls", () => {
   it("keys a view by phase and round, so a view spanning rounds starts fresh each round", () => {
     expect(roundViewKey("round-1:chain-mapping", 1)).toBe("round-1:chain-mapping:1");
     expect(roundViewKey("pretest", null)).toBe("pretest:-");
+  });
+
+  it("names the phase after each one, and none after completed", () => {
+    expect(PHASE_IDENTIFIERS.map(nextPhase)).toEqual([
+      ...PHASE_IDENTIFIERS.slice(1),
+      null,
+    ]);
+  });
+
+  it("labels the instructor's next-phase button with where it leads", () => {
+    expect(PHASE_IDENTIFIERS.map(nextPhaseLabel)).toEqual([
+      "Start the trial round →",
+      "Start Round 1 →",
+      "Start Round 1 peer review →",
+      "Show Round 1 results →",
+      "Start Round 2 · new board →",
+      "Start Round 2 peer review →",
+      "Show Round 2 results →",
+      "Start the post-test →",
+      "Start the feedback survey →",
+      "Finish the game →",
+      null,
+    ]);
   });
 });

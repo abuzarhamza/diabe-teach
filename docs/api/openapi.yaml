@@ -674,7 +674,10 @@ paths:
       description: >-
         Moves the Game Session to the next phase only. `jump` names that
         next phase in `targetPhase`; it cannot skip phases. Ending a Game
-        Session early goes through `endGameSession`.
+        Session early goes through `endGameSession`. Instructor Capability
+        Token only: any other token gets 403 FORBIDDEN_ROLE. An `advance`
+        from `completed` returns 200 with the state unchanged (a `jump` from
+        `completed` gets 409 INVALID_PHASE_TRANSITION).
       security:
         - BearerAuth: []
       parameters:
@@ -1815,6 +1818,10 @@ components:
 
     AdjudicationMode:
       type: string
+      description: >-
+        Stored with the Game Session and echoed back in its state, but not yet
+        enforced: who may adjudicate a chain still depends only on the token's
+        role, whatever this value is.
       enum: [ai, peer-instructor, hybrid]
 
     PhaseIdentifier:

@@ -2,8 +2,10 @@ import type { ApiHttpError } from "../../api/http-client.ts";
 import type { JoinedSession, PublicSessionState } from "../../api/sessions-api.ts";
 import type { RoundTimers } from "../../domain/game-setup.ts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createSession, getSessionState, joinSession } from "../../api/sessions-api.ts";
+import { clearSeat } from "../../api/session-seat-store.ts";
+import { advancePhase, createSession, getSessionState, joinSession } from "../../api/sessions-api.ts";
 import { classroomGameRequest } from "../../domain/game-setup.ts";
+import { phaseActionRefusal } from "../../domain/phase-actions.ts";
 import { useSessionSeat } from "./use-session-seat.ts";
 
 // The only game-session file that uses TanStack Query. Screens call these hooks by what they do;
@@ -77,6 +79,32 @@ export function useCreateClassroomGame({ onSuccess }: CreateGameCallbacks) {
     onSuccess: (created) => {
       queryClient.setQueryData(sessionStateKey(created.seat.sessionId, created.seat.token), created.state);
       onSuccess(created);
+    },
+  });
+}
+
+// Move the class to the next phase: POST /phase { action: "advance" } with the instructor seat. The
+// reply's state goes straight into the cache, so this screen updates without waiting for the poll
+// (learners follow on theirs). A "moved on" 409 asks for the state again; a 403 forgets the seat the
+// server no longer accepts, so the Session Shell shows its no-seat screen.
+export function useAdvancePhase(sessionId: string) {
+  const queryClient = useQueryClient();
+  const seat = useSessionSeat(sessionId);
+  const key = sessionStateKey(sessionId, seat?.token);
+  return useMutation<PublicSessionState, ApiHttpError, void>({
+    // The call `mutate()` makes.
+    mutationFn: () => advancePhase(sessionId),
+    // Runs once the server has moved the game: show the new phase at once.
+    onSuccess: (state) => {
+      queryClient.setQueryData(key, state);
+    },
+    // Runs when the server refuses: catch up with the game, or give up the refused seat.
+    onError: (error) => {
+      const refusal = phaseActionRefusal(error);
+      if (refusal === "moved-on")
+        void queryClient.invalidateQueries({ queryKey: key });
+      else if (refusal === "no-seat")
+        clearSeat(sessionId);
     },
   });
 }

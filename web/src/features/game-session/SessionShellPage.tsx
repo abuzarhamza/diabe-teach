@@ -4,6 +4,7 @@ import type { PhaseScreen } from "../../domain/session-phase.ts";
 import { Link, useParams } from "react-router";
 import { PHASE_STEP_COUNT, phaseScreen, roundViewKey } from "../../domain/session-phase.ts";
 import { ErrorBanner } from "../shared/ErrorBanner.tsx";
+import { InstructorControls } from "./InstructorControls.tsx";
 import { PhaseTimer } from "./PhaseTimer.tsx";
 import { useSessionState } from "./session-hooks.ts";
 import { useSessionSeat } from "./use-session-seat.ts";
@@ -61,6 +62,8 @@ export function SessionShellPage() {
   }
 
   const screen = phaseScreen(state.currentPhase, seat.role);
+  // The instructor's timer sits in the control bar; everyone else's sits in the header.
+  const hasControlBar = screen.canAdvance || screen.canEnd;
   return (
     <div className="wrap">
       <header className="top">
@@ -73,9 +76,10 @@ export function SessionShellPage() {
         </div>
         <div className="timer">
           <span className="phase-pill" title={`Step ${screen.step} of ${PHASE_STEP_COUNT}`}>{screen.title}</span>
-          <PhaseTimer timing={state} />
+          {!hasControlBar && <PhaseTimer timing={state} />}
         </div>
       </header>
+      {(hasControlBar || screen.canStartNewGame) && <InstructorControls screen={screen} state={state} />}
       {/* A failed poll keeps the last state on screen and says why; the next poll may succeed. */}
       {session.error && <ErrorBanner error={session.error} />}
       <PhaseView key={roundViewKey(state.currentPhase, state.activeRoundNumber ?? null)} screen={screen} state={state} seat={seat} />

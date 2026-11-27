@@ -46,6 +46,8 @@ export interface PhaseScreen {
   canEnd: boolean;
   // Learner control: Leave Session.
   canLeave: boolean;
+  // Instructor link to Game Setup, in place of the controls once the game has ended.
+  canStartNewGame: boolean;
 }
 
 export const PHASE_STEP_COUNT = PHASE_IDENTIFIERS.length;
@@ -90,7 +92,36 @@ export function phaseScreen(phase: PhaseIdentifier, role: SessionRole): PhaseScr
     canExtend: instructor && facts.timed,
     canEnd: instructor && open,
     canLeave: !instructor && open,
+    canStartNewGame: instructor && !open,
   };
+}
+
+// The phase an `advance` moves the session to, or null from `completed` (the server then changes nothing).
+export function nextPhase(phase: PhaseIdentifier): PhaseIdentifier | null {
+  return PHASE_IDENTIFIERS[PHASE_IDENTIFIERS.indexOf(phase) + 1] ?? null;
+}
+
+// The instructor's next-phase button, named by the phase it enters. Entering Round 2 deals a fresh
+// board, so its label says so. `pretest` is never entered by an advance.
+const ENTER_LABELS: Readonly<Record<Exclude<PhaseIdentifier, "pretest">, string>> = {
+  "trial-orientation": "Start the trial round →",
+  "round-1:chain-mapping": "Start Round 1 →",
+  "round-1:peer-adjudication": "Start Round 1 peer review →",
+  "round-1:round-summary": "Show Round 1 results →",
+  "round-2:chain-mapping": "Start Round 2 · new board →",
+  "round-2:peer-adjudication": "Start Round 2 peer review →",
+  "round-2:round-summary": "Show Round 2 results →",
+  "posttest": "Start the post-test →",
+  "feedback-survey": "Start the feedback survey →",
+  "completed": "Finish the game →",
+};
+
+// The label of the button that advances from `phase`, or null when there is nowhere to go.
+export function nextPhaseLabel(phase: PhaseIdentifier): string | null {
+  const next = nextPhase(phase);
+  return next === null || next === "pretest"
+    ? null
+    : ENTER_LABELS[next];
 }
 
 // The React key for a phase view: a new phase or a new round mounts the view afresh (no useEffect resets).

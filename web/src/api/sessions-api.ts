@@ -3,6 +3,7 @@
 // the Account Token (ADR-0007).
 
 import type { PhaseIdentifier } from "../domain/session-phase.ts";
+import type { ApiAuth } from "./http-client.ts";
 import type { SessionSeat } from "./session-seat-store.ts";
 import { accountAuth, ApiHttpError, apiRequest } from "./http-client.ts";
 import { readSeat, saveSeat } from "./session-seat-store.ts";
@@ -69,11 +70,26 @@ export async function joinSession(roomCode: string, displayName: string): Promis
 
 // GET /api/v1/sessions/{sessionId} (200) with this tab's seat for that session (instructor or participant).
 export async function getSessionState(sessionId: string): Promise<PublicSessionState> {
+  const response = await apiRequest<{ state: PublicSessionState }>("GET", `/api/v1/sessions/${encodeURIComponent(sessionId)}`, {
+    auth: seatAuth(sessionId),
+  });
+  return response.state;
+}
+
+// The Capability Token of this tab's seat for `sessionId`, or the 401 the server would give without one.
+function seatAuth(sessionId: string): ApiAuth {
   const seat = readSeat(sessionId);
   if (!seat)
     throw new ApiHttpError(401, "UNAUTHORIZED_TOKEN", "Join this game with its room code first.");
-  const response = await apiRequest<{ state: PublicSessionState }>("GET", `/api/v1/sessions/${encodeURIComponent(sessionId)}`, {
-    auth: { kind: "capability", token: seat.token },
+  return { kind: "capability", token: seat.token };
+}
+
+// POST /api/v1/sessions/{sessionId}/phase (200), transitionSessionPhase, with `{ action: "advance" }` and
+// this tab's instructor seat: moves the game to the next phase and returns its new state.
+export async function advancePhase(sessionId: string): Promise<PublicSessionState> {
+  const response = await apiRequest<{ state: PublicSessionState }>("POST", `/api/v1/sessions/${encodeURIComponent(sessionId)}/phase`, {
+    body: { action: "advance" },
+    auth: seatAuth(sessionId),
   });
   return response.state;
 }
