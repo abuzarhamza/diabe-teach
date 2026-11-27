@@ -90,3 +90,12 @@ Observations to turn into pit-of-success fixes. Each item is dated; mark it done
 - **No-`useEffect` patterns are undocumented.** Both `useEffect` and `flushSync` are banned by lint. The patterns agents settled on are focus from a mutation callback, a ref callback, and `useSyncExternalStore`. They should go in `web/src/features/README.md` (gs-02, gs-05).
 - **The 409 and 403 paths can't be reached in the browser.** A seat lives in one tab's sessionStorage, so no recipe can produce a concurrent update. Those paths are covered only by screen tests (gs-04).
 - **Product gaps found by the maintain pass (`11ec339`):** the teacher's Lobby says "Waiting for classmates…" with one learner in, and it shows the learner's hint text.
+
+## 2026-11-27 (react-chain-mapping)
+
+- **A shared `testBoard()` factory.** Making `minChainLength` required on the round board broke six test files that build boards by hand (cm-01).
+- **The fake fetch answers 404 silently** when a route has no reply. Ticket 02's tests ran with no chain-list reply until ticket 03 noticed. Warn or fail on unmatched routes (cm-03).
+- **The default `phaseEndsAt` in the session fixtures is in the past on the real clock.** Any screen that reads the clock silently closes. A future default, or a fake clock installed by default, would fix it (cm-04).
+- **The briefs said `dev:local` for manual checks, but the verify skill uses `dev:prototype`.** Fixed in the skill (`d935d64`); later briefs should not name `dev:local` for web checks.
+- **The full vitest run prints a lot of pack-editor stdout,** so failures have to be grepped out (cm-01).
+- **Product gap (maintain pass `d935d64`):** the "Pick a keyword touching your last one" note stays on screen after the round closes.
