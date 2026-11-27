@@ -9,6 +9,7 @@ import { LearnerControls } from "./LearnerControls.tsx";
 import { PhaseTimer } from "./PhaseTimer.tsx";
 import { useSessionState } from "./session-hooks.ts";
 import { useSessionSeat } from "./use-session-seat.ts";
+import { ChainMappingView } from "./views/ChainMappingView.tsx";
 import { ComingSoonView } from "./views/ComingSoonView.tsx";
 import { LobbyView } from "./views/LobbyView.tsx";
 
@@ -23,6 +24,11 @@ function PhaseView({ screen, state, seat }: PhaseViewProps) {
   switch (screen.view) {
     case "lobby":
       return <LobbyView state={state} seat={seat} />;
+    case "chain-mapping":
+      // The teacher's chain-mapping layout is react-chain-mapping 05.
+      return seat.role === "participant"
+        ? <ChainMappingView screen={screen} state={state} />
+        : <ComingSoonView title={screen.title} />;
     default:
       return <ComingSoonView title={screen.title} />;
   }

@@ -212,11 +212,11 @@ describe("learner joins by room code and lands in the Lobby (react-web-ui 02)", 
       },
     }));
     installFakeFetch({
-      "GET /api/v1/sessions/ses_1": stateReply("ses_1", "K7Q2MX", [asha], "round-1:chain-mapping"),
+      "GET /api/v1/sessions/ses_1": stateReply("ses_1", "K7Q2MX", [asha], "trial-orientation"),
     });
     renderApp("/sessions/ses_1");
 
-    expect(await screen.findByRole("heading", { name: "Round 1: build chains" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Trial round" })).toBeTruthy();
     expect(screen.getByText(/coming soon/)).toBeTruthy();
   });
 

@@ -1,7 +1,7 @@
 # Layer 1: Pure UI Domain (`web/src/domain/`)
 
 Put **pure UI domain rules and calculations** here (per [ADR-0008](../../../docs/adr/0008-simple-three-layer-ddd-react-vite-frontend.md)):
-- Board path adjacency (`chain-path.ts`)
+- Concept Chain rules on the dealt board: touching (Chebyshev-8), the pickable cells, press (push or pop), Undo and Clear, long enough, the same chain forward or reversed, a path's labels (`chain-path.ts`)
 - Phase countdown and grace-period math (`phase-timer.ts`)
 - Game Session phase-to-view mapping (`session-phase.ts`)
 - Game Setup rules: playable packs, the preselected pack, round timer choices and defaults, the summary line, the Classroom Game create body, the unusable-`?packId` and no-packs sentences, and the refused-start sentences (422/404/400/network) (`game-setup.ts`)
