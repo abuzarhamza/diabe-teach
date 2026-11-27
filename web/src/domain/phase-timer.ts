@@ -62,6 +62,13 @@ export function isInGraceWindow(timing: PhaseTiming, now: number): boolean {
   return ms !== null && ms < 0 && -ms <= SUBMISSION_GRACE_PERIOD_SEC * 1000;
 }
 
+// Whether a chain may still be submitted (react-chain-mapping spec, "Submissions open"): the round has time
+// left, is in the grace window, or is teacher-paced. The server's 409 PHASE_CLOSED_FOR_SUBMISSIONS stays the
+// authority; this only decides when the builder closes.
+export function submissionsOpen(timing: PhaseTiming, now: number): boolean {
+  return isInstructorDriven(timing) || !isExpired(timing, now) || isInGraceWindow(timing, now);
+}
+
 // Under LOW_TIME_SEC left and not yet expired.
 export function isLow(timing: PhaseTiming, now: number): boolean {
   const ms = msLeft(timing, now);

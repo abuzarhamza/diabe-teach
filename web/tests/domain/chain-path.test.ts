@@ -1,11 +1,14 @@
 import type { BoardSize, Cell } from "../../src/domain/chain-path.ts";
 import { describe, expect, it } from "vitest";
 import {
+  CHAIN_NETWORK_ERROR_SENTENCE,
+  chainRefusalSentence,
   chainSubmission,
   clearPath,
   isLongEnough,
   isPickable,
   isSameChain,
+  isSeatRefused,
   missingForSubmit,
   pathLabels,
   pickableCells,
@@ -247,5 +250,42 @@ describe("chain-path: what a submit sends and what it still needs (react-chain-m
         cell(0, 1),
       ],
     ])).toBeNull();
+  });
+});
+
+describe("chain-path: a refused submit in learner words (react-chain-mapping 04)", () => {
+  function refusal(status: number, code: string, details: Record<string, unknown> | null = null) {
+    return {
+      status,
+      code,
+      message: `server says ${code}`,
+      details,
+    };
+  }
+
+  it.each([
+    [409, "PHASE_CLOSED_FOR_SUBMISSIONS", "The round has closed."],
+    [409, "CHAIN_ALREADY_SUBMITTED", "You've already submitted this chain."],
+    [403, "PARTICIPANT_HAS_LEFT", "You've left this game."],
+    [409, "CONCURRENT_UPDATE_CONFLICT", "Try again."],
+    [0, "NETWORK_ERROR", CHAIN_NETWORK_ERROR_SENTENCE],
+  ])("says %i %s as \"%s\"", (status, code, sentence) => {
+    expect(chainRefusalSentence(refusal(status, code))).toBe(sentence);
+  });
+
+  it("gives the server's reason for an invalid chain, or its message when there is none", () => {
+    expect(chainRefusalSentence(refusal(422, "CHAIN_TOPOLOGY_INVALID", { reason: "Step 2 does not touch step 1." })))
+      .toBe("Step 2 does not touch step 1.");
+    expect(chainRefusalSentence(refusal(422, "CHAIN_TOPOLOGY_INVALID"))).toBe("server says CHAIN_TOPOLOGY_INVALID");
+  });
+
+  it("gives any other refusal's own message", () => {
+    expect(chainRefusalSentence(refusal(500, "INTERNAL_ERROR"))).toBe("server says INTERNAL_ERROR");
+  });
+
+  it("reads only a 403 FORBIDDEN_ROLE as this tab holding no seat", () => {
+    expect(isSeatRefused(refusal(403, "FORBIDDEN_ROLE"))).toBe(true);
+    expect(isSeatRefused(refusal(403, "PARTICIPANT_HAS_LEFT"))).toBe(false);
+    expect(isSeatRefused(refusal(409, "PHASE_CLOSED_FOR_SUBMISSIONS"))).toBe(false);
   });
 });

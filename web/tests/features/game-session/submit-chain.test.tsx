@@ -7,9 +7,11 @@ import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { renderApp } from "../../support/render-app.tsx";
 import { asha, boardView, chainsReply, seatIn, stateReply, submittedChain } from "../../support/session-fixtures.ts";
 
+// Teacher-paced, so the round stays open whatever the real clock says (closing is round-closing.test.tsx).
 const ROUND_1 = {
   activeRoundNumber: 1,
   activeBoard: boardView(3),
+  phaseEndsAt: null,
 } as const;
 
 const CHAINS_1 = "GET /api/v1/sessions/ses_1/rounds/1/chains";
@@ -126,6 +128,7 @@ describe("a learner submits a Concept Chain and sees My chains (react-chain-mapp
     const requests = openRound({
       "GET /api/v1/sessions/ses_1": stateReply("ses_1", "K7Q2MX", [asha], "round-2:chain-mapping", {
         activeRoundNumber: 2,
+        phaseEndsAt: null,
         activeBoard: boardView(3, undefined, "seed-r2"),
       }),
       "GET /api/v1/sessions/ses_1/rounds/2/chains": chainsReply(2),

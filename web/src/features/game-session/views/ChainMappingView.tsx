@@ -1,9 +1,13 @@
 import type { BoardGridView, PublicSessionState, SubmittedChainListItem } from "../../../api/sessions-api.ts";
 import type { Cell, SubmitBlocker } from "../../../domain/chain-path.ts";
+import type { PhaseTiming } from "../../../domain/phase-timer.ts";
 import type { PhaseScreen } from "../../../domain/session-phase.ts";
 import { useRef, useState } from "react";
-import { chainSubmission, clearPath, missingForSubmit, pathLabels, pressCell, undoPath } from "../../../domain/chain-path.ts";
+import { chainRefusalSentence, chainSubmission, clearPath, missingForSubmit, pathLabels, pressCell, undoPath } from "../../../domain/chain-path.ts";
+import { submissionsOpen } from "../../../domain/phase-timer.ts";
+import { ErrorBanner } from "../../shared/ErrorBanner.tsx";
 import { useRoundChains, useSubmitChain } from "../session-hooks.ts";
+import { useClockNow } from "../use-clock-now.ts";
 import { ChainBoard } from "./ChainBoard.tsx";
 
 interface ChainMappingViewProps {
@@ -16,6 +20,8 @@ function minimumHint(minChainLength: number): string {
     ? "two"
     : minChainLength} touching keywords.`;
 }
+
+const ROUND_CLOSED = "Time's up. Wait for your teacher to start peer review.";
 
 function submitHint(blocker: SubmitBlocker, minChainLength: number): string {
   switch (blocker) {
@@ -74,17 +80,22 @@ interface ChainBuilderProps {
   board: BoardGridView;
   sessionId: string;
   roundNumber: number;
+  timing: PhaseTiming;
 }
 
 // The learner's board, builder and My chains for one round. The Session Shell keys this view by phase and
-// round, so the draft chain starts empty on every new round (no useEffect).
-function ChainBuilder({ screen, board, sessionId, roundNumber }: ChainBuilderProps) {
+// round, so the draft chain starts empty on every new round (no useEffect). Once the round has closed (past
+// the deadline and grace window) the board and every builder control are disabled, the draft kept; a later
+// state with an extended deadline (the teacher's "+1 min") reopens it.
+function ChainBuilder({ screen, board, sessionId, roundNumber, timing }: ChainBuilderProps) {
   const [path, setPath] = useState<Cell[]>([]);
   // links[i] explains the step from path[i] to path[i + 1].
   const [links, setLinks] = useState<string[]>([]);
   const [story, setStory] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const boardRef = useRef<HTMLDivElement>(null);
+  const bannerRef = useRef<HTMLDivElement>(null);
+  const open = submissionsOpen(timing, useClockNow());
   const chains = useRoundChains(sessionId, roundNumber);
   const submit = useSubmitChain(sessionId, roundNumber);
   const labels = pathLabels(board, path);
@@ -116,6 +127,10 @@ function ChainBuilder({ screen, board, sessionId, roundNumber }: ChainBuilderPro
         setSubmitted(true);
         boardRef.current?.focus();
       },
+      // The refusal shows in the banner (the draft stays as it is), so focus goes there.
+      onError: () => {
+        bannerRef.current?.focus();
+      },
     });
   }
 
@@ -128,7 +143,14 @@ function ChainBuilder({ screen, board, sessionId, roundNumber }: ChainBuilderPro
             {path.length > 0 && "Pick a keyword touching your last one (highlighted)."}
           </span>
         </div>
-        <ChainBoard board={board} path={path} onPress={cell => change(pressCell(board, path, cell))} groupRef={boardRef} />
+        <ChainBoard
+          board={board}
+          path={path}
+          onPress={open
+            ? cell => change(pressCell(board, path, cell))
+            : undefined}
+          groupRef={boardRef}
+        />
       </div>
       <aside className="col">
         <section className="panel">
@@ -150,6 +172,7 @@ function ChainBuilder({ screen, board, sessionId, roundNumber }: ChainBuilderPro
                             aria-label={`How does ${label} lead to ${labels[i + 1]}?`}
                             placeholder={`How does ${label} lead to ${labels[i + 1]}?`}
                             value={links[i] ?? ""}
+                            disabled={!open}
                             onChange={e => setLink(i, e.target.value)}
                           />
                         </div>
@@ -165,6 +188,7 @@ function ChainBuilder({ screen, board, sessionId, roundNumber }: ChainBuilderPro
               id="chain-story"
               placeholder="Explain how the whole chain fits together"
               value={story}
+              disabled={!open}
               onChange={(e) => {
                 setStory(e.target.value);
                 setSubmitted(false);
@@ -172,13 +196,21 @@ function ChainBuilder({ screen, board, sessionId, roundNumber }: ChainBuilderPro
             />
           </div>
           <div className="row">
-            <button type="button" className="btn primary" disabled={blocker !== null || submit.isPending} onClick={send}>Submit chain</button>
-            <button type="button" className="btn sm" disabled={path.length === 0} onClick={() => change(undoPath(path), true)}>Undo</button>
-            <button type="button" className="btn sm" disabled={path.length === 0} onClick={() => change(clearPath(), true)}>Clear</button>
+            <button type="button" className="btn primary" disabled={!open || blocker !== null || submit.isPending} onClick={send}>Submit chain</button>
+            <button type="button" className="btn sm" disabled={!open || path.length === 0} onClick={() => change(undoPath(path), true)}>Undo</button>
+            <button type="button" className="btn sm" disabled={!open || path.length === 0} onClick={() => change(clearPath(), true)}>Clear</button>
           </div>
           <p className="note" aria-live="polite">
-            {blocker !== null && submitHint(blocker, board.minChainLength)}
+            {open
+              ? blocker !== null && submitHint(blocker, board.minChainLength)
+              : ROUND_CLOSED}
           </p>
+          <ErrorBanner
+            alert
+            ref={bannerRef}
+            error={submit.error}
+            sentence={submit.error && chainRefusalSentence(submit.error)}
+          />
           <p className="toast ok" role="status">
             {submitted && "Chain submitted. Build another!"}
           </p>
@@ -200,5 +232,13 @@ export function ChainMappingView({ screen, state }: ChainMappingViewProps) {
       </section>
     );
   }
-  return <ChainBuilder screen={screen} board={state.activeBoard} sessionId={state.sessionId} roundNumber={state.activeRoundNumber} />;
+  return (
+    <ChainBuilder
+      screen={screen}
+      board={state.activeBoard}
+      sessionId={state.sessionId}
+      roundNumber={state.activeRoundNumber}
+      timing={state}
+    />
+  );
 }

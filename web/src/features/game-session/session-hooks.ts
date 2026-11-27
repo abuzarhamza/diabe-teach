@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { clearSeat } from "../../api/session-seat-store.ts";
 import { advancePhase, createSession, endSession, extendPhase, getSessionState, joinSession, leaveSession, listRoundChains, submitChain } from "../../api/sessions-api.ts";
+import { isSeatRefused } from "../../domain/chain-path.ts";
 import { classroomGameRequest } from "../../domain/game-setup.ts";
 import { phaseActionRefusal } from "../../domain/phase-actions.ts";
 import { useSessionSeat } from "./use-session-seat.ts";
@@ -174,7 +175,9 @@ export function useRoundChains(sessionId: string, roundNumber: number) {
 }
 
 // Submit a Concept Chain to the active round: POST /rounds/{n}/chains with the participant seat. On the
-// 201 the round's chain list is asked for again, so the new chain shows without waiting for the poll.
+// 201 the round's chain list is asked for again, so the new chain shows without waiting for the poll. A 403
+// FORBIDDEN_ROLE forgets the seat the server no longer accepts, so the Session Shell shows its no-seat screen;
+// every other refusal keeps the seat (the view explains it).
 export function useSubmitChain(sessionId: string, roundNumber: number) {
   const queryClient = useQueryClient();
   const seat = useSessionSeat(sessionId);
@@ -186,6 +189,11 @@ export function useSubmitChain(sessionId: string, roundNumber: number) {
       void queryClient.invalidateQueries({
         queryKey: roundChainsKey(sessionId, roundNumber, seat?.token),
       });
+    },
+    // Runs when the server refuses the chain or cannot be reached.
+    onError: (error) => {
+      if (isSeatRefused(error))
+        clearSeat(sessionId);
     },
   });
 }

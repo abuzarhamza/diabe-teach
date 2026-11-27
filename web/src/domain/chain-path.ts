@@ -148,3 +148,40 @@ export function missingForSubmit(
     return "duplicate";
   return null;
 }
+
+// A refused submit, shaped as the API layer's ApiHttpError (kept structural: this layer never imports it).
+export interface ChainRefusal {
+  status: number;
+  code: string;
+  message: string;
+  details: Record<string, unknown> | null;
+}
+
+// The sentence for a submit that never reached the API: plain words for a learner, not the dev hint.
+export const CHAIN_NETWORK_ERROR_SENTENCE = "Can't reach the game. Check your connection, then try again.";
+
+const CHAIN_REFUSAL_SENTENCES: Record<string, string> = {
+  PHASE_CLOSED_FOR_SUBMISSIONS: "The round has closed.",
+  CHAIN_ALREADY_SUBMITTED: "You've already submitted this chain.",
+  PARTICIPANT_HAS_LEFT: "You've left this game.",
+  CONCURRENT_UPDATE_CONFLICT: "Try again.",
+  NETWORK_ERROR: CHAIN_NETWORK_ERROR_SENTENCE,
+};
+
+// A refused submit in learner words. An invalid chain gives the server's details.reason; any code not
+// listed gives the refusal's own message.
+export function chainRefusalSentence(error: ChainRefusal): string {
+  const known = CHAIN_REFUSAL_SENTENCES[error.code];
+  if (known)
+    return known;
+  const reason = error.details?.reason;
+  if (error.code === "CHAIN_TOPOLOGY_INVALID" && typeof reason === "string" && reason.trim() !== "")
+    return reason;
+  return error.message;
+}
+
+// A 403 FORBIDDEN_ROLE: the server no longer takes this tab's seat, so the Session Shell's no-seat screen
+// shows. (A 403 PARTICIPANT_HAS_LEFT keeps the seat and says so.)
+export function isSeatRefused(error: ChainRefusal): boolean {
+  return error.status === 403 && error.code === "FORBIDDEN_ROLE";
+}
