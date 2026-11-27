@@ -108,3 +108,43 @@ export function isSameChain(a: readonly Cell[], b: readonly Cell[]): boolean {
 export function pathLabels(board: LabelledBoard, path: readonly Cell[]): string[] {
   return path.map(c => board.cells[c.row]?.[c.col]?.card.displayLabel ?? "?");
 }
+
+// The body of a chain submit (docs/api/openapi.yaml SubmitChainRequest), from the draft: the picked cells,
+// the trimmed story, and `stepRationales` only once a link box has text: then one trimmed string per link
+// (`path.length - 1`), "" for a blank box. The deprecated `keywordIds` is never sent.
+export interface ChainSubmission {
+  path: Cell[];
+  narrativeExplanation: string;
+  stepRationales?: string[];
+}
+
+export function chainSubmission(path: readonly Cell[], story: string, links: readonly string[]): ChainSubmission {
+  const body: ChainSubmission = {
+    path: path.map(c => ({ row: c.row, col: c.col })),
+    narrativeExplanation: story.trim(),
+  };
+  const rationales = path.slice(1).map((_c, i) => (links[i] ?? "").trim());
+  if (rationales.some(r => r !== ""))
+    body.stepRationales = rationales;
+  return body;
+}
+
+// What a draft still needs before Submit: enough keywords, then a non-blank story, then not to repeat one
+// of the learner's chains this round (forward or reversed, as the server's CHAIN_ALREADY_SUBMITTED). null
+// when it is ready.
+export type SubmitBlocker = "length" | "story" | "duplicate";
+
+export function missingForSubmit(
+  path: readonly Cell[],
+  story: string,
+  minChainLength: number,
+  myChains: readonly (readonly Cell[])[],
+): SubmitBlocker | null {
+  if (!isLongEnough(path, minChainLength))
+    return "length";
+  if (story.trim() === "")
+    return "story";
+  if (myChains.some(chain => isSameChain(path, chain)))
+    return "duplicate";
+  return null;
+}

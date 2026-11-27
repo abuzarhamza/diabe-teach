@@ -1,10 +1,11 @@
 import type { ApiHttpError } from "../../api/http-client.ts";
-import type { JoinedSession, PublicSessionState } from "../../api/sessions-api.ts";
+import type { JoinedSession, PublicSessionState, RoundChains } from "../../api/sessions-api.ts";
+import type { ChainSubmission } from "../../domain/chain-path.ts";
 import type { RoundTimers } from "../../domain/game-setup.ts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { clearSeat } from "../../api/session-seat-store.ts";
-import { advancePhase, createSession, endSession, extendPhase, getSessionState, joinSession, leaveSession } from "../../api/sessions-api.ts";
+import { advancePhase, createSession, endSession, extendPhase, getSessionState, joinSession, leaveSession, listRoundChains, submitChain } from "../../api/sessions-api.ts";
 import { classroomGameRequest } from "../../domain/game-setup.ts";
 import { phaseActionRefusal } from "../../domain/phase-actions.ts";
 import { useSessionSeat } from "./use-session-seat.ts";
@@ -141,6 +142,49 @@ export function useLeaveGame(sessionId: string) {
       clearSeat(sessionId);
       queryClient.removeQueries({
         queryKey: ["sessions", sessionId],
+      });
+    },
+  });
+}
+
+// The cache name of a round's chain list, per seat (a learner and the teacher see different lists).
+function roundChainsKey(sessionId: string, roundNumber: number, token: string | undefined) {
+  return [
+    "sessions",
+    sessionId,
+    "rounds",
+    roundNumber,
+    "chains",
+    token,
+  ] as const;
+}
+
+// The round's submitted chains: GET /rounds/{n}/chains, polled every 2 seconds while a chain-mapping view
+// shows (the hook lives in that view). A learner gets their own chains, the teacher every chain.
+export function useRoundChains(sessionId: string, roundNumber: number) {
+  const seat = useSessionSeat(sessionId);
+  return useQuery<RoundChains, ApiHttpError>({
+    // The cache name, per session, round and seat.
+    queryKey: roundChainsKey(sessionId, roundNumber, seat?.token),
+    // The call that fetches the list with the seat's Capability Token.
+    queryFn: () => listRoundChains(sessionId, roundNumber),
+    enabled: seat !== null,
+    refetchInterval: SESSION_POLL_MS,
+  });
+}
+
+// Submit a Concept Chain to the active round: POST /rounds/{n}/chains with the participant seat. On the
+// 201 the round's chain list is asked for again, so the new chain shows without waiting for the poll.
+export function useSubmitChain(sessionId: string, roundNumber: number) {
+  const queryClient = useQueryClient();
+  const seat = useSessionSeat(sessionId);
+  return useMutation<unknown, ApiHttpError, ChainSubmission>({
+    // The call `mutate(submission)` makes.
+    mutationFn: submission => submitChain(sessionId, roundNumber, submission),
+    // Runs once the server has recorded the chain.
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: roundChainsKey(sessionId, roundNumber, seat?.token),
       });
     },
   });

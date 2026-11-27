@@ -86,6 +86,14 @@ export function submittedChain(
   };
 }
 
+// A 200 listRoundChains reply: `{ roundNumber, chains }`.
+export function chainsReply(roundNumber: number, chains: ReturnType<typeof submittedChain>[] = []): FakeReply {
+  return {
+    status: 200,
+    body: { roundNumber, chains },
+  };
+}
+
 // A docs/api/openapi.yaml PublicSessionState.
 export function sessionState(
   sessionId: string,

@@ -1,10 +1,12 @@
 import type { BoardSize, Cell } from "../../src/domain/chain-path.ts";
 import { describe, expect, it } from "vitest";
 import {
+  chainSubmission,
   clearPath,
   isLongEnough,
   isPickable,
   isSameChain,
+  missingForSubmit,
   pathLabels,
   pickableCells,
   pressCell,
@@ -197,5 +199,53 @@ describe("chain-path: the Concept Chain rules on a rows × cols board (Chebyshev
       cell(0, 1),
       cell(1, 1),
     ])).toEqual(["Glucose", "GLUT4", "Liver"]);
+  });
+});
+
+describe("chain-path: what a submit sends and what it still needs (react-chain-mapping 03)", () => {
+  const path = [
+    cell(0, 0),
+    cell(0, 1),
+    cell(0, 2),
+  ];
+
+  it("sends the path and the trimmed story, and no step rationales while every box is blank", () => {
+    expect(chainSubmission(path, "  Insulin moves glucose.  ", ["", "   "])).toEqual({
+      path: [
+        cell(0, 0),
+        cell(0, 1),
+        cell(0, 2),
+      ],
+      narrativeExplanation: "Insulin moves glucose.",
+    });
+    expect(chainSubmission(path, "Story", [])).not.toHaveProperty("stepRationales");
+  });
+
+  it("sends one trimmed rationale per link, blank ones as \"\", once any box has text", () => {
+    expect(chainSubmission(path, "Story", [" opens GLUT4 "])).toEqual({
+      path,
+      narrativeExplanation: "Story",
+      stepRationales: ["opens GLUT4", ""],
+    });
+    // Boxes left over from a longer draft are dropped.
+    expect(chainSubmission(path.slice(0, 2), "Story", ["a", "b", "c"]).stepRationales).toEqual(["a"]);
+  });
+
+  it("says what a draft still needs before it can be submitted", () => {
+    expect(missingForSubmit(path.slice(0, 2), "Story", 3, [])).toBe("length");
+    expect(missingForSubmit(path, "   ", 3, [])).toBe("story");
+    expect(missingForSubmit(path, "Story", 3, [
+      [
+        cell(0, 2),
+        cell(0, 1),
+        cell(0, 0),
+      ],
+    ])).toBe("duplicate");
+    expect(missingForSubmit(path, "Story", 3, [
+      [
+        cell(0, 0),
+        cell(0, 1),
+      ],
+    ])).toBeNull();
   });
 });
