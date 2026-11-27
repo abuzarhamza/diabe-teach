@@ -10,7 +10,7 @@ description: "Launch, health-check and drive the diabe-teach React web app (web/
 | Route | Who | What |
 |---|---|---|
 | `/login` | teacher and learner | form `Teacher sign in` (Email, Password, `Sign in`, `Create account`), or the signed-in panel; below it, form `Join a game` (Room code, Your name, `Join`) |
-| `/setup` | teacher only (guard `requireTeacher`) | TopBar (`Packs` link, "Signed in as …", `Sign out`) and Game Setup: radiogroup `Pick a topic` (non-archived packs; `?packId` preselects), comboboxes `Building chains` / `Reviewing chains`, a summary line and `Start game`, which creates a Classroom Game and opens `/sessions/<id>` |
+| `/setup` | teacher only (guard `requireTeacher`) | TopBar (`Packs` link, "Signed in as …", `Sign out`) and Game Setup: radiogroup `Pick a topic` (non-archived packs; `?packId` preselects), comboboxes `Building chains` / `Reviewing chains`, a summary line and `Start game`, which creates a Classroom Game and opens `/sessions/<id>`. A `?packId` that is archived or unknown shows "The pack in your link can't be used: …" and preselects nothing; a refused start is a `role="alert"` under `Start game` that takes focus |
 | `/packs`, `/packs/:packId` | teacher only (same guard) | Pack Library (New pack, Show archived, Archive/Unarchive, Start Game with Pack) and read-only Pack Detail |
 | `/packs/new` | teacher only (same guard) | Pack Editor: paste, upload a .txt/.csv or copy a pack's words; chips with Remove, Clear all, word notes; name, level, objective, Publish, Cancel |
 | `/packs/:packId/new-version` | teacher only (same guard) | the same editor prefilled from the pack (Edit → save as new version on Pack Detail, hidden for System Packs); Publish releases the next minor version |

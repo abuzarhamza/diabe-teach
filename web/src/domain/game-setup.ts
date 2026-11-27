@@ -1,6 +1,9 @@
 // Game Setup rules (react-game-setup spec; look from claudPoc/concept-chain/setup.html). Pure rules: no React,
 // no fetch, no storage.
 
+import type { ApiRefusal } from "./login-errors.ts";
+import { NETWORK_ERROR_SENTENCE } from "./login-errors.ts";
+
 // The fields of a pack list item Setup reads (CurriculumPackListItem satisfies it).
 export interface SetupPack {
   id: string;
@@ -98,4 +101,53 @@ export function classroomGameRequest(packId: string, timers: RoundTimers) {
       feedbackSurveySec: null,
     },
   };
+}
+
+// Shown above the topics when ?packId names a pack that is archived or not in the list.
+export const REQUESTED_PACK_UNUSABLE = "The pack in your link can't be used: it is archived or no longer available. Pick a topic below.";
+
+// Shown instead of the topics when there is no playable pack.
+export const NO_PACKS_SENTENCE = "There are no packs to pick from yet.";
+
+// True when ?packId names a pack no game can start with (archived, or not in the list).
+export function requestedPackUnusable(packs: SetupPack[], requestedPackId: string | null): boolean {
+  return requestedPackId !== null && !playablePacks(packs).some(pack => pack.id === requestedPackId);
+}
+
+const COULD_NOT_START = "Couldn't start the game. Try again.";
+const ADD_CARDS = "Pick another topic, or add cards to the pack.";
+
+function wholeNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value)
+    ? value
+    : null;
+}
+
+// "Thyroid basics has 30 cards, but its 7 × 7 board needs 49. …", from the 422's details.
+function tooFewCardsSentence(details: ApiRefusal["details"], pack: SetupPack | null): string {
+  const cardCount = wholeNumber(details?.cardCount);
+  const requiredCardCount = wholeNumber(details?.requiredCardCount);
+  if (cardCount === null || requiredCardCount === null)
+    return `That pack doesn't have enough cards for its board. ${ADD_CARDS}`;
+  const rows = wholeNumber(details?.rows);
+  const cols = wholeNumber(details?.cols);
+  const board = rows !== null && cols !== null
+    ? `${rows} × ${cols} board`
+    : "board";
+  return `${pack?.title ?? "That pack"} has ${plural(cardCount, "card")}, but its ${board} needs ${requiredCardCount}. ${ADD_CARDS}`;
+}
+
+// The sentence for a refused "Start game" (POST /api/v1/sessions). A 401 never needs one: the shared client
+// signs the teacher out and the Login screen says why.
+export function setupRefusalSentence(refusal: ApiRefusal, pack: SetupPack | null): string {
+  switch (refusal.code) {
+    case "PACK_VALIDATION_FAILED":
+      return tooFewCardsSentence(refusal.details, pack);
+    case "PACK_NOT_FOUND":
+      return "That pack is no longer available. Pick another topic.";
+    case "NETWORK_ERROR":
+      return NETWORK_ERROR_SENTENCE;
+    default:
+      return COULD_NOT_START;
+  }
 }

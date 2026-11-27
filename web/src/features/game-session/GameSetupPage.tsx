@@ -1,16 +1,20 @@
 import type { FormEvent } from "react";
 import type { CurriculumPackListItem } from "../../api/packs-api.ts";
 import type { RoundTimers, RoundTimerSec } from "../../domain/game-setup.ts";
-import { useId, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useId, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import {
   DEFAULT_ROUND_TIMERS,
+  NO_PACKS_SENTENCE,
   NO_TIMER_LABEL,
   packSetupFacts,
   playablePacks,
   preselectedPackId,
+  REQUESTED_PACK_UNUSABLE,
+  requestedPackUnusable,
   ROUND_TIMER_MINUTES,
   roundTimerLabel,
+  setupRefusalSentence,
   setupSummary,
 } from "../../domain/game-setup.ts";
 import { usePackList } from "../packs/pack-hooks.ts";
@@ -99,15 +103,33 @@ export function GameSetupPage() {
     onSuccess: ({ seat }) => navigate(`/sessions/${encodeURIComponent(seat.sessionId)}`),
   });
 
+  const refusalRef = useRef<HTMLDivElement>(null);
+  // The pack the refused attempt asked for, so a 422 can name it even after the list changes.
+  const [attemptedPack, setAttemptedPack] = useState<CurriculumPackListItem | null>(null);
+
+  const requestedPackId = searchParams.get("packId");
   const playable = playablePacks(packs.data ?? []);
-  const selectedPackId = chosenPackId ?? preselectedPackId(playable, searchParams.get("packId"));
+  const selectedPackId = chosenPackId ?? preselectedPackId(playable, requestedPackId);
   const selectedPack = playable.find(pack => pack.id === selectedPackId) ?? null;
+  const noPacks = Boolean(packs.data) && playable.length === 0;
+  // Until the teacher picks a topic, say why the link's pack is not chosen.
+  const showRequestedRefusal = Boolean(packs.data) && !noPacks && chosenPackId === null
+    && requestedPackUnusable(packs.data ?? [], requestedPackId);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedPack || create.isPending)
       return;
-    create.mutate({ packId: selectedPack.id, timers });
+    setAttemptedPack(selectedPack);
+    create.mutate({ packId: selectedPack.id, timers }, {
+      // Every refusal takes focus, so a keyboard or screen-reader user lands on it (the banner is always
+      // rendered). A missing pack also refetches the list, so it is no longer offered.
+      onError: (error) => {
+        refusalRef.current?.focus();
+        if (error.code === "PACK_NOT_FOUND")
+          void packs.refetch();
+      },
+    });
   }
 
   return (
@@ -124,7 +146,15 @@ export function GameSetupPage() {
               Pick a topic
             </h2>
             {packs.isPending && <p className="note">Loading the pack library…</p>}
-            {packs.data && (
+            {showRequestedRefusal && <ErrorBanner sentence={REQUESTED_PACK_UNUSABLE} />}
+            {noPacks && (
+              <p className="note">
+                {NO_PACKS_SENTENCE}
+                {" "}
+                <Link to="/packs/new">Create a pack</Link>
+              </p>
+            )}
+            {packs.data && !noPacks && (
               <div className="packs" role="radiogroup" aria-labelledby="setup-pack-heading">
                 {playable.map(pack => (
                   <PackChoice key={pack.id} pack={pack} checked={pack.id === selectedPackId} onChoose={setChosenPackId} />
@@ -159,7 +189,14 @@ export function GameSetupPage() {
             </h2>
             <p className="sum">{setupSummary(selectedPack, timers)}</p>
             <button className="btn primary start" type="submit" disabled={!selectedPack || create.isPending}>Start game</button>
-            <ErrorBanner error={create.error} />
+            <ErrorBanner
+              ref={refusalRef}
+              alert
+              sentence={create.error
+                ? setupRefusalSentence(create.error, attemptedPack)
+                : null}
+              error={create.error}
+            />
             <p className="note">You'll get a room code to share with your class.</p>
           </section>
         </aside>

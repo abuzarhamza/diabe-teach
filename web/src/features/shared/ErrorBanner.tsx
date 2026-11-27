@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import type { ApiHttpError } from "../../api/http-client.ts";
 
 interface ErrorBannerProps {
@@ -8,15 +9,21 @@ interface ErrorBannerProps {
   // Announce the sentence as an alert (role="alert") rather than politely; the region stays a polite
   // status while it is empty, so an empty banner is never counted as an alert.
   alert?: boolean;
+  // Lets the screen move focus to the banner (it is then focusable by script, never by Tab).
+  ref?: Ref<HTMLDivElement>;
 }
 
 // A refusal as one plain sentence in an aria-live status region, so screen readers announce it.
 // The region is always rendered (empty when there is nothing to say), so announcements are not missed.
-export function ErrorBanner({ sentence, error, alert = false }: ErrorBannerProps) {
+export function ErrorBanner({ sentence, error, alert = false, ref }: ErrorBannerProps) {
   const text = sentence ?? error?.message ?? "";
   const asAlert = alert && Boolean(text);
   return (
     <div
+      ref={ref}
+      tabIndex={ref
+        ? -1
+        : undefined}
       className={text ? "toast err" : "toast"}
       role={asAlert ? "alert" : "status"}
       aria-live={asAlert ? "assertive" : "polite"}
