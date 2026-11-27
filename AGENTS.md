@@ -1,6 +1,6 @@
 ## Node on PATH
 
-The repo pins Node 24 (`.nvmrc`, `engines`). Agent shells started outside an interactive terminal (for example from Herdr) may have no `node`/`npx` on PATH, because nvm is only loaded by the interactive shell profile. If `node -v` fails, run `export PATH="$HOME/.nvm/versions/node/$(ls $HOME/.nvm/versions/node | grep '^v24' | tail -1)/bin:$PATH"` once, then run the checks.
+The repo pins Node 24 (`.nvmrc`, `engines`). Agent shells started outside an interactive terminal (for example from Herdr) may have no `node`/`npx` on PATH, because nvm is only loaded by the interactive shell profile. If `node -v` fails, run `export PATH="$HOME/.nvm/versions/node/$(ls $HOME/.nvm/versions/node | grep '^v24' | tail -1)/bin:$PATH"` once, then run the checks. Do the same before `git commit`: the husky pre-commit hook runs `lint-staged` with Node and fails without it.
 
 ## Agent skills
 
