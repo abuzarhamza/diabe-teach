@@ -234,3 +234,12 @@ Branch `feat/react-chain-mapping` was cut at `37dd355`, and `feat/react-game-set
 - Usage limit: on 2026-11-27 cm-02 hit the 5-hour limit during its manual check, then resumed by itself after the reset, with no harm.
 - Maintain pass `d935d64`, outcome "changed". It added the `chain-mapping-learner` and `chain-mapping-teacher-two-tabs` recipes, plus recipes for vapi sign-up then UI sign-in, and for a game advanced through the API. It also states the 30 s wait cap and that the skill uses `dev:prototype`, not `dev:local`. Evidence: `.verification/maintain-web-2026-11-27-cm/`.
 - Full verify run over all 11 features: 10 passed. `chain-mapping-learner` failed on skill drift, not a product bug: the `cm-reopen` step expected under 01:00, but the server's `max(phaseEndsAt, now) + 60 s` gives 01:01. Fixed in `4f4c719`. Evidence: `.verification/full-web-2026-11-27/`; Claude checked both evidence folders for tokens and found none.
+
+## 2026-11-28: Peer Adjudication spec (react-web-ui 09)
+
+- Research agent `research-09` (Herdr `t1j`) wrote `.scratch/research/adjudication-api-contract.md`, as of `e72e29e`. It found 11 contract/code mismatches. The three that shaped the spec:
+  - The ticket and the umbrella spec said `peer-reject`, but the API action is `peer-challenge`.
+  - The server accepts self-votes and repeat votes, and lets a learner `ai-evaluate` (and so approve) their own chain.
+  - Peer votes never change a chain's status.
+- `qualityScore` is used nowhere, and the source paper has no points.
+- The spec `.scratch/react-adjudication/spec.md` supersedes ticket 09's "What to build". The `peer-reject` wording in the umbrella spec and in ticket 09 was corrected.

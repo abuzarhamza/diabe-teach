@@ -2,8 +2,9 @@
 
 **Status:** ready-for-agent
 **Blocked by:** 08
+**Detailed spec:** `.scratch/react-adjudication/spec.md` (2026-11-28; supersedes the "What to build" and acceptance criteria below: the negative vote is `peer-challenge`, not `peer-challenge`; a small server fix (no self-votes, one vote per learner, `ai-evaluate` instructor-only); votes advisory; no quality score; ruling only in peer review).
 
-**What to build:** `sessionsApi.listRoundChains` (polled 2 s through a named hook in `session-hooks.ts`, round from `state.activeRoundNumber`), `adjudicateChain`; `views/AdjudicationView.tsx` — learners cast `peer-approve`/`peer-reject` on others' chains; instructor issues `instructor-approve`/`instructor-reject` with `qualityScore` 1..10 + feedback, which locks the chain.
+**What to build:** `sessionsApi.listRoundChains` (polled 2 s through a named hook in `session-hooks.ts`, round from `state.activeRoundNumber`), `adjudicateChain`; `views/AdjudicationView.tsx` — learners cast `peer-approve`/`peer-challenge` on others' chains; instructor issues `instructor-approve`/`instructor-reject` with `qualityScore` 1..10 + feedback, which locks the chain.
 
 ## Acceptance criteria
 - [ ] Tested as the rendered Session Shell over the fake fetch (`web/tests/features/game-session/adjudication-view.test.tsx`).
