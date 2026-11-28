@@ -244,3 +244,18 @@ Branch `feat/react-chain-mapping` was cut at `37dd355`, and `feat/react-game-set
 - `qualityScore` is used nowhere, and the source paper has no points.
 - The spec `.scratch/react-adjudication/spec.md` supersedes ticket 09's "What to build". The `peer-reject` wording in the umbrella spec and in ticket 09 was corrected.
 - 2026-11-28: the user approved the 4-ticket Peer Adjudication breakdown unchanged, and asked for it to be implemented straight away.
+
+## 2026-11-28: react-adjudication 01–04, a test-support fix, the maintain pass and a full verify run
+
+The branch is `feat/react-adjudication`, cut at `65ce06d`. `feat/react-chain-mapping` was reset to `e72e29e`. Nothing is pushed. Each ticket was one Herdr agent, run one at a time. Every ticket passed all checks except the known lint baselines (root 29, boundaries 6).
+
+| ticket | commit | tests | live check |
+|---|---|---|---|
+| 01 Server voting rules | `99f00b5` | 1323 | BDD `classroom-session-journey` 29/29 |
+| 02 Learners review and vote | `35fb3db` | 1344 | a vote, then a change; the server kept one vote |
+| 03 Teacher rules | `0f0eccf` | 1358 | locked, with trimmed feedback and no `qualityScore` |
+| 04 Rulings shown, refusals | `b194568` | 1385 | three tabs; the lock was shown to both learners |
+
+- **`a171833`, environment fix.** `fake-fetch` now fails the test when a request has no reply; an explicit opt-in still allows a 404. This exposed **12 tests passing for the wrong reason** in 5 files (account, top-bar): their sign-up, sign-in and Game Setup paths reached `/setup` while `GET /accounts/me` or `GET /packs` got a silent 404. The backlog item from 2026-11-27 is resolved. Tests: 1388.
+- **`786d450`, maintain pass, "changed".** It added `peer-review-learner-votes` and `teacher-ruling-three-tabs`, a stable handle for the Next phase button and a three-tab setup. It also fixed stale "coming soon" text in `learner-join-lobby`. Evidence: `.verification/maintain-web-2026-11-28-adj/`.
+- **Full verify run over all 13 features: all passed.** One phase advance took about 9 s; it did not happen again (`teacher-ruling/01-setup-and-slow-advance.json`). The agent hit the 5-hour usage limit during cleanup and resumed by itself. Evidence: `.verification/full-web-2026-11-28/`. Claude checked both evidence folders for tokens and found none.

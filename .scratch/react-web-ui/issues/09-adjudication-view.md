@@ -1,6 +1,6 @@
 # 09: Peer Adjudication and Instructor Final Ruling
 
-**Status:** ready-for-agent
+**Status:** done (2026-11-28, delivered as react-adjudication 01–04, last commit `b194568`)
 **Blocked by:** 08
 **Detailed spec:** `.scratch/react-adjudication/spec.md` (2026-11-28; supersedes the "What to build" and acceptance criteria below: the negative vote is `peer-challenge`, not `peer-challenge`; a small server fix (no self-votes, one vote per learner, `ai-evaluate` instructor-only); votes advisory; no quality score; ruling only in peer review).
 
