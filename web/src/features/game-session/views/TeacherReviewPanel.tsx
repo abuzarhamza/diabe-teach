@@ -1,7 +1,8 @@
+import type { ApiHttpError } from "../../../api/http-client.ts";
 import type { BoardGridView, SubmittedChainListItem } from "../../../api/sessions-api.ts";
 import type { RulingDecision } from "../../../domain/adjudication.ts";
 import { useCallback, useId, useRef, useState } from "react";
-import { isRuled, isToCheck, latestVotes, rulingRequest, voteTally } from "../../../domain/adjudication.ts";
+import { adjudicationRefusalSentence, isRuled, isToCheck, latestVotes, rulingRequest, voteTally } from "../../../domain/adjudication.ts";
 import { ErrorBanner } from "../../shared/ErrorBanner.tsx";
 import { useAdjudicateChain } from "../session-hooks.ts";
 import { ChainCard } from "./ChainCard.tsx";
@@ -57,14 +58,15 @@ interface ReviewCardProps {
   // Called as the ruling is sent, so the panel keeps this card on screen while the list refetches.
   onRuling: (chainId: string) => void;
   onRuled: (decision: RulingDecision) => void;
+  onRefused: (error: ApiHttpError) => void;
 }
 
 // One chain in "Chains to review": the chain card, the peer votes, and either the teacher's ruling (locked)
 // or the ruling form. The form needs non-blank feedback; Approve and Reject send the Instructor Final Ruling
 // with the instructor's seat, and the whole form is disabled while it is in flight. On success the list is
 // refetched (the mutation stays pending until it is in) and focus moves to the ruling summary; on a refusal
-// the feedback is kept and focus goes back to it.
-function ReviewCard({ sessionId, roundNumber, board, chain, traced, onTrace, onRuling, onRuled }: ReviewCardProps) {
+// the feedback is kept and the panel's alert says why (and takes focus).
+function ReviewCard({ sessionId, roundNumber, board, chain, traced, onTrace, onRuling, onRuled, onRefused }: ReviewCardProps) {
   const [feedback, setFeedback] = useState("");
   const rule = useAdjudicateChain(sessionId, roundNumber);
   const id = useId();
@@ -72,22 +74,15 @@ function ReviewCard({ sessionId, roundNumber, board, chain, traced, onTrace, onR
   const blank = feedback.trim() === "";
   const verdict = chain.verdict;
 
-  // Set by a ruling, so the summary that ruling puts on the page takes focus as React attaches it, and by
-  // a refusal, so the feedback takes focus once the form is enabled again (ref callbacks, no useEffect).
+  // Set by a ruling, so the summary that ruling puts on the page takes focus as React attaches it (a ref
+  // callback, no useEffect). A refusal clears it: a summary that the refetch shows then is not this ruling's.
   const focusSummaryRef = useRef(false);
-  const focusFeedbackRef = useRef(false);
   const focusSummary = useCallback((node: HTMLParagraphElement | null) => {
     if (node && focusSummaryRef.current) {
       focusSummaryRef.current = false;
       node.focus();
     }
   }, []);
-  function focusFeedback(node: HTMLTextAreaElement | null) {
-    if (node && !node.disabled && focusFeedbackRef.current) {
-      focusFeedbackRef.current = false;
-      node.focus();
-    }
-  }
 
   function send(decision: RulingDecision) {
     if (blank || rule.isPending)
@@ -99,9 +94,9 @@ function ReviewCard({ sessionId, roundNumber, board, chain, traced, onTrace, onR
       request: rulingRequest(decision, feedback),
     }, {
       onSuccess: () => onRuled(decision),
-      onError: () => {
+      onError: (error) => {
         focusSummaryRef.current = false;
-        focusFeedbackRef.current = true;
+        onRefused(error);
       },
     });
   }
@@ -125,7 +120,6 @@ function ReviewCard({ sessionId, roundNumber, board, chain, traced, onTrace, onR
             <div className="rule">
               <label htmlFor={`${id}-feedback`}>Feedback for the learner</label>
               <textarea
-                ref={focusFeedback}
                 id={`${id}-feedback`}
                 required
                 value={feedback}
@@ -156,7 +150,6 @@ function ReviewCard({ sessionId, roundNumber, board, chain, traced, onTrace, onR
                   Reject
                 </button>
               </div>
-              <ErrorBanner error={rule.error} />
             </div>
           )}
     </ChainCard>
@@ -181,9 +174,24 @@ export function TeacherReviewPanel({ sessionId, roundNumber, board, chains, trac
   const [filter, setFilter] = useState<ChainFilter>("to-check");
   const [keptId, setKeptId] = useState<string | null>(null);
   const [ruled, setRuled] = useState<RulingDecision | null>(null);
+  const [refused, setRefused] = useState<ApiHttpError | null>(null);
+  const bannerRef = useRef<HTMLDivElement>(null);
   const shown = filter === "all"
     ? chains
     : chains.filter(c => isToCheck(c) || c.chainId === keptId);
+
+  // A refused ruling shows its sentence in the panel's alert (the refetched list may lock or drop the card),
+  // the confirmation goes, and focus moves to the alert.
+  function refuse(error: ApiHttpError) {
+    setRuled(null);
+    setRefused(error);
+    bannerRef.current?.focus();
+  }
+
+  function ruling(chainId: string) {
+    setKeptId(chainId);
+    setRefused(null);
+  }
 
   function pick(next: ChainFilter) {
     setFilter(next);
@@ -222,11 +230,18 @@ export function TeacherReviewPanel({ sessionId, roundNumber, board, chains, trac
             chain={chain}
             traced={chain.chainId === tracedId}
             onTrace={() => onTrace(chain.chainId)}
-            onRuling={setKeptId}
+            onRuling={ruling}
             onRuled={setRuled}
+            onRefused={refuse}
           />
         ))}
       </div>
+      <ErrorBanner
+        alert
+        ref={bannerRef}
+        error={refused}
+        sentence={refused && adjudicationRefusalSentence(refused)}
+      />
       <p className="toast ok" role="status">
         {ruled && RULED_MESSAGE[ruled]}
       </p>

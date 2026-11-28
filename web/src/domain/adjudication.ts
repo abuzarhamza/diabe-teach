@@ -3,6 +3,9 @@
 // learner reviews, and the peer-vote request body. Votes are advisory: only the Instructor Final Ruling
 // (a locked verdict) settles a chain.
 
+import type { ChainRefusal } from "./chain-path.ts";
+import { CHAIN_NETWORK_ERROR_SENTENCE } from "./chain-path.ts";
+
 export type VoteDecision = "approve" | "challenge";
 
 export interface VoteLike {
@@ -104,4 +107,29 @@ export function rulingRequest(decision: RulingDecision, feedback: string): Rulin
       : "instructor-reject",
     feedback: feedback.trim(),
   };
+}
+
+// A refused vote or ruling that reached the server with a 400 (a body it would not take): plain words, not
+// the validator's message.
+export const ADJUDICATION_BAD_REQUEST_SENTENCE = "We couldn't record that. Try again.";
+
+const ADJUDICATION_REFUSAL_SENTENCES: Record<string, string> = {
+  ADJUDICATION_LOCKED_BY_INSTRUCTOR: "Your teacher has already ruled on this chain.",
+  CANNOT_VOTE_ON_OWN_CHAIN: "You can't vote on your own chain.",
+  PARTICIPANT_HAS_LEFT: "You've left this game.",
+  CHAIN_NOT_FOUND: "That chain is no longer available.",
+  CONCURRENT_UPDATE_CONFLICT: "Try again.",
+  NETWORK_ERROR: CHAIN_NETWORK_ERROR_SENTENCE,
+};
+
+// A refused peer vote or Instructor Final Ruling in plain words (the learner's and the teacher's screens
+// use the same sentences). Any other refusal gives its own message. A 403 FORBIDDEN_ROLE never reaches a
+// banner: the Session Shell shows its no-seat screen instead (isSeatRefused).
+export function adjudicationRefusalSentence(error: ChainRefusal): string {
+  const known = ADJUDICATION_REFUSAL_SENTENCES[error.code];
+  if (known)
+    return known;
+  if (error.status === 400)
+    return ADJUDICATION_BAD_REQUEST_SENTENCE;
+  return error.message;
 }

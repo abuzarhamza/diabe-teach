@@ -3,6 +3,7 @@ import type { Cell, SubmitBlocker } from "../../../domain/chain-path.ts";
 import type { PhaseTiming } from "../../../domain/phase-timer.ts";
 import type { PhaseScreen } from "../../../domain/session-phase.ts";
 import { useRef, useState } from "react";
+import { isRuled, latestVotes, voteTally } from "../../../domain/adjudication.ts";
 import { chainRefusalSentence, chainSubmission, clearPath, missingForSubmit, pathLabels, pressCell, undoPath } from "../../../domain/chain-path.ts";
 import { submissionsOpen } from "../../../domain/phase-timer.ts";
 import { ErrorBanner } from "../../shared/ErrorBanner.tsx";
@@ -10,6 +11,7 @@ import { useRoundChains, useSubmitChain } from "../session-hooks.ts";
 import { useClockNow } from "../use-clock-now.ts";
 import { CHAIN_STATUS } from "./chain-status.ts";
 import { ChainBoard } from "./ChainBoard.tsx";
+import { ChainStatus } from "./ChainCard.tsx";
 
 interface ChainMappingViewProps {
   screen: PhaseScreen;
@@ -41,11 +43,38 @@ interface MyChainsProps {
   roundNumber: number;
   // What shows when the learner has no chain this round.
   emptyText?: string;
+  // In peer review: each chain also shows the class tally, the vote comments and the teacher's feedback.
+  reviewed?: boolean;
+}
+
+// What the class and the teacher said about one of the learner's chains: "Class votes: 👍 n · ✋ m" from
+// each voter's latest vote, that vote's comment with the voter's name, and "Teacher: feedback" once ruled.
+function MyChainReview({ chain }: { chain: SubmittedChainListItem }) {
+  const tally = voteTally(chain);
+  const comments = latestVotes(chain.peerVotes)
+    .map(v => ({ voter: v.voterParticipantId, name: v.voterDisplayName, text: v.comment?.trim() ?? "" }))
+    .filter(c => c.text !== "");
+  const feedback = isRuled(chain)
+    ? chain.verdict?.feedback
+    : undefined;
+  return (
+    <div className="votes">
+      <p className="tally">{`Class votes: 👍 ${tally.approve} · ✋ ${tally.challenge}`}</p>
+      {comments.length > 0 && (
+        <ul aria-label="Comments on your chain">
+          {comments.map(c => (
+            <li key={c.voter}>{`${c.name}: ${c.text}`}</li>
+          ))}
+        </ul>
+      )}
+      {feedback && <p className="ruling">{`Teacher: ${feedback}`}</p>}
+    </div>
+  );
 }
 
 // The learner's chains this round, as the server lists them (only their own during mapping; the caller
 // passes only theirs once peer review lists everyone's).
-export function MyChains({ board, chains, roundNumber, emptyText = "Chains you submit appear here." }: MyChainsProps) {
+export function MyChains({ board, chains, roundNumber, emptyText = "Chains you submit appear here.", reviewed = false }: MyChainsProps) {
   return (
     <section className="panel">
       <div className="row between">
@@ -54,18 +83,16 @@ export function MyChains({ board, chains, roundNumber, emptyText = "Chains you s
       </div>
       <div className="chains">
         {chains && chains.length > 0
-          ? chains.map((chain) => {
-              const status = CHAIN_STATUS[chain.status];
-              return (
-                <article key={chain.chainId} className={`chain ${status.className}`}>
-                  <div className="row between">
-                    <span className="by">{`${chain.path.length} keywords`}</span>
-                    <span className={`status ${status.className}`}>{status.text}</span>
-                  </div>
-                  <div className="text">{pathLabels(board, chain.path).join(" → ")}</div>
-                </article>
-              );
-            })
+          ? chains.map(chain => (
+              <article key={chain.chainId} className={`chain ${CHAIN_STATUS[chain.status].className}`}>
+                <div className="row between">
+                  <span className="by">{`${chain.path.length} keywords`}</span>
+                  <ChainStatus chain={chain} />
+                </div>
+                <div className="text">{pathLabels(board, chain.path).join(" → ")}</div>
+                {reviewed && <MyChainReview chain={chain} />}
+              </article>
+            ))
           : <p className="empty">{emptyText}</p>}
       </div>
     </section>

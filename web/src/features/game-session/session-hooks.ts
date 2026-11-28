@@ -217,10 +217,16 @@ export function useAdjudicateChain(sessionId: string, roundNumber: number) {
     onSuccess: () => queryClient.invalidateQueries({
       queryKey: roundChainsKey(sessionId, roundNumber, seat?.token),
     }),
-    // Runs when the server refuses or cannot be reached.
+    // Runs when the server refuses or cannot be reached. A refusal often means the list is stale (the
+    // teacher ruled, the chain is gone), so it is refetched; a refused seat shows the no-seat screen.
     onError: (error) => {
-      if (isSeatRefused(error))
+      if (isSeatRefused(error)) {
         clearSeat(sessionId);
+        return;
+      }
+      void queryClient.invalidateQueries({
+        queryKey: roundChainsKey(sessionId, roundNumber, seat?.token),
+      });
     },
   });
 }

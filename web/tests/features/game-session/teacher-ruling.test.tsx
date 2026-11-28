@@ -246,7 +246,7 @@ describe("the teacher rules on chains in peer review (react-adjudication 03)", (
     expect(screen.getByText("Chain approved and locked.").closest("[role=status]")).toBeTruthy();
     expect(sent(requests, CHAINS_1).length).toBeGreaterThan(listsBefore);
     const summary = within(cardBy("Asha")).getByText("Your ruling: Approved — Every link holds.");
-    expect(within(cardBy("Asha")).getByRole("img", { name: "Locked" })).toBeTruthy();
+    expect(within(summary.closest("p.ruling") as HTMLElement).getByRole("img", { name: "Locked" })).toBeTruthy();
     expect(document.activeElement).toBe(summary.closest("[tabindex]"));
     expect(within(cardBy("Asha")).queryByRole("textbox")).toBeNull();
     expect(within(cardBy("Asha")).queryByRole("button", { name: /^(Approve|Reject)/ })).toBeNull();
@@ -288,10 +288,13 @@ describe("the teacher rules on chains in peer review (react-adjudication 03)", (
     await user.type(feedback(cardBy("Asha")), "Every link holds.");
     await user.click(approve(cardBy("Asha")));
 
-    expect(await within(cardBy("Asha")).findByText(/The chain changed while saving/)).toBeTruthy();
+    // The refusal sentence, in the panel's alert, which takes focus (react-adjudication 04).
+    const banner = await screen.findByRole("alert");
+    expect(banner.textContent).toContain("Try again.");
+    expect(banner.textContent).not.toContain("The chain changed while saving");
+    await waitFor(() => expect(document.activeElement).toBe(banner));
     expect(feedback(cardBy("Asha")).value).toBe("Every link holds.");
-    expect(feedback(cardBy("Asha")).disabled).toBe(false);
-    expect(document.activeElement).toBe(feedback(cardBy("Asha")));
+    await waitFor(() => expect(feedback(cardBy("Asha")).disabled).toBe(false));
     expect(screen.queryByText(/and locked\./)).toBeNull();
   });
 

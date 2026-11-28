@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { classmatesChains, isRuled, isToCheck, myLatestVote, peerVoteRequest, rulingRequest, uncheckedCount, voteTally } from "../../src/domain/adjudication.ts";
+import { ADJUDICATION_BAD_REQUEST_SENTENCE, adjudicationRefusalSentence, classmatesChains, isRuled, isToCheck, myLatestVote, peerVoteRequest, rulingRequest, uncheckedCount, voteTally } from "../../src/domain/adjudication.ts";
+import { CHAIN_NETWORK_ERROR_SENTENCE } from "../../src/domain/chain-path.ts";
 
 function vote(voterParticipantId: string, decision: "approve" | "challenge", votedAt: string, comment?: string) {
   return {
@@ -150,5 +151,37 @@ describe("rulingRequest", () => {
   it("is instructor-approve or instructor-reject with the trimmed feedback, never a quality score", () => {
     expect(rulingRequest("approve", "  every link holds  ")).toEqual({ action: "instructor-approve", feedback: "every link holds" });
     expect(rulingRequest("reject", "link 2 is weak")).toEqual({ action: "instructor-reject", feedback: "link 2 is weak" });
+  });
+});
+
+describe("adjudicationRefusalSentence (react-adjudication 04)", () => {
+  function refusal(status: number, code: string) {
+    return {
+      status,
+      code,
+      message: `server says ${code}`,
+      details: null,
+    };
+  }
+
+  it.each([
+    [409, "ADJUDICATION_LOCKED_BY_INSTRUCTOR", "Your teacher has already ruled on this chain."],
+    [403, "CANNOT_VOTE_ON_OWN_CHAIN", "You can't vote on your own chain."],
+    [403, "PARTICIPANT_HAS_LEFT", "You've left this game."],
+    [404, "CHAIN_NOT_FOUND", "That chain is no longer available."],
+    [409, "CONCURRENT_UPDATE_CONFLICT", "Try again."],
+    [400, "INVALID_REQUEST_BODY", ADJUDICATION_BAD_REQUEST_SENTENCE],
+    [400, "HTTP_400", ADJUDICATION_BAD_REQUEST_SENTENCE],
+    [0, "NETWORK_ERROR", CHAIN_NETWORK_ERROR_SENTENCE],
+  ])("says %i %s as \"%s\"", (status, code, sentence) => {
+    expect(adjudicationRefusalSentence(refusal(status, code))).toBe(sentence);
+  });
+
+  it("the 400 sentence is plain words, not the server's message", () => {
+    expect(ADJUDICATION_BAD_REQUEST_SENTENCE).toBe("We couldn't record that. Try again.");
+  });
+
+  it("gives any other refusal's own message", () => {
+    expect(adjudicationRefusalSentence(refusal(500, "INTERNAL_ERROR"))).toBe("server says INTERNAL_ERROR");
   });
 });
