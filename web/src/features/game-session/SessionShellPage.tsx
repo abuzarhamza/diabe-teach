@@ -12,6 +12,7 @@ import { useSessionSeat } from "./use-session-seat.ts";
 import { ChainMappingView } from "./views/ChainMappingView.tsx";
 import { ComingSoonView } from "./views/ComingSoonView.tsx";
 import { LobbyView } from "./views/LobbyView.tsx";
+import { PeerReviewView } from "./views/PeerReviewView.tsx";
 import { TeacherMappingView } from "./views/TeacherMappingView.tsx";
 
 interface PhaseViewProps {
@@ -29,6 +30,10 @@ function PhaseView({ screen, state, seat }: PhaseViewProps) {
       return seat.role === "participant"
         ? <ChainMappingView screen={screen} state={state} />
         : <TeacherMappingView screen={screen} state={state} />;
+    case "adjudication":
+      return seat.role === "participant"
+        ? <PeerReviewView screen={screen} state={state} participantId={seat.participantId} />
+        : <ComingSoonView title={screen.title} />;
     default:
       return <ComingSoonView title={screen.title} />;
   }

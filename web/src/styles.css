@@ -33,6 +33,9 @@ header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn.good{color:var(--good);border-color:var(--good)}
 .btn.bad{color:var(--bad);border-color:var(--bad)}
+.btn.good[aria-pressed=true]{background:var(--good);color:var(--surface)}
+.btn.bad[aria-pressed=true]{background:var(--bad);color:var(--surface)}
+.btn[aria-disabled=true]{opacity:.45;cursor:progress}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 .btn.sm{padding:5px 10px;font-size:13px}
 a.btn{display:inline-block;text-decoration:none;color:inherit}
@@ -93,6 +96,7 @@ svg.overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 .status{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 .status.valid{color:var(--good)} .status.invalid{color:var(--bad)} .status.pending{color:var(--warn)}
 .tally{font-size:13px;color:var(--muted)}
+.chain .vote{display:grid;gap:6px}
 
 table.lb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 .lb th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:4px 6px;border-bottom:1px solid var(--line)}

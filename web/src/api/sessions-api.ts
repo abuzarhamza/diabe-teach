@@ -142,8 +142,29 @@ export async function leaveSession(sessionId: string): Promise<PublicSessionStat
   return response.state;
 }
 
+// docs/api/openapi.yaml AdjudicationVerdict, as the server writes it: only these fields are ever set
+// (never `adjudicatorType` or `overallFeedback`). An Instructor Final Ruling has `decidedBy: "instructor"`
+// and `isLocked: true`.
+export interface AdjudicationVerdict {
+  isApproved: boolean;
+  isLocked: boolean;
+  decidedBy: "peer-consensus" | "ai" | "instructor";
+  decidedAt: string;
+  feedback?: string;
+  qualityScore?: number;
+}
+
+// docs/api/openapi.yaml PeerVoteRecord with the list item's `voterDisplayName`. `comment` may be absent.
+export interface PeerVote {
+  voterParticipantId: string;
+  voterDisplayName: string;
+  decision: "approve" | "challenge";
+  comment?: string | null;
+  votedAt: string;
+}
+
 // docs/api/openapi.yaml SubmittedChain, as `listRoundChains` gives it (SubmittedChainListItem). Only the
-// fields the views read are typed; `verdict` and `peerVotes` come with adjudication (ticket 09).
+// fields the views read are typed.
 export interface SubmittedChainListItem {
   chainId: string;
   sessionId: string;
@@ -156,6 +177,8 @@ export interface SubmittedChainListItem {
   stepRationales?: string[];
   chainLength: number;
   status: "pending-review" | "approved" | "rejected";
+  verdict: AdjudicationVerdict | null;
+  peerVotes: PeerVote[];
   submittedAt: string;
 }
 
@@ -181,6 +204,23 @@ export async function listRoundChains(sessionId: string, roundNumber: number): P
   return apiRequest<RoundChains>("GET", roundChainsPath(sessionId, roundNumber), {
     auth: seatAuth(sessionId),
   });
+}
+
+// docs/api/openapi.yaml AdjudicateChainRequest, without `ai-evaluate` and `qualityScore`, which the web never
+// sends. A peer vote's comment is left out when blank; a ruling's feedback is required.
+export type AdjudicationRequest
+  = | { action: "peer-approve" | "peer-challenge"; comment?: string }
+    | { action: "instructor-approve" | "instructor-reject"; feedback: string };
+
+// POST /api/v1/sessions/{sessionId}/rounds/{roundNumber}/chains/{chainId}/adjudicate (200),
+// adjudicateConceptChain, with this tab's seat: a learner's peer vote (it replaces their earlier one) or the
+// teacher's Instructor Final Ruling. The reply's chain has no display names, so callers refetch the list.
+export async function adjudicateChain(sessionId: string, roundNumber: number, chainId: string, request: AdjudicationRequest): Promise<unknown> {
+  const response = await apiRequest<{ chain: unknown }>("POST", `${roundChainsPath(sessionId, roundNumber)}/${encodeURIComponent(chainId)}/adjudicate`, {
+    body: request,
+    auth: seatAuth(sessionId),
+  });
+  return response.chain;
 }
 
 function roundChainsPath(sessionId: string, roundNumber: number): string {

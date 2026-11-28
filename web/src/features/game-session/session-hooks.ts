@@ -1,11 +1,11 @@
 import type { ApiHttpError } from "../../api/http-client.ts";
-import type { JoinedSession, PublicSessionState, RoundChains } from "../../api/sessions-api.ts";
+import type { AdjudicationRequest, JoinedSession, PublicSessionState, RoundChains } from "../../api/sessions-api.ts";
 import type { ChainSubmission } from "../../domain/chain-path.ts";
 import type { RoundTimers } from "../../domain/game-setup.ts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { clearSeat } from "../../api/session-seat-store.ts";
-import { advancePhase, createSession, endSession, extendPhase, getSessionState, joinSession, leaveSession, listRoundChains, submitChain } from "../../api/sessions-api.ts";
+import { adjudicateChain, advancePhase, createSession, endSession, extendPhase, getSessionState, joinSession, leaveSession, listRoundChains, submitChain } from "../../api/sessions-api.ts";
 import { isSeatRefused } from "../../domain/chain-path.ts";
 import { classroomGameRequest } from "../../domain/game-setup.ts";
 import { phaseActionRefusal } from "../../domain/phase-actions.ts";
@@ -191,6 +191,33 @@ export function useSubmitChain(sessionId: string, roundNumber: number) {
       });
     },
     // Runs when the server refuses the chain or cannot be reached.
+    onError: (error) => {
+      if (isSeatRefused(error))
+        clearSeat(sessionId);
+    },
+  });
+}
+
+export interface AdjudicateVariables {
+  chainId: string;
+  request: AdjudicationRequest;
+}
+
+// A peer vote or an Instructor Final Ruling on one chain: POST /rounds/{n}/chains/{chainId}/adjudicate with
+// this tab's seat. The reply has no display names, so on the 200 the round's chain list is asked for again,
+// and the mutation stays pending until that list is in: the screen shows the new vote and its confirmation
+// together. A 403 FORBIDDEN_ROLE forgets the seat, so the Session Shell shows its no-seat screen.
+export function useAdjudicateChain(sessionId: string, roundNumber: number) {
+  const queryClient = useQueryClient();
+  const seat = useSessionSeat(sessionId);
+  return useMutation<unknown, ApiHttpError, AdjudicateVariables>({
+    // The call `mutate({ chainId, request })` makes.
+    mutationFn: ({ chainId, request }) => adjudicateChain(sessionId, roundNumber, chainId, request),
+    // Runs once the server has recorded it; returning the refetch keeps the mutation pending until it ends.
+    onSuccess: () => queryClient.invalidateQueries({
+      queryKey: roundChainsKey(sessionId, roundNumber, seat?.token),
+    }),
+    // Runs when the server refuses or cannot be reached.
     onError: (error) => {
       if (isSeatRefused(error))
         clearSeat(sessionId);

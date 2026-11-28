@@ -39,10 +39,13 @@ interface MyChainsProps {
   board: BoardGridView;
   chains: SubmittedChainListItem[] | undefined;
   roundNumber: number;
+  // What shows when the learner has no chain this round.
+  emptyText?: string;
 }
 
-// The learner's chains this round, as the server lists them (only their own during mapping).
-function MyChains({ board, chains, roundNumber }: MyChainsProps) {
+// The learner's chains this round, as the server lists them (only their own during mapping; the caller
+// passes only theirs once peer review lists everyone's).
+export function MyChains({ board, chains, roundNumber, emptyText = "Chains you submit appear here." }: MyChainsProps) {
   return (
     <section className="panel">
       <div className="row between">
@@ -63,7 +66,7 @@ function MyChains({ board, chains, roundNumber }: MyChainsProps) {
                 </article>
               );
             })
-          : <p className="empty">Chains you submit appear here.</p>}
+          : <p className="empty">{emptyText}</p>}
       </div>
     </section>
   );

@@ -1,0 +1,147 @@
+import { describe, expect, it } from "vitest";
+import { classmatesChains, isRuled, isToCheck, myLatestVote, peerVoteRequest, uncheckedCount, voteTally } from "../../src/domain/adjudication.ts";
+
+function vote(voterParticipantId: string, decision: "approve" | "challenge", votedAt: string, comment?: string) {
+  return {
+    voterParticipantId,
+    decision,
+    votedAt,
+    ...(comment === undefined
+      ? {}
+      : { comment }),
+  };
+}
+
+function chain(participantId: string, overrides: Partial<{ status: "pending-review" | "approved" | "rejected"; verdict: { isLocked: boolean } | null; peerVotes: ReturnType<typeof vote>[] }> = {}) {
+  return {
+    participantId,
+    status: "pending-review" as const,
+    verdict: null,
+    peerVotes: [],
+    ...overrides,
+  };
+}
+
+describe("myLatestVote", () => {
+  it("is the given learner's latest vote, or null when they have not voted", () => {
+    const c = chain("par_asha", {
+      peerVotes: [
+        vote("par_bilal", "approve", "2026-11-28T09:01:00.000Z"),
+        vote("par_chen", "challenge", "2026-11-28T09:02:00.000Z"),
+      ],
+    });
+    expect(myLatestVote(c, "par_bilal")?.decision).toBe("approve");
+    expect(myLatestVote(c, "par_dana")).toBeNull();
+    expect(myLatestVote(c, null)).toBeNull();
+  });
+
+  it("takes the latest of a stored chain's duplicate votes, by votedAt and then by position", () => {
+    const c = chain("par_asha", {
+      peerVotes: [
+        vote("par_bilal", "challenge", "2026-11-28T09:05:00.000Z"),
+        vote("par_bilal", "approve", "2026-11-28T09:01:00.000Z"),
+        vote("par_chen", "approve", "2026-11-28T09:03:00.000Z"),
+        vote("par_chen", "challenge", "2026-11-28T09:03:00.000Z"),
+      ],
+    });
+    expect(myLatestVote(c, "par_bilal")?.decision).toBe("challenge");
+    expect(myLatestVote(c, "par_chen")?.decision).toBe("challenge");
+  });
+});
+
+describe("voteTally", () => {
+  it("counts approvals and challenges", () => {
+    expect(voteTally(chain("par_asha", {
+      peerVotes: [
+        vote("par_bilal", "approve", "2026-11-28T09:01:00.000Z"),
+        vote("par_chen", "challenge", "2026-11-28T09:02:00.000Z"),
+        vote("par_dana", "approve", "2026-11-28T09:03:00.000Z"),
+      ],
+    }))).toEqual({ approve: 2, challenge: 1 });
+    expect(voteTally(chain("par_asha"))).toEqual({ approve: 0, challenge: 0 });
+  });
+
+  it("counts only each voter's latest vote when a stored chain holds duplicates from one voter", () => {
+    expect(voteTally(chain("par_asha", {
+      peerVotes: [
+        vote("par_bilal", "approve", "2026-11-28T09:01:00.000Z"),
+        vote("par_bilal", "approve", "2026-11-28T09:02:00.000Z"),
+        vote("par_bilal", "challenge", "2026-11-28T09:03:00.000Z"),
+        vote("par_chen", "approve", "2026-11-28T09:02:00.000Z"),
+      ],
+    }))).toEqual({ approve: 1, challenge: 1 });
+  });
+});
+
+describe("isToCheck and isRuled", () => {
+  it("a pending, unlocked chain is To check and not ruled", () => {
+    expect(isToCheck(chain("par_asha"))).toBe(true);
+    expect(isRuled(chain("par_asha"))).toBe(false);
+    expect(isToCheck(chain("par_asha", {
+      verdict: { isLocked: false },
+    }))).toBe(true);
+  });
+
+  it("a locked chain is ruled and not To check", () => {
+    const ruled = chain("par_asha", {
+      status: "approved",
+      verdict: { isLocked: true },
+    });
+    expect(isRuled(ruled)).toBe(true);
+    expect(isToCheck(ruled)).toBe(false);
+    expect(isToCheck(chain("par_asha", {
+      verdict: { isLocked: true },
+    }))).toBe(false);
+  });
+
+  it("an approved or rejected chain without a lock (an AI verdict) is not To check and not ruled", () => {
+    const ai = chain("par_asha", {
+      status: "approved",
+      verdict: { isLocked: false },
+    });
+    expect(isToCheck(ai)).toBe(false);
+    expect(isRuled(ai)).toBe(false);
+    expect(isToCheck(chain("par_asha", { status: "rejected" }))).toBe(false);
+  });
+});
+
+describe("classmatesChains", () => {
+  it("keeps every chain whose author is not the seat, in order", () => {
+    const chains = [
+      chain("par_bilal"),
+      chain("par_asha"),
+      chain("par_chen"),
+      chain("par_asha"),
+    ];
+    expect(classmatesChains(chains, "par_asha").map(c => c.participantId)).toEqual(["par_bilal", "par_chen"]);
+    expect(classmatesChains([
+      chain("par_asha"),
+    ], "par_asha")).toEqual([]);
+  });
+});
+
+describe("uncheckedCount", () => {
+  it("counts the round's To check chains", () => {
+    expect(uncheckedCount([
+      chain("par_asha"),
+      chain("par_bilal", {
+        status: "approved",
+        verdict: { isLocked: true },
+      }),
+      chain("par_chen"),
+      chain("par_dana", {
+        status: "rejected",
+        verdict: { isLocked: true },
+      }),
+    ])).toBe(2);
+    expect(uncheckedCount([])).toBe(0);
+  });
+});
+
+describe("peerVoteRequest", () => {
+  it("sends the trimmed comment, and leaves the key out when it is blank", () => {
+    expect(peerVoteRequest("approve", "  the second link is weak  ")).toEqual({ action: "peer-approve", comment: "the second link is weak" });
+    expect(peerVoteRequest("challenge", "   ")).toEqual({ action: "peer-challenge" });
+    expect(peerVoteRequest("challenge", "")).toEqual({ action: "peer-challenge" });
+  });
+});

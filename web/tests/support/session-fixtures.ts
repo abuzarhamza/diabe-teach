@@ -79,10 +79,50 @@ export function submittedChain(
     chainLength: path.length,
     stepRationales: [],
     status: "pending-review",
-    verdict: null,
-    peerVotes: [],
+    verdict: null as ReturnType<typeof instructorVerdict> | null,
+    peerVotes: [] as ReturnType<typeof peerVote>[],
     submittedAt: "2026-11-27T09:01:00.000Z",
     ...overrides,
+  };
+}
+
+// A docs/api/openapi.yaml PeerVoteRecord as listRoundChains gives it (with `voterDisplayName`). A vote
+// without a comment has no `comment` key, as the server sends it.
+export function peerVote(
+  voter: Learner,
+  decision: "approve" | "challenge",
+  comment?: string,
+  votedAt = "2026-11-27T09:20:00.000Z",
+) {
+  return {
+    voterParticipantId: voter.participantId,
+    voterDisplayName: voter.displayName,
+    decision,
+    ...(comment === undefined
+      ? {}
+      : { comment }),
+    votedAt,
+  };
+}
+
+// A docs/api/openapi.yaml AdjudicationVerdict as an Instructor Final Ruling writes it (locked, no score).
+// Pass it with the matching `status` ("approved" or "rejected") in submittedChain's overrides.
+export function instructorVerdict(isApproved: boolean, feedback: string, decidedAt = "2026-11-27T09:25:00.000Z") {
+  return {
+    isApproved,
+    isLocked: true,
+    feedback,
+    decidedBy: "instructor",
+    decidedAt,
+  };
+}
+
+// A 200 adjudicateConceptChain reply: `{ chain }`, the base SubmittedChain (no display names). The web
+// refetches the list instead of reading it, so the chain is given as is.
+export function adjudicateReply(chain: Record<string, unknown>): FakeReply {
+  return {
+    status: 200,
+    body: { chain },
   };
 }
 
