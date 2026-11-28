@@ -33,7 +33,7 @@ function PhaseView({ screen, state, seat }: PhaseViewProps) {
     case "adjudication":
       return seat.role === "participant"
         ? <PeerReviewView screen={screen} state={state} participantId={seat.participantId} />
-        : <ComingSoonView title={screen.title} />;
+        : <TeacherMappingView screen={screen} state={state} />;
     default:
       return <ComingSoonView title={screen.title} />;
   }

@@ -26,7 +26,7 @@ export interface VoteTally {
 
 // Each voter's latest vote, in the order voters first appear. The server keeps one vote per voter, but a
 // chain stored before that rule may hold several: the latest `votedAt` wins, and a tie goes to the later one.
-function latestVotes<V extends VoteLike>(votes: readonly V[]): V[] {
+export function latestVotes<V extends VoteLike>(votes: readonly V[]): V[] {
   const byVoter = new Map<string, V>();
   for (const v of votes) {
     const seen = byVoter.get(v.voterParticipantId);
@@ -86,4 +86,22 @@ export function peerVoteRequest(decision: VoteDecision, comment: string): PeerVo
   return trimmed === ""
     ? { action }
     : { action, comment: trimmed };
+}
+
+export type RulingDecision = "approve" | "reject";
+
+export interface RulingRequest {
+  action: "instructor-approve" | "instructor-reject";
+  feedback: string;
+}
+
+// The adjudicate body for an Instructor Final Ruling: the trimmed feedback (the server does not trim it, and
+// the form never sends a blank one). There is no quality score.
+export function rulingRequest(decision: RulingDecision, feedback: string): RulingRequest {
+  return {
+    action: decision === "approve"
+      ? "instructor-approve"
+      : "instructor-reject",
+    feedback: feedback.trim(),
+  };
 }

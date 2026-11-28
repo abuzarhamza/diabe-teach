@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classmatesChains, isRuled, isToCheck, myLatestVote, peerVoteRequest, uncheckedCount, voteTally } from "../../src/domain/adjudication.ts";
+import { classmatesChains, isRuled, isToCheck, myLatestVote, peerVoteRequest, rulingRequest, uncheckedCount, voteTally } from "../../src/domain/adjudication.ts";
 
 function vote(voterParticipantId: string, decision: "approve" | "challenge", votedAt: string, comment?: string) {
   return {
@@ -143,5 +143,12 @@ describe("peerVoteRequest", () => {
     expect(peerVoteRequest("approve", "  the second link is weak  ")).toEqual({ action: "peer-approve", comment: "the second link is weak" });
     expect(peerVoteRequest("challenge", "   ")).toEqual({ action: "peer-challenge" });
     expect(peerVoteRequest("challenge", "")).toEqual({ action: "peer-challenge" });
+  });
+});
+
+describe("rulingRequest", () => {
+  it("is instructor-approve or instructor-reject with the trimmed feedback, never a quality score", () => {
+    expect(rulingRequest("approve", "  every link holds  ")).toEqual({ action: "instructor-approve", feedback: "every link holds" });
+    expect(rulingRequest("reject", "link 2 is weak")).toEqual({ action: "instructor-reject", feedback: "link 2 is weak" });
   });
 });
