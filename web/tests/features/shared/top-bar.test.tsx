@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
+import { packListReply } from "../../support/pack-fixtures.ts";
 import { renderApp } from "../../support/render-app.tsx";
 
 const ACCOUNT_KEY = "cc-account-token-v1";
@@ -23,6 +24,7 @@ const instructorAccountView = {
 function openSetupSignedIn() {
   installFakeFetch({
     "GET /api/v1/accounts/me": { status: 200, body: instructorAccountView },
+    "GET /api/v1/packs": packListReply([]),
   });
   localStorage.setItem(ACCOUNT_KEY, JSON.stringify(storedAccount));
   return renderApp("/setup");

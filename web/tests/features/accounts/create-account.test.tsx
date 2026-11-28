@@ -3,6 +3,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
+import { instructorAccountView, packListReply } from "../../support/pack-fixtures.ts";
 import { renderApp } from "../../support/render-app.tsx";
 
 const ACCOUNT_KEY = "cc-account-token-v1";
@@ -46,6 +47,8 @@ describe("teacher Login screen: Create account (react-login-screen 03)", () => {
   it("201 AccountTokenResponse: signs up with a trimmed email, stores the Account Token and lands on Game Setup", async () => {
     const requests = installFakeFetch({
       [SIGN_UP]: { status: 201, body: accountTokenResponse },
+      "GET /api/v1/accounts/me": { status: 200, body: instructorAccountView },
+      "GET /api/v1/packs": packListReply([]),
     });
     const { router } = renderApp("/login");
 
@@ -135,6 +138,8 @@ describe("teacher Login screen: Create account (react-login-screen 03)", () => {
       [SIGN_UP]: () => new Promise<FakeReply>((resolve) => {
         answer = resolve;
       }),
+      "GET /api/v1/accounts/me": { status: 200, body: instructorAccountView },
+      "GET /api/v1/packs": packListReply([]),
     });
     const { router } = renderApp("/login");
     const signIn = screen.getByRole("button", { name: "Sign in" });

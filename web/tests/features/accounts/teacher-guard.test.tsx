@@ -1,6 +1,7 @@
 import { act, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
+import { packListReply } from "../../support/pack-fixtures.ts";
 import { renderApp } from "../../support/render-app.tsx";
 
 const ACCOUNT_KEY = "cc-account-token-v1";
@@ -70,7 +71,10 @@ describe("teacher screens send signed-out teachers to login (react-login-screen 
   });
 
   it("clears the token and lands on /login with the \"not accepted\" sentence when GET /accounts/me answers 401", async () => {
-    const requests = installFakeFetch({ "GET /api/v1/accounts/me": tokenRefused });
+    const requests = installFakeFetch({
+      "GET /api/v1/accounts/me": tokenRefused,
+      "GET /api/v1/packs": packListReply([]),
+    });
     storeAccount(storedAccount);
     const { router } = renderApp("/setup");
 
@@ -85,6 +89,7 @@ describe("teacher screens send signed-out teachers to login (react-login-screen 
   it("keeps Game Setup at /setup when GET /accounts/me confirms the teacher", async () => {
     const requests = installFakeFetch({
       "GET /api/v1/accounts/me": { status: 200, body: instructorAccountView },
+      "GET /api/v1/packs": packListReply([]),
     });
     storeAccount(storedAccount);
     const { router } = renderApp("/setup");
@@ -125,6 +130,7 @@ describe("teacher screens send signed-out teachers to login (react-login-screen 
     vi.setSystemTime(new Date("2026-11-25T12:00:00.000Z"));
     installFakeFetch({
       "GET /api/v1/accounts/me": { status: 200, body: instructorAccountView },
+      "GET /api/v1/packs": packListReply([]),
     });
     storeAccount({ ...storedAccount, expiresAt: "2026-11-25T12:01:00.000Z" });
     const { router } = renderApp("/setup");
