@@ -288,6 +288,10 @@ Feature: Classroom Game Session Journey
     When participant "Bob" peer-approves the last submitted chain
     Then the response status should be 200
     And the response should contain a chain with status "pending-review"
+    When participant "Bob" peer-challenges the last submitted chain with comment "Link 2 is weak."
+    Then the response status should be 200
+    And the chain should hold one peer vote, a "challenge" with comment "Link 2 is weak."
+    And the response should contain a chain with status "pending-review"
     When participant "Bob" attempts to issue an instructor approval on the last submitted chain
     Then the response status should be 403
     And the response error code should be "FORBIDDEN_ROLE"
@@ -359,6 +363,21 @@ Feature: Classroom Game Session Journey
     When the instructor lists the chains of round 1 using their Account Token
     Then the response status should be 401
     And the response error code should be "UNAUTHORIZED_TOKEN"
+    And the response should be a standard error body
+
+  @adjudication @error-handling
+  Scenario: A learner cannot vote on their own chain
+    When the instructor creates a classroom session with pack "diabe-teach"
+    And participants "Alice" and "Bob" join using the room code
+    And the instructor advances the phase 2 times
+    Then the session phase should be "round-1:chain-mapping"
+    When participant "Alice" submits a concept chain for round 1
+    Then the response status should be 201
+    When the instructor advances the phase
+    Then the session phase should be "round-1:peer-adjudication"
+    When participant "Alice" peer-approves the last submitted chain
+    Then the response status should be 403
+    And the response error code should be "CANNOT_VOTE_ON_OWN_CHAIN"
     And the response should be a standard error body
 
   @leave-session @authorization @error-handling

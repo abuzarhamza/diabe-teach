@@ -1062,6 +1062,30 @@ paths:
       operationId: adjudicateConceptChain
       tags: [Chains]
       summary: Cast a peer vote, trigger AI evaluation, or record an Instructor Final Ruling on a Concept Chain
+      description: >-
+        Who may call each action: `peer-approve` and `peer-challenge` need a
+        participant Capability Token whose learner is not the chain's author
+        and has not left the session. `instructor-approve`,
+        `instructor-reject` and `ai-evaluate` need the instructor Capability
+        Token. Any other role gets 403 `FORBIDDEN_ROLE`.
+
+
+        One vote per learner per chain: a later vote from the same learner
+        replaces their earlier one (its decision, comment and `votedAt`), so
+        `peerVotes` holds at most one entry per `voterParticipantId`. A vote on
+        your own chain is refused with 403 `CANNOT_VOTE_ON_OWN_CHAIN` and is
+        not recorded.
+
+
+        An Instructor Final Ruling locks the chain for good. Any later action
+        on a locked chain (a peer vote, another ruling or `ai-evaluate`) gets
+        409 `ADJUDICATION_LOCKED_BY_INSTRUCTOR`, and this check runs before the
+        role check, so a wrong-role call on a locked chain also gets 409.
+
+
+        The server has no phase or deadline check for votes and rulings: they
+        are accepted in any phase. Peer votes never change the chain's
+        `status` or `verdict`; only a ruling or `ai-evaluate` does.
       security:
         - BearerAuth: []
       parameters:
@@ -1096,7 +1120,21 @@ paths:
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
-          $ref: "#/components/responses/ParticipantWriteForbiddenError"
+          description: >-
+            FORBIDDEN_ROLE. The token's role may not perform this action (a
+            participant asked for a ruling or `ai-evaluate`, or the instructor
+            cast a peer vote), or the token belongs to another session.
+
+            CANNOT_VOTE_ON_OWN_CHAIN. The voter is the chain's author.
+            `details: { chainId }`. Nothing was recorded.
+
+            PARTICIPANT_HAS_LEFT. The learner left the Game Session
+            (`leaveGameSession`) and can no longer cast peer votes. Nothing
+            was recorded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           $ref: "#/components/responses/NotFoundError"
         "409":
@@ -1454,6 +1492,7 @@ components:
         - INVALID_PHASE_TRANSITION
         - PHASE_CLOSED_FOR_SUBMISSIONS
         - ADJUDICATION_LOCKED_BY_INSTRUCTOR
+        - CANNOT_VOTE_ON_OWN_CHAIN
         - ASSESSMENT_ALREADY_SUBMITTED
         - PACK_VALIDATION_FAILED
         - CHAIN_TOPOLOGY_INVALID
@@ -2244,6 +2283,9 @@ components:
           enum: [approve, challenge]
         comment:
           type: [string, "null"]
+          description: >-
+            The voter's optional comment. The key may be absent when the vote
+            had no comment.
         votedAt:
           type: string
           format: date-time

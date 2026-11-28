@@ -183,10 +183,18 @@ export class ConceptChain {
     if (this.#verdict?.isLocked) {
       return;
     }
-    this.#peerVotes.push({
+    const recorded: PeerVote = {
       ...vote,
       votedAt: new Date(),
-    });
+    };
+    // One vote per learner per chain: a later vote replaces the earlier one in place.
+    const earlier = this.#peerVotes.findIndex(existing => existing.voterParticipantId === vote.voterParticipantId);
+    if (earlier === -1) {
+      this.#peerVotes.push(recorded);
+    }
+    else {
+      this.#peerVotes[earlier] = recorded;
+    }
   }
 
   public setVerdict(verdict: ChainVerdict): void {
