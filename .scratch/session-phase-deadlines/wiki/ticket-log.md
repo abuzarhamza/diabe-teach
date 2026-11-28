@@ -243,3 +243,4 @@ Branch `feat/react-chain-mapping` was cut at `37dd355`, and `feat/react-game-set
   - Peer votes never change a chain's status.
 - `qualityScore` is used nowhere, and the source paper has no points.
 - The spec `.scratch/react-adjudication/spec.md` supersedes ticket 09's "What to build". The `peer-reject` wording in the umbrella spec and in ticket 09 was corrected.
+- 2026-11-28: the user approved the 4-ticket Peer Adjudication breakdown unchanged, and asked for it to be implemented straight away.
