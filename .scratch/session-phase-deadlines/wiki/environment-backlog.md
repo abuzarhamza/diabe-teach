@@ -112,3 +112,12 @@ Observations to turn into pit-of-success fixes. Each item is dated; mark it done
 - **Product gaps** found by the maintain pass (`786d450`):
   - "1 CHAINS" is not singular.
   - A "Vote recorded" message stays on screen after the teacher locks the chain.
+
+## 2026-11-28 (react-results)
+
+- **A new API route needs a checklist.** Adding a route also means updating the Bruno collection and the api-docs, and bumping two hard-coded count tests. A checklist in `docs/agents/api-architecture.md` would cover it (res-01). Bruno URLs need `{{vars}}` for every segment.
+- **The Bruno docs had drifted** from the contract (wrong cohort field names), and no test caught it. A field-name drift test is needed (res-02).
+- **Shared phase reply sets** such as `completedReplies(role)` are needed: moving a screen to `completed` broke three test files that didn't stub analytics (res-03, res-04).
+- **In jsdom,** the testing-library role regex `/rowheader|cell/` matches nothing (res-04).
+- **game-setup recipe drift:** leftover packs from earlier runs had to be archived before the recipe worked (full run, 2026-11-28).
+- **Product gap:** a round with no chains still gets a fully shaded heatmap (maintain pass `bb1d2b7`).

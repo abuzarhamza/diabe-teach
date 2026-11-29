@@ -274,3 +274,17 @@ The branch is `feat/react-adjudication`, cut at `65ce06d`. `feat/react-chain-map
   - There are 5 contract/code mismatches, all minor.
 - The spec `.scratch/react-results/spec.md` supersedes ticket 12's "What to build". It adds two expand-only API changes.
 - 2026-11-28: the user approved the 4-ticket Results breakdown and chose to publish it only, without implementing yet.
+
+## 2026-11-28: react-results 01–04, the maintain pass and a full verify run
+
+The user asked for implementation after publishing the tickets ("chief-of-staff and maintain-verification-skill and then run"). Branch `feat/react-results` was cut at `39c7f08`; `feat/react-adjudication` was reset to `4344506`. Nothing is pushed. Each ticket was one Herdr agent, run one at a time. Every ticket passed all checks except the known lint baselines (root 29, boundaries 6).
+
+| ticket | commit | tests | live check |
+|---|---|---|---|
+| 01 Pinned Pack Version read (API) | `f2c9353` | 1402 | curl: 200 with key withheld; 404 `PACK_NOT_FOUND` |
+| 02 Per-round heatmap (API) | `f67a037` | 1406 | BDD `assessment-journey` 8/8 |
+| 03 Learner Results | `80d64fb` | 1433 | two learners, assessments submitted through the API |
+| 04 Teacher class Results | `b723290` | 1442 | means, "2 of 7 topics", heatmaps for both rounds |
+
+- **Maintain pass:** `bb1d2b7`, outcome "changed". It added `results-learner-report` and `results-teacher-class`, and a tested recipe for submitting assessments from a learner's browser seat. It also fixed stale "coming soon" text at `completed`. Evidence: `.verification/maintain-web-2026-11-28-res/`.
+- **Full verify run:** all 15 features passed. game-setup needed leftover packs archived first (skill drift, recorded). Evidence: `.verification/full-web-2026-11-28-res/`. Claude checked both evidence folders for tokens and found none.
