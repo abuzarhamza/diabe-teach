@@ -3,8 +3,12 @@ import {
   calibrationSentence,
   classAveragePercent,
   classTopicsSentence,
+  HEATMAP_KEY,
   heatmapIntensity,
   heatmapShade,
+  learnersCountedSentence,
+  missingClassMeanSentence,
+  neglectCountPhrase,
   neglectedByDomain,
   signedPoints,
   testState,
@@ -184,5 +188,34 @@ describe("heatmap intensity", () => {
     expect(heatmapShade(0.5)).toBe(2);
     expect(heatmapShade(0.51)).toBe(3);
     expect(heatmapShade(1)).toBe(4);
+  });
+});
+
+describe("the teacher's class Results (react-results 04)", () => {
+  it("says how many learners the numbers cover, and that learners who left aren't counted", () => {
+    expect(learnersCountedSentence(6)).toBe("Covers 6 learners. Learners who left the game aren't counted.");
+    expect(learnersCountedSentence(1)).toBe("Covers 1 learner. Learners who left the game aren't counted.");
+    expect(learnersCountedSentence(0)).toBe("Covers no learners yet. Learners who left the game aren't counted.");
+  });
+
+  it("explains a blank class mean for each test", () => {
+    expect(missingClassMeanSentence("Pretest")).toBe("No learner took the Pretest.");
+    expect(missingClassMeanSentence("Posttest")).toBe("No learner took the Posttest.");
+  });
+
+  it("gives a cell's count as \"n of N\"", () => {
+    expect(neglectCountPhrase(4, 6)).toBe("4 of 6");
+    expect(neglectCountPhrase(0, 0)).toBe("0 of 0");
+  });
+
+  it("has one key entry per shading step, in order", () => {
+    expect(HEATMAP_KEY.map(entry => entry.shade)).toEqual([0, 1, 2, 3, 4]);
+    expect(HEATMAP_KEY.map(entry => entry.label)).toEqual([
+      "Every learner used it",
+      "Up to a quarter never used it",
+      "Up to half never used it",
+      "Up to three quarters never used it",
+      "More than three quarters never used it",
+    ]);
   });
 });

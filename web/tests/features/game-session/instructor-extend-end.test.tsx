@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeClock } from "../../support/fake-clock.ts";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { renderApp } from "../../support/render-app.tsx";
-import { asha, seatIn, stateReply } from "../../support/session-fixtures.ts";
+import { asha, instructorResultsReplies, seatIn, stateReply } from "../../support/session-fixtures.ts";
 
 const STATE = "GET /api/v1/sessions/ses_1";
 const EXTEND = "POST /api/v1/sessions/ses_1/phase/extend";
@@ -36,6 +36,8 @@ function openGame(phase: string, overrides: SessionStateOverrides, actions: Reco
   seatIn("ses_1", "instructor");
   const requests = installFakeFetch({
     [STATE]: stateReply("ses_1", "K7Q2MX", [asha], phase, overrides),
+    // Ending the game shows the class Results, which read the analytics and the pinned pack.
+    ...instructorResultsReplies(),
     ...actions,
   });
   renderApp("/sessions/ses_1");
@@ -169,7 +171,7 @@ describe("end game (react-game-setup 05)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Yes, end the game" }));
 
     expect(await screen.findByRole("link", { name: "Start a new game" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Results" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "The class before and after" })).toBeTruthy();
     const [end] = sent(requests, END);
     expect(end?.body).toBeUndefined();
     expect(end?.headers.authorization).toBe("Bearer cap.instructor");

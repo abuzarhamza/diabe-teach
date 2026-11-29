@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { renderApp } from "../../support/render-app.tsx";
-import { asha, learnerResultsReplies, seatIn, stateReply, storedSeats } from "../../support/session-fixtures.ts";
+import { asha, instructorResultsReplies, learnerResultsReplies, seatIn, stateReply, storedSeats } from "../../support/session-fixtures.ts";
 
 const STATE = "GET /api/v1/sessions/ses_1";
 const LEAVE = "POST /api/v1/sessions/ses_1/leave";
@@ -47,7 +47,9 @@ describe("leave game (react-game-setup 06)", () => {
   });
 
   it.each(["pretest", "round-1:chain-mapping", "completed"])("is never offered to the instructor (%s)", async (phase) => {
-    openGame("instructor", phase);
+    openGame("instructor", phase, phase === "completed"
+      ? instructorResultsReplies()
+      : {});
 
     await screen.findByTitle(/^Step /);
     expect(screen.queryByRole("button", { name: "Leave game" })).toBeNull();

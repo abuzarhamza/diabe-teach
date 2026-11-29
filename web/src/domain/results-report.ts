@@ -191,6 +191,35 @@ export function heatmapShade(intensity: number): number {
   return Math.min(HEATMAP_SHADE_STEPS, Math.max(0, Math.ceil(intensity * HEATMAP_SHADE_STEPS)));
 }
 
+// The words for each shading step, for the heatmap's key (step 0 = no learner neglected the card).
+export const HEATMAP_KEY: readonly { shade: number; label: string }[] = [
+  { shade: 0, label: "Every learner used it" },
+  { shade: 1, label: "Up to a quarter never used it" },
+  { shade: 2, label: "Up to half never used it" },
+  { shade: 3, label: "Up to three quarters never used it" },
+  { shade: 4, label: "More than three quarters never used it" },
+];
+
+// A heatmap cell's count: "4 of 6" learners never used the card.
+export function neglectCountPhrase(neglectCount: number, participantCount: number): string {
+  return `${neglectCount} of ${participantCount}`;
+}
+
+// Who the class numbers cover: the cohort is the learners still in the game.
+export function learnersCountedSentence(participantCount: number): string {
+  const who = participantCount === 0
+    ? "no learners yet"
+    : `${participantCount} ${participantCount === 1
+      ? "learner"
+      : "learners"}`;
+  return `Covers ${who}. Learners who left the game aren't counted.`;
+}
+
+// Why a class mean is blank: no counted learner took that test.
+export function missingClassMeanSentence(test: "Pretest" | "Posttest"): string {
+  return `No learner took the ${test}.`;
+}
+
 // Math.round, without a "-0".
 function roundWhole(value: number): number {
   return Math.round(value) || 0;

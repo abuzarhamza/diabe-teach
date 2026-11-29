@@ -15,6 +15,7 @@ import { LearnerResultsView } from "./views/LearnerResultsView.tsx";
 import { LobbyView } from "./views/LobbyView.tsx";
 import { PeerReviewView } from "./views/PeerReviewView.tsx";
 import { TeacherMappingView } from "./views/TeacherMappingView.tsx";
+import { TeacherResultsView } from "./views/TeacherResultsView.tsx";
 
 interface PhaseViewProps {
   screen: PhaseScreen;
@@ -36,10 +37,9 @@ function PhaseView({ screen, state, seat }: PhaseViewProps) {
         ? <PeerReviewView screen={screen} state={state} participantId={seat.participantId} />
         : <TeacherMappingView screen={screen} state={state} />;
     case "results":
-      // The teacher's class Results come in react-results 04.
       return seat.role === "participant"
         ? <LearnerResultsView state={state} participantId={seat.participantId} />
-        : <ComingSoonView title={screen.title} />;
+        : <TeacherResultsView state={state} />;
     default:
       return <ComingSoonView title={screen.title} />;
   }

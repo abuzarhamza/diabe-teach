@@ -1,6 +1,6 @@
 # Learner's Results report at `completed`, across two tabs
 
-At `completed` a learner seat sees its own Results (react-results 03) in place of "coming soon": Pretest and Posttest side by side with class averages and the change in signed points, the Chain Diversity Index as "N of M topics", and "Keywords you never used" grouped by Semantic Domain with names from the pinned Pack Version. It never shows a heatmap or a classmate's data, and it polls `GET …/analytics` every 5 s. The teacher's Results are still "coming soon" (react-results 04).
+At `completed` a learner seat sees its own Results (react-results 03) in place of "coming soon": Pretest and Posttest side by side with class averages and the change in signed points, the Chain Diversity Index as "N of M topics", and "Keywords you never used" grouped by Semantic Domain with names from the pinned Pack Version. It never shows a heatmap or a classmate's data, and it polls `GET …/analytics` every 5 s. The teacher's class Results are in [results-teacher-class.md](./results-teacher-class.md).
 
 ## Sub-features
 

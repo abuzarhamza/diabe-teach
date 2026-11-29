@@ -343,3 +343,12 @@ export function learnerResultsReplies(learner: Learner, sessionId = "ses_1"): Re
     "GET /api/v1/packs/diabe-teach/versions/1.0.0": packDetailReply(packDetail({ id: "diabe-teach", version: "1.0.0" })),
   };
 }
+
+// The replies the teacher's Results needs at `completed` (the default state's pinned diabe-teach 1.0.0):
+// the cohort summary and the pinned Pack Version.
+export function instructorResultsReplies(cohort = cohortSummary(), sessionId = "ses_1"): Record<string, FakeReply> {
+  return {
+    [`GET /api/v1/sessions/${sessionId}/analytics`]: instructorAnalyticsReply(cohort),
+    "GET /api/v1/packs/diabe-teach/versions/1.0.0": packDetailReply(packDetail({ id: "diabe-teach", version: "1.0.0" })),
+  };
+}
