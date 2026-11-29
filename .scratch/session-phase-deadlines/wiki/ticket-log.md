@@ -273,3 +273,4 @@ The branch is `feat/react-adjudication`, cut at `65ce06d`. `feat/react-chain-map
   - The paper defines neither the Chain Diversity Index nor the heatmap.
   - There are 5 contract/code mismatches, all minor.
 - The spec `.scratch/react-results/spec.md` supersedes ticket 12's "What to build". It adds two expand-only API changes.
+- 2026-11-28: the user approved the 4-ticket Results breakdown and chose to publish it only, without implementing yet.
