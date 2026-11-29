@@ -1,11 +1,11 @@
-import type { ApiHttpError } from "../../api/http-client.ts";
-import type { AdjudicationRequest, JoinedSession, PublicSessionState, RoundChains } from "../../api/sessions-api.ts";
+import type { AdjudicationRequest, JoinedSession, PublicSessionState, RoundChains, SessionAnalyticsResponse } from "../../api/sessions-api.ts";
 import type { ChainSubmission } from "../../domain/chain-path.ts";
 import type { RoundTimers } from "../../domain/game-setup.ts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
+import { ApiHttpError } from "../../api/http-client.ts";
 import { clearSeat } from "../../api/session-seat-store.ts";
-import { adjudicateChain, advancePhase, createSession, endSession, extendPhase, getSessionState, joinSession, leaveSession, listRoundChains, submitChain } from "../../api/sessions-api.ts";
+import { adjudicateChain, advancePhase, createSession, endSession, extendPhase, getSessionAnalytics, getSessionState, joinSession, leaveSession, listRoundChains, submitChain } from "../../api/sessions-api.ts";
 import { isSeatRefused } from "../../domain/chain-path.ts";
 import { classroomGameRequest } from "../../domain/game-setup.ts";
 import { phaseActionRefusal } from "../../domain/phase-actions.ts";
@@ -228,5 +228,43 @@ export function useAdjudicateChain(sessionId: string, roundNumber: number) {
         queryKey: roundChainsKey(sessionId, roundNumber, seat?.token),
       });
     },
+  });
+}
+
+// How often Results asks for the analytics: its numbers change rarely (a late ruling, a learner leaving).
+export const RESULTS_POLL_MS = 5000;
+
+// The cache name of a session's analytics, per seat (a learner gets their own report, the teacher none).
+function sessionAnalyticsKey(sessionId: string, token: string | undefined) {
+  return [
+    "sessions",
+    sessionId,
+    "analytics",
+    token,
+  ] as const;
+}
+
+// Results: GET /analytics with this tab's seat, polled every 5 seconds while Results shows (the hook lives
+// in the Results view). A failed poll keeps the last report and the next poll tries again. A 403
+// FORBIDDEN_ROLE forgets the seat the server no longer accepts, so the Session Shell shows its no-seat
+// screen.
+export function useSessionAnalytics(sessionId: string) {
+  const seat = useSessionSeat(sessionId);
+  return useQuery<SessionAnalyticsResponse, ApiHttpError>({
+    // The cache name, per session and seat.
+    queryKey: sessionAnalyticsKey(sessionId, seat?.token),
+    // The call that fetches the analytics with the seat's Capability Token.
+    queryFn: async () => {
+      try {
+        return await getSessionAnalytics(sessionId);
+      }
+      catch (error) {
+        if (error instanceof ApiHttpError && isSeatRefused(error))
+          clearSeat(sessionId);
+        throw error;
+      }
+    },
+    enabled: seat !== null,
+    refetchInterval: RESULTS_POLL_MS,
   });
 }

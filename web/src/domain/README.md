@@ -3,6 +3,7 @@
 Put **pure UI domain rules and calculations** here (per [ADR-0008](../../../docs/adr/0008-simple-three-layer-ddd-react-vite-frontend.md)):
 - Concept Chain rules on the dealt board: touching (Chebyshev-8), the pickable cells, press (push or pop), Undo and Clear, long enough, the same chain forward or reversed, a path's labels, the submit body and blocker, a refused submit in learner words (`chain-path.ts`)
 - Peer Adjudication on a round's chain list: a learner's latest vote, the tally (each voter's latest vote only), To check, ruled, classmates' chains, the unchecked count, the peer-vote and ruling bodies, the refusal sentences (`adjudication.ts`)
+- Results wording and arithmetic: whole percentages, signed point changes, the missing-test sentences, the Uncertainty Calibration sentence, topics crossed from the Chain Diversity Index, neglected keywords grouped by Semantic Domain, heatmap intensity and shading steps (`results-report.ts`)
 - The teacher's roster during chain mapping: each learner's chain count this round, departed learners marked (`round-roster.ts`)
 - Phase countdown, grace-period math and whether submissions are open (`phase-timer.ts`)
 - Game Session phase-to-view mapping (`session-phase.ts`)

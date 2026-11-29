@@ -200,3 +200,11 @@ header.top nav a{font-weight:700;color:var(--accent)}
 .roster{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
 .roster li{background:var(--sunk);border-radius:999px;padding:3px 10px;font-size:13px}
 .roster b{font-family:var(--font-mono);font-size:12px;margin-left:4px;color:var(--accent)}
+
+/* Results (react-results 03): a test's labelled figures, class averages beside them. */
+.stage{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px}
+.stage h3{margin:0;font-size:15px}
+.figures{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:0;align-items:baseline}
+.figures dt{font-size:13px;font-weight:700;color:var(--muted)}
+.figures dd{margin:0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.results .card-group h3{margin:12px 0 6px;font-size:14px}

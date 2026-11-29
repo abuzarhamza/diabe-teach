@@ -275,3 +275,79 @@ export async function createSession(request: CreateSessionRequest): Promise<Join
   });
   return { seat, state: response.state };
 }
+
+// docs/api/openapi.yaml AssessmentStageSummary: one Assessment Attempt (Pretest or Posttest) of a learner.
+// Percentages are 0–100 and not rounded; correct % counts "I don't know" answers in its denominator.
+export interface AssessmentStageSummary {
+  stage: "pretest" | "posttest";
+  totalQuestions: number;
+  correctCount: number;
+  wrongGuessCount: number;
+  iDontKnowCount: number;
+  correctPercentage: number;
+  wrongGuessPercentage: number;
+  iDontKnowPercentage: number;
+  // iDontKnowCount / (iDontKnowCount + wrongGuessCount), or 1.0 when both are 0.
+  uncertaintyCalibrationRatio: number;
+}
+
+// docs/api/openapi.yaml LearnerMetacognitiveReport: the caller's own report. A stage not taken is null,
+// and so is each delta that needs both stages.
+export interface LearnerMetacognitiveReport {
+  participantId: string;
+  pretest: AssessmentStageSummary | null;
+  posttest: AssessmentStageSummary | null;
+  knowledgeGainDelta: number | null;
+  guessingReductionDelta: number | null;
+  // 0..1: distinct Semantic Domains crossed by approved chains ÷ the pack's domain count.
+  chainDiversityIndex: number;
+  // Keyword Cards on the boards dealt so far that none of the learner's chains used, each once.
+  neglectedKeywordIds: string[];
+}
+
+// docs/api/openapi.yaml RoundNeglectHeatmapCell: the card dealt at one cell of a round's board, and how
+// many cohort learners never used it in that round.
+export interface RoundNeglectHeatmapCell {
+  row: number;
+  col: number;
+  keywordId: string;
+  displayLabel: string;
+  neglectCount: number;
+}
+
+// docs/api/openapi.yaml RoundNeglectHeatmap: `cells[row][col]`.
+export interface RoundNeglectHeatmap {
+  roundNumber: number;
+  rows: number;
+  cols: number;
+  cells: RoundNeglectHeatmapCell[][];
+}
+
+// docs/api/openapi.yaml CohortAnalyticsReport. The cohort is the learners still in the session; each mean
+// is null when no cohort learner has its input. `boardNeglectHeatmap` (positions merged across rounds)
+// is not read by the web; `roundNeglectHeatmaps` replaces it.
+export interface CohortAnalyticsReport {
+  sessionId: string;
+  participantCount: number;
+  pretestCohortMeanPercentage: number | null;
+  posttestCohortMeanPercentage: number | null;
+  posttestWrongGuessMeanPercentage: number | null;
+  posttestIDontKnowMeanPercentage: number | null;
+  meanChainDiversityIndex: number;
+  boardNeglectHeatmap: number[][];
+  roundNeglectHeatmaps: RoundNeglectHeatmap[];
+}
+
+// docs/api/openapi.yaml SessionAnalyticsResponse, typed as the server sends it: a participant token gets
+// its own report, an instructor token none (the contract's optional `| null` is never sent).
+export type SessionAnalyticsResponse
+  = | { role: "participant"; participantReport: LearnerMetacognitiveReport; cohortSummary: CohortAnalyticsReport }
+    | { role: "instructor"; cohortSummary: CohortAnalyticsReport };
+
+// GET /api/v1/sessions/{sessionId}/analytics (200), getSessionAnalytics, with this tab's seat (either role).
+// It works in any phase; the numbers can still change at `completed` (late rulings, learners leaving).
+export async function getSessionAnalytics(sessionId: string): Promise<SessionAnalyticsResponse> {
+  return apiRequest<SessionAnalyticsResponse>("GET", `/api/v1/sessions/${encodeURIComponent(sessionId)}/analytics`, {
+    auth: seatAuth(sessionId),
+  });
+}

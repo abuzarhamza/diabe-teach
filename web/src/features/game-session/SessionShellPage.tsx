@@ -11,6 +11,7 @@ import { useSessionState } from "./session-hooks.ts";
 import { useSessionSeat } from "./use-session-seat.ts";
 import { ChainMappingView } from "./views/ChainMappingView.tsx";
 import { ComingSoonView } from "./views/ComingSoonView.tsx";
+import { LearnerResultsView } from "./views/LearnerResultsView.tsx";
 import { LobbyView } from "./views/LobbyView.tsx";
 import { PeerReviewView } from "./views/PeerReviewView.tsx";
 import { TeacherMappingView } from "./views/TeacherMappingView.tsx";
@@ -34,6 +35,11 @@ function PhaseView({ screen, state, seat }: PhaseViewProps) {
       return seat.role === "participant"
         ? <PeerReviewView screen={screen} state={state} participantId={seat.participantId} />
         : <TeacherMappingView screen={screen} state={state} />;
+    case "results":
+      // The teacher's class Results come in react-results 04.
+      return seat.role === "participant"
+        ? <LearnerResultsView state={state} participantId={seat.participantId} />
+        : <ComingSoonView title={screen.title} />;
     default:
       return <ComingSoonView title={screen.title} />;
   }

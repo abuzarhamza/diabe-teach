@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { renderApp } from "../../support/render-app.tsx";
-import { asha, seatIn, stateReply, storedSeats } from "../../support/session-fixtures.ts";
+import { asha, learnerResultsReplies, seatIn, stateReply, storedSeats } from "../../support/session-fixtures.ts";
 
 const STATE = "GET /api/v1/sessions/ses_1";
 const ADVANCE = "POST /api/v1/sessions/ses_1/phase";
@@ -23,6 +23,7 @@ function openGame(role: "instructor" | "participant", phase: string, advance?: F
   const requests = installFakeFetch({
     [STATE]: stateReply("ses_1", "K7Q2MX", [asha], phase, { phaseEndsAt: null }),
     ...(advance && { [ADVANCE]: advance }),
+    ...(role === "participant" && phase === "completed" && learnerResultsReplies(asha)),
   });
   renderApp("/sessions/ses_1");
   return requests;
@@ -112,7 +113,7 @@ describe("instructor moves the class to the next phase (react-game-setup 04)", (
   it("shows a learner no \"Start a new game\" once the game has ended", async () => {
     openGame("participant", "completed");
 
-    expect(await screen.findByRole("heading", { name: "Results" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Keywords you never used" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Start a new game" })).toBeNull();
   });
 });
