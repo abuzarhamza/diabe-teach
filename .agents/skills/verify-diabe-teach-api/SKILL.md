@@ -78,7 +78,7 @@ There are three ways to drive the API, in order of preference.
 |---|---|
 | health | `GET /api/health` (no key needed) |
 | accounts | `POST /api/v1/accounts/sign-up`, `POST /api/v1/accounts/sign-in`, `GET /api/v1/accounts/me` |
-| packs | `GET /api/v1/packs[?includeArchived=true]`, `GET /api/v1/packs/:packId`, `POST /api/v1/packs/validate`, `POST /api/v1/packs`, `POST /api/v1/packs/:packId/archive`, `POST /api/v1/packs/:packId/unarchive` |
+| packs | `GET /api/v1/packs[?includeArchived=true]`, `GET /api/v1/packs/:packId`, `GET /api/v1/packs/:packId/versions/:version`, `POST /api/v1/packs/validate`, `POST /api/v1/packs`, `POST /api/v1/packs/:packId/archive`, `POST /api/v1/packs/:packId/unarchive` |
 | sessions | `POST /api/v1/sessions`, `POST /api/v1/sessions/join`, `GET /api/v1/sessions/:sessionId`, `POST /api/v1/sessions/:sessionId/phase`, `POST /api/v1/sessions/:sessionId/phase/extend`, `POST /api/v1/sessions/:sessionId/leave`, `POST /api/v1/sessions/:sessionId/end` |
 | chains | `POST` and `GET /api/v1/sessions/:sessionId/rounds/:roundNumber/chains`, `POST /api/v1/sessions/:sessionId/rounds/:roundNumber/chains/:chainId/adjudicate`, `GET /api/v1/sessions/:sessionId/rounds/:roundNumber/standings` |
 | assessment | `POST /api/v1/sessions/:sessionId/assessments/:stage`, `POST /api/v1/sessions/:sessionId/survey`, `GET /api/v1/sessions/:sessionId/analytics` |

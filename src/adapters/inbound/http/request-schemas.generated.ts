@@ -1044,6 +1044,7 @@ export const apiOperationIds = [
   "registerCurriculumPack",
   "validateCurriculumPack",
   "getCurriculumPackById",
+  "getCurriculumPackVersion",
   "archiveCurriculumPack",
   "unarchiveCurriculumPack",
   "createGameSession",

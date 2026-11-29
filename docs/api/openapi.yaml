@@ -389,6 +389,55 @@ paths:
         "404":
           $ref: "#/components/responses/NotFoundError"
 
+  /api/v1/packs/{packId}/versions/{version}:
+    get:
+      operationId: getCurriculumPackVersion
+      tags: [Packs]
+      summary: Fetch one exact Pack Version (redacts assessment answer keys unless instructorToken is supplied)
+      description: >-
+        Returns the named Pack Version, for example the one a Game Session is
+        pinned to (`packVersion` in its state), even after a newer version is
+        registered. Same `CurriculumPackDetail` shape and the same answer-key
+        redaction as getCurriculumPackById, which reads the latest version.
+        A version that was never registered, or an unknown pack, is 404
+        PACK_NOT_FOUND with `details { packId, version }`.
+      security:
+        - ApiKeyAuth: []
+        - ApiKeyAuth: []
+          BearerAuth: []
+      parameters:
+        - name: packId
+          in: path
+          required: true
+          schema:
+            type: string
+          examples:
+            diabeTeach:
+              value: diabe-teach
+        - name: version
+          in: path
+          required: true
+          schema:
+            type: string
+          examples:
+            first:
+              value: "1.0.0"
+      responses:
+        "200":
+          description: The exact Pack Version's details
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pack]
+                properties:
+                  pack:
+                    $ref: "#/components/schemas/CurriculumPackDetail"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+
   /api/v1/packs/{packId}/archive:
     post:
       operationId: archiveCurriculumPack

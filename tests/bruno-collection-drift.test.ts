@@ -194,8 +194,8 @@ describe("bruno manual testing collection and standalone HTML documentation (bru
     }
   });
 
-  it("covers all 24 implemented Netlify Function routes 1-to-1 with no missing or extra endpoints", () => {
-    expect(bruRequests).toHaveLength(24);
+  it("covers all 25 implemented Netlify Function routes 1-to-1 with no missing or extra endpoints", () => {
+    expect(bruRequests).toHaveLength(25);
     const bruRouteKeys = bruRequests.map(req => req.normalizedRoute).sort();
     const netlifyRouteKeys = [
       ...netlifyRoutes.keys(),
@@ -203,7 +203,7 @@ describe("bruno manual testing collection and standalone HTML documentation (bru
     expect(bruRouteKeys).toEqual(netlifyRouteKeys);
   });
 
-  it("covers all 23 implemented OpenAPI v1 operations plus GET /api/health", () => {
+  it("covers all 24 implemented OpenAPI v1 operations plus GET /api/health", () => {
     const bruV1Routes = bruRequests
       .map(req => req.normalizedRoute)
       .filter(route => route !== "GET /api/health")

@@ -121,6 +121,14 @@ export async function getPackById(packId: string): Promise<CurriculumPackDetail>
   return response.pack;
 }
 
+// GET /api/v1/packs/{packId}/versions/{version} (200): that exact Pack Version, e.g. the one a game is
+// pinned to. No token, so assessment answer keys stay redacted. An unregistered version is 404 PACK_NOT_FOUND.
+export async function getPackVersion(packId: string, version: string): Promise<CurriculumPackDetail> {
+  const path = `${packPath(packId)}/versions/${encodeURIComponent(version)}`;
+  const response = await apiRequest<{ pack: CurriculumPackDetail }>("GET", path);
+  return response.pack;
+}
+
 // docs/api/openapi.yaml archiveCurriculumPack / unarchiveCurriculumPack 200 bodies.
 export interface PackArchived {
   packId: string;

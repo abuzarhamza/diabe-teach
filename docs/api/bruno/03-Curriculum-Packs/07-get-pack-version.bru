@@ -1,0 +1,33 @@
+meta {
+  name: Get Curriculum Pack Version
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/v1/packs/{{packId}}/versions/{{packVersion}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("returns exactly the Pack Version asked for", function() {
+    expect(res.status).to.equal(200);
+    expect(res.body.pack.id).to.be.a("string");
+    expect(res.body.pack.version).to.be.a("string");
+    expect(res.body.pack.cards).to.be.an("array");
+  });
+}
+
+docs {
+  # GET /api/v1/packs/:packId/versions/:version (`getCurriculumPackVersion`)
+
+  Retrieves one exact **Pack Version** of a **Curriculum Pack** (defaults to `{{packId}}` `{{packVersion}}` = `diabe-teach` `1.0.0`), for example the one a **Game Session** is pinned to (`packVersion` in its state), even after a newer version is registered. `GET /api/v1/packs/:packId` reads the latest version instead.
+
+  - Same `CurriculumPackDetail` shape and the same redaction as the pack-by-id read: without an instructor **Capability Token** the assessment answer key is withheld.
+
+  ## Responses & Error Codes (`ApiErrorCode`)
+  - **`200 OK`**: `{ pack: CurriculumPackDetail }`.
+  - **`401 UNAUTHORIZED_TOKEN`**: Invalid or wrong-kind bearer token when an `Authorization` header is supplied.
+  - **`404 PACK_NOT_FOUND`**: The pack, or that version of it, was never registered; `details` is `{ packId, version }`.
+}

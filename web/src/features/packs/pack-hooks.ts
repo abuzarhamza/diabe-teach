@@ -2,7 +2,7 @@ import type { ApiHttpError } from "../../api/http-client.ts";
 import type { CurriculumPackDetail, CurriculumPackInput, CurriculumPackListItem, PackArchived, PackRegistered, PackUnarchived, PackValidation } from "../../api/packs-api.ts";
 import type { NewPackDraft } from "../../domain/pack-editor.ts";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { archivePack, getPackById, listPacks, registerPack, unarchivePack, validatePack } from "../../api/packs-api.ts";
+import { archivePack, getPackById, getPackVersion, listPacks, registerPack, unarchivePack, validatePack } from "../../api/packs-api.ts";
 import { newPackInput, packVersionInput } from "../../domain/pack-editor.ts";
 
 // The only packs file that uses TanStack Query. Screens call these hooks by what they do;
@@ -18,6 +18,7 @@ export const packKeys = {
     { includeArchived },
   ] as const,
   detail: (packId: string) => ["packs", "detail", packId] as const,
+  version: (packId: string, version: string) => ["packs", "version", packId, version] as const,
 };
 
 // The Pack Library: GET /api/v1/packs, with archived packs too when `includeArchived` is true.
@@ -40,6 +41,24 @@ export function usePack(packId: string) {
     // The call that fetches the pack.
     queryFn: () => getPackById(packId),
   });
+}
+
+// The Pack Version a game was played with (the session state's `packId` and `packVersion`), for naming
+// its cards, domains, questions and survey items: GET /api/v1/packs/{packId}/versions/{packVersion}.
+// A registered Pack Version never changes, so it is fetched once and cached by id and version.
+// Sessions stored before versions were pinned have no `packVersion`; those read the latest version
+// (GET /api/v1/packs/{packId}, the Pack Detail cache), which may be newer than the one played.
+export function usePinnedPack(packId: string, packVersion: string | null | undefined) {
+  return useQuery<CurriculumPackDetail, ApiHttpError>(packVersion
+    ? {
+        queryKey: packKeys.version(packId, packVersion),
+        queryFn: () => getPackVersion(packId, packVersion),
+        staleTime: Infinity,
+      }
+    : {
+        queryKey: packKeys.detail(packId),
+        queryFn: () => getPackById(packId),
+      });
 }
 
 // Read a pack's content on demand (the Pack Editor's "Copy its words"), through the same cache as
