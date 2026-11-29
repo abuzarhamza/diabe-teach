@@ -259,3 +259,17 @@ The branch is `feat/react-adjudication`, cut at `65ce06d`. `feat/react-chain-map
 - **`a171833`, environment fix.** `fake-fetch` now fails the test when a request has no reply; an explicit opt-in still allows a 404. This exposed **12 tests passing for the wrong reason** in 5 files (account, top-bar): their sign-up, sign-in and Game Setup paths reached `/setup` while `GET /accounts/me` or `GET /packs` got a silent 404. The backlog item from 2026-11-27 is resolved. Tests: 1388.
 - **`786d450`, maintain pass, "changed".** It added `peer-review-learner-votes` and `teacher-ruling-three-tabs`, a stable handle for the Next phase button and a three-tab setup. It also fixed stale "coming soon" text in `learner-join-lobby`. Evidence: `.verification/maintain-web-2026-11-28-adj/`.
 - **Full verify run over all 13 features: all passed.** One phase advance took about 9 s; it did not happen again (`teacher-ruling/01-setup-and-slow-advance.json`). The agent hit the 5-hour usage limit during cleanup and resumed by itself. Evidence: `.verification/full-web-2026-11-28/`. Claude checked both evidence folders for tokens and found none.
+
+## 2026-11-28: Results spec (react-web-ui 12)
+
+- Research agent `research-12` (Herdr `t1t`) wrote `.scratch/research/results-analytics-api-contract.md`, as of `4344506`. Findings:
+  - The API already computes every metric.
+  - `neglectedKeywordIds` gives ids only, and `activeBoard` is null at `completed`.
+  - The only pack read returns the latest Pack Version.
+  - The cohort heatmap merges rounds by position, not by card.
+  - Learners receive the whole cohort summary.
+  - The numbers can still change at `completed`.
+  - The prototype has no results page.
+  - The paper defines neither the Chain Diversity Index nor the heatmap.
+  - There are 5 contract/code mismatches, all minor.
+- The spec `.scratch/react-results/spec.md` supersedes ticket 12's "What to build". It adds two expand-only API changes.

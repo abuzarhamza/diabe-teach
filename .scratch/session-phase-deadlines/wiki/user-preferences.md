@@ -17,3 +17,10 @@
   - the ruling form only in peer review
 
   The user asked again for research before the spec.
+- **2026-11-28:** Results spec (`.scratch/react-results/spec.md`), written with `research` (Herdr agent `research-12`, note `.scratch/research/results-analytics-api-contract.md`, as of `4344506`), then `to-spec`. The user chose:
+  - a pinned-version pack read in the API (`GET /packs/{packId}/versions/{version}`), which tickets 06 and 11 can reuse
+  - learners see their own report plus class averages, and only the teacher sees the heatmap
+  - a per-round Board Neglect Heatmap with card names (server change; the merged positions grid is kept)
+  - no standings in Results (they stay in ticket 10)
+
+  The user asked for ticket 12 before 06. The spec builds and tests it without 06 by submitting assessments through the API in the live check.
