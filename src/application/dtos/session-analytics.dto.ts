@@ -50,8 +50,34 @@ export interface CohortAnalyticsReport {
   readonly posttestIDontKnowMeanPercentage: number | null;
   /** Mean of the learners' chain diversity indexes (0 with no learner). */
   readonly meanChainDiversityIndex: number;
-  /** `[row][col]`: learners who never used that coordinate; `[]` before any board. */
+  /**
+   * `[row][col]`: learners who never used that coordinate, board positions
+   * merged across rounds; `[]` before any board.
+   */
   readonly boardNeglectHeatmap: readonly (readonly number[])[];
+  /** One heatmap per stored round board, in round order; `[]` before any board. */
+  readonly roundNeglectHeatmaps: readonly RoundNeglectHeatmap[];
+}
+
+/** One cell of a round's Board Neglect Heatmap (OpenAPI RoundNeglectHeatmapCell). */
+export interface RoundNeglectHeatmapCell {
+  readonly row: number;
+  readonly col: number;
+  /** The Keyword Card dealt at this cell. */
+  readonly keywordId: string;
+  /** Its label, from the stored board's card copy. */
+  readonly displayLabel: string;
+  /** Cohort learners who never used this card in this round's chains, whatever their verdict. */
+  readonly neglectCount: number;
+}
+
+/** The Board Neglect Heatmap of one stored round board (OpenAPI RoundNeglectHeatmap). */
+export interface RoundNeglectHeatmap {
+  readonly roundNumber: 1 | 2;
+  readonly rows: number;
+  readonly cols: number;
+  /** `cells[row][col]`. */
+  readonly cells: readonly (readonly RoundNeglectHeatmapCell[])[];
 }
 
 /** OpenAPI SessionAnalyticsResponse. */
