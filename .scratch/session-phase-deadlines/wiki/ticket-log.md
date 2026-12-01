@@ -297,3 +297,16 @@ The user asked for implementation after publishing the tickets ("chief-of-staff 
   - In the web, `pretest` is the Lobby, and `posttest` shows "coming soon".
   - Results (react-results 03/04) shows the "not taken" states for the tests in browser-only games.
 - These follow-ups wait for the user's decision.
+
+## 2026-11-30: Round Summary spec (react-web-ui 10)
+
+- Research agent `research-10` (Herdr `t22`) wrote `.scratch/research/round-summary-api-contract.md`, as of `14cff09`. It found 7 mismatches between the contract and the code:
+  - `roundNumber` is not validated
+  - `displayName` is never null
+  - `cumulativeRationaleScore` is never set
+  - `isFinalized` is undefined, and rulings still change the standings after it is true
+  - ties get consecutive ranks
+  - "+1 min" works in a summary
+  - standings are open to learners in any phase
+- The spec `.scratch/react-round-summary/spec.md` supersedes ticket 10's "What to build".
+- The OpenAPI `getRoundStandings`/`PlayerRoundStanding` descriptions now document today's behaviour. `generate:request-schemas` produced no change, and `tests/contracts` plus `request-schemas-generated` passed (9 tests).

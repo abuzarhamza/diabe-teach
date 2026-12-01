@@ -25,3 +25,10 @@
 
   The user asked for ticket 12 before 06. The spec builds and tests it without 06 by submitting assessments through the API in the live check.
 - **2026-11-30:** The user asked what the Pre-test and Post-test are. After Claude explained them (the paper's identical 10 MCQs, with "I don't know", taken before and after the game), the user dropped react-web-ui 06 entirely ("no need for pre test and post test"). Claude marked it `wontfix` and deleted the untracked research note `.scratch/research/assessment-api-contract.md`. No spec had been written. The API's assessment routes and the `pretest`/`posttest` phases were not changed.
+- **2026-11-30:** Round Summary spec (`.scratch/react-round-summary/spec.md`), written with `research` (agent `research-10`, note `.scratch/research/round-summary-api-contract.md`, as of `14cff09`) and then `to-spec`. The user chose:
+  - every learner listed (0 / 0 when unranked, "(left)" for learners who left)
+  - shared ranks and a winner line, following the paper's rule
+  - the board and chains, read-only
+  - a small server fix: a 400 for a bad round number, and no extending a round summary
+
+  The user also asked that the **OpenAPI contract be updated together with the spec**. Claude wrote only today's true behaviour into it then; the 400 and 409 wait for the server change, so the contract never runs ahead of the code.
