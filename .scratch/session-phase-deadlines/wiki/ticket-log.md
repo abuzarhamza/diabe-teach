@@ -288,3 +288,12 @@ The user asked for implementation after publishing the tickets ("chief-of-staff 
 
 - **Maintain pass:** `bb1d2b7`, outcome "changed". It added `results-learner-report` and `results-teacher-class`, and a tested recipe for submitting assessments from a learner's browser seat. It also fixed stale "coming soon" text at `completed`. Evidence: `.verification/maintain-web-2026-11-28-res/`.
 - **Full verify run:** all 15 features passed. game-setup needed leftover packs archived first (skill drift, recorded). Evidence: `.verification/full-web-2026-11-28-res/`. Claude checked both evidence folders for tokens and found none.
+
+## 2026-11-30: react-web-ui 06 dropped
+
+- The user dropped ticket 06 (Pre-test / Post-test screens). It is marked `wontfix`; no spec was written, and the untracked research note was deleted.
+- What this leaves in place, as of `a17c803`, and was not changed:
+  - The server still has the `pretest` and `posttest` phases and the assessment routes.
+  - In the web, `pretest` is the Lobby, and `posttest` shows "coming soon".
+  - Results (react-results 03/04) shows the "not taken" states for the tests in browser-only games.
+- These follow-ups wait for the user's decision.

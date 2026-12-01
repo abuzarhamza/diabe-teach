@@ -24,3 +24,4 @@
   - no standings in Results (they stay in ticket 10)
 
   The user asked for ticket 12 before 06. The spec builds and tests it without 06 by submitting assessments through the API in the live check.
+- **2026-11-30:** The user asked what the Pre-test and Post-test are. After Claude explained them (the paper's identical 10 MCQs, with "I don't know", taken before and after the game), the user dropped react-web-ui 06 entirely ("no need for pre test and post test"). Claude marked it `wontfix` and deleted the untracked research note `.scratch/research/assessment-api-contract.md`. No spec had been written. The API's assessment routes and the `pretest`/`posttest` phases were not changed.
