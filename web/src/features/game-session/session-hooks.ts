@@ -1,11 +1,11 @@
-import type { AdjudicationRequest, JoinedSession, PublicSessionState, RoundChains, SessionAnalyticsResponse } from "../../api/sessions-api.ts";
+import type { AdjudicationRequest, JoinedSession, PublicSessionState, RoundChains, RoundStandings, SessionAnalyticsResponse } from "../../api/sessions-api.ts";
 import type { ChainSubmission } from "../../domain/chain-path.ts";
 import type { RoundTimers } from "../../domain/game-setup.ts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { ApiHttpError } from "../../api/http-client.ts";
 import { clearSeat } from "../../api/session-seat-store.ts";
-import { adjudicateChain, advancePhase, createSession, endSession, extendPhase, getSessionAnalytics, getSessionState, joinSession, leaveSession, listRoundChains, submitChain } from "../../api/sessions-api.ts";
+import { adjudicateChain, advancePhase, createSession, endSession, extendPhase, getRoundStandings, getSessionAnalytics, getSessionState, joinSession, leaveSession, listRoundChains, submitChain } from "../../api/sessions-api.ts";
 import { isSeatRefused } from "../../domain/chain-path.ts";
 import { classroomGameRequest } from "../../domain/game-setup.ts";
 import { phaseActionRefusal } from "../../domain/phase-actions.ts";
@@ -266,5 +266,42 @@ export function useSessionAnalytics(sessionId: string) {
     },
     enabled: seat !== null,
     refetchInterval: RESULTS_POLL_MS,
+  });
+}
+
+// The cache name of a round's standings, per seat.
+function roundStandingsKey(sessionId: string, roundNumber: number, token: string | undefined) {
+  return [
+    "sessions",
+    sessionId,
+    "rounds",
+    roundNumber,
+    "standings",
+    token,
+  ] as const;
+}
+
+// A round's standings: GET /rounds/{n}/standings with this tab's seat, polled every 2 seconds while the
+// round summary shows (the hook lives in that view), so a late ruling still shows up. A failed poll keeps
+// the last standings and the next poll tries again. A 403 FORBIDDEN_ROLE forgets the seat the server no
+// longer accepts, so the Session Shell shows its no-seat screen.
+export function useRoundStandings(sessionId: string, roundNumber: number) {
+  const seat = useSessionSeat(sessionId);
+  return useQuery<RoundStandings, ApiHttpError>({
+    // The cache name, per session, round and seat.
+    queryKey: roundStandingsKey(sessionId, roundNumber, seat?.token),
+    // The call that fetches the standings with the seat's Capability Token.
+    queryFn: async () => {
+      try {
+        return await getRoundStandings(sessionId, roundNumber);
+      }
+      catch (error) {
+        if (error instanceof ApiHttpError && isSeatRefused(error))
+          clearSeat(sessionId);
+        throw error;
+      }
+    },
+    enabled: seat !== null,
+    refetchInterval: SESSION_POLL_MS,
   });
 }

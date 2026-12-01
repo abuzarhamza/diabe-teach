@@ -206,6 +206,34 @@ export async function listRoundChains(sessionId: string, roundNumber: number): P
   });
 }
 
+// docs/api/openapi.yaml PlayerRoundStanding. `rank` is the server's consecutive rank (learners equal on
+// both keys get different ranks), so the summary works out shared ranks itself (round-standings.ts).
+// `cumulativeRationaleScore` is never sent.
+export interface PlayerRoundStanding {
+  rank: number;
+  participantId: string;
+  displayName?: string | null;
+  longestValidChainLength: number;
+  totalValidChainsCount: number;
+  approvedChainIds: string[];
+}
+
+// docs/api/openapi.yaml getRoundStandings 200: only learners with an approved chain are listed. `isFinalized`
+// is true from the round's summary on (the round's play is over, not a frozen list).
+export interface RoundStandings {
+  roundNumber: 1 | 2;
+  isFinalized: boolean;
+  standings: PlayerRoundStanding[];
+}
+
+// GET /api/v1/sessions/{sessionId}/rounds/{roundNumber}/standings (200), getRoundStandings, with this tab's
+// seat (either role).
+export async function getRoundStandings(sessionId: string, roundNumber: number): Promise<RoundStandings> {
+  return apiRequest<RoundStandings>("GET", `/api/v1/sessions/${encodeURIComponent(sessionId)}/rounds/${roundNumber}/standings`, {
+    auth: seatAuth(sessionId),
+  });
+}
+
 // docs/api/openapi.yaml AdjudicateChainRequest, without `ai-evaluate` and `qualityScore`, which the web never
 // sends. A peer vote's comment is left out when blank; a ruling's feedback is required.
 export type AdjudicationRequest

@@ -14,6 +14,7 @@ import { ComingSoonView } from "./views/ComingSoonView.tsx";
 import { LearnerResultsView } from "./views/LearnerResultsView.tsx";
 import { LobbyView } from "./views/LobbyView.tsx";
 import { PeerReviewView } from "./views/PeerReviewView.tsx";
+import { RoundSummaryView } from "./views/RoundSummaryView.tsx";
 import { TeacherMappingView } from "./views/TeacherMappingView.tsx";
 import { TeacherResultsView } from "./views/TeacherResultsView.tsx";
 
@@ -36,6 +37,10 @@ function PhaseView({ screen, state, seat }: PhaseViewProps) {
       return seat.role === "participant"
         ? <PeerReviewView screen={screen} state={state} participantId={seat.participantId} />
         : <TeacherMappingView screen={screen} state={state} />;
+    case "round-summary":
+      return state.activeRoundNumber
+        ? <RoundSummaryView state={state} roundNumber={state.activeRoundNumber} participantId={seat.participantId} />
+        : <ComingSoonView title={screen.title} />;
     case "results":
       return seat.role === "participant"
         ? <LearnerResultsView state={state} participantId={seat.participantId} />

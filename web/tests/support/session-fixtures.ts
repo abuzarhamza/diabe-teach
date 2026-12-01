@@ -135,6 +135,27 @@ export function chainsReply(roundNumber: number, chains: ReturnType<typeof submi
   };
 }
 
+// A docs/api/openapi.yaml PlayerRoundStanding: `rank` is the server's consecutive rank (equal learners get
+// 1 and 2), `displayName` the server's name for the learner.
+export function roundStanding(rank: number, learner: Learner, longest: number, approved: number, approvedChainIds: string[] = []) {
+  return {
+    rank,
+    participantId: learner.participantId,
+    displayName: learner.displayName,
+    longestValidChainLength: longest,
+    totalValidChainsCount: approved,
+    approvedChainIds,
+  };
+}
+
+// A 200 getRoundStandings reply: `{ roundNumber, isFinalized, standings }`, finalized as in a round summary.
+export function standingsReply(roundNumber: number, standings: ReturnType<typeof roundStanding>[] = [], isFinalized = true): FakeReply {
+  return {
+    status: 200,
+    body: { roundNumber, isFinalized, standings },
+  };
+}
+
 // A docs/api/openapi.yaml PublicSessionState.
 export function sessionState(
   sessionId: string,
