@@ -310,3 +310,4 @@ The user asked for implementation after publishing the tickets ("chief-of-staff 
   - standings are open to learners in any phase
 - The spec `.scratch/react-round-summary/spec.md` supersedes ticket 10's "What to build".
 - The OpenAPI `getRoundStandings`/`PlayerRoundStanding` descriptions now document today's behaviour. `generate:request-schemas` produced no change, and `tests/contracts` plus `request-schemas-generated` passed (9 tests).
+- 2026-11-30: the user approved the 4-ticket Round Summary breakdown and chose to publish it only, without implementing yet.
