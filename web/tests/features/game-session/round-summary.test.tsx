@@ -156,11 +156,12 @@ describe("everyone sees the round's standings (react-round-summary 02)", () => {
       },
     });
 
+    // The teacher's table adds To check (react-round-summary 04); no chains here, so 0 for everyone.
     expect(await tableRows()).toEqual([
-      "1 | Chen | 5 | 2",
-      "1 | Dana | 5 | 2",
-      "3 | Asha | 4 | 1",
-      "— | Bilal | 0 | 0",
+      "1 | Chen | 5 | 2 | 0",
+      "1 | Dana | 5 | 2 | 0",
+      "3 | Asha | 4 | 1 | 0",
+      "— | Bilal | 0 | 0 | 0",
     ]);
     expect(screen.getByText("Round 1: Chen and Dana tie")).toBeTruthy();
     expect(screen.queryByText(/\(you\)/)).toBeNull();
@@ -369,5 +370,158 @@ describe("the learner's summary shows the board and their chains (react-round-su
       "— | Dana | 0 | 0",
     ]);
     expect(screen.queryByRole("group", { name: "Board" })).toBeNull();
+  });
+});
+
+// Chen's chain the teacher rejected: ruled, so it is not left to check.
+const CHEN_REJECTED = submittedChain("chn_4", chen, [
+  { row: 1, col: 1 },
+  { row: 1, col: 2 },
+], {
+  status: "rejected",
+  verdict: instructorVerdict(false, "Glycogen doesn't follow."),
+  submittedAt: "2026-11-27T09:04:00.000Z",
+});
+
+describe("the teacher's summary shows the chains and what was never checked (react-round-summary 04)", () => {
+  it("adds a To check column per learner and says how many chains were never checked", async () => {
+    openSummary({
+      role: "instructor",
+      replies: {
+        [STANDINGS_1]: standingsReply(1, [
+          roundStanding(1, asha, 3, 1),
+        ]),
+        [CHAINS_1]: chainsReply(1, [
+          ASHA_APPROVED,
+          BILAL_CHAIN,
+          ASHA_UNCHECKED,
+          CHEN_REJECTED,
+        ]),
+      },
+    });
+
+    expect(await screen.findByText("2 chains were never checked, so they don't count.")).toBeTruthy();
+    const headers = within(screen.getByRole("table", { name: "Round 1 results" })).getAllByRole("columnheader").map(h => h.textContent);
+    expect(headers).toEqual([
+      "#",
+      "Learner",
+      "Longest chain",
+      "Approved chains",
+      "To check",
+    ]);
+    expect(await tableRows()).toEqual([
+      "1 | Asha | 3 | 1 | 1",
+      "— | Bilal | 0 | 0 | 1",
+      "— | Chen | 0 | 0 | 0",
+      "— | Dana | 0 | 0 | 0",
+    ]);
+  });
+
+  it("says one chain was never checked when only one was left", async () => {
+    openSummary({
+      role: "instructor",
+      replies: {
+        [STANDINGS_1]: standingsReply(1, [
+          roundStanding(1, asha, 3, 1),
+        ]),
+        [CHAINS_1]: chainsReply(1, [ASHA_APPROVED, ASHA_UNCHECKED, CHEN_REJECTED]),
+      },
+    });
+
+    expect(await screen.findByText("1 chain was never checked, so it doesn't count.")).toBeTruthy();
+  });
+
+  it("has no unchecked note when every chain was ruled", async () => {
+    openSummary({
+      role: "instructor",
+      replies: {
+        [STANDINGS_1]: standingsReply(1, [
+          roundStanding(1, asha, 3, 1),
+        ]),
+        [CHAINS_1]: chainsReply(1, [ASHA_APPROVED, CHEN_REJECTED]),
+      },
+    });
+
+    expect(await tableRows()).toEqual([
+      "1 | Asha | 3 | 1 | 0",
+      "— | Bilal | 0 | 0 | 0",
+      "— | Chen | 0 | 0 | 0",
+      "— | Dana | 0 | 0 | 0",
+    ]);
+    await screen.findByText("Glycogen doesn't follow.", { exact: false });
+    expect(screen.queryByText(/never checked/)).toBeNull();
+  });
+
+  it("lists every chain of the round read-only with its votes and ruling, and traces one on the board", async () => {
+    openSummary({
+      role: "instructor",
+      replies: {
+        [STANDINGS_1]: standingsReply(1, [
+          roundStanding(1, asha, 3, 1),
+        ]),
+        [CHAINS_1]: chainsReply(1, [
+          CHEN_REJECTED,
+          ASHA_UNCHECKED,
+          BILAL_CHAIN,
+          ASHA_APPROVED,
+        ]),
+      },
+    });
+    const user = userEvent.setup();
+
+    const section = (await screen.findByRole("heading", { name: "Chains this round" })).closest("section") as HTMLElement;
+    const cards = await waitFor(() => {
+      const found = within(section).getAllByRole("article");
+      expect(found).toHaveLength(4);
+      return found;
+    });
+    expect(cards.map(c => within(c).getByText(/ · \d keywords$/).textContent)).toEqual([
+      "Asha · 3 keywords",
+      "Bilal · 3 keywords",
+      "Asha · 3 keywords",
+      "Chen · 2 keywords",
+    ]);
+    const [approved, bilals, unchecked, rejected] = cards as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+    expect(within(approved).getByText("Insulin → GLUT4 → Glucose")).toBeTruthy();
+    expect(within(approved).getByText("Peer votes: 👍 2 · ✋ 1")).toBeTruthy();
+    expect(within(approved).getAllByRole("listitem").map(li => li.textContent)).toEqual([
+      "Bilal: 👍 Approve — Clear story",
+      "Chen: ✋ Challenge — GLUT4 needs a step",
+      "Dana: 👍 Approve",
+    ]);
+    expect(within(approved).getByText("Your ruling: Approved — Every link holds.")).toBeTruthy();
+    expect(within(rejected).getByText("Your ruling: Not approved — Glycogen doesn't follow.")).toBeTruthy();
+    expect(within(unchecked).getByText("To check")).toBeTruthy();
+    expect(within(unchecked).queryByText(/Your ruling/)).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Approve|Reject/ })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Filter chains" })).toBeNull();
+
+    await user.click(within(bilals).getByRole("button", { name: "Trace on board" }));
+    expect(tiles().filter(t => t.getAttribute("aria-pressed") === "true").map(t => t.getAttribute("aria-label"))).toEqual([
+      "Glucagon, step 3",
+      "Beta cell, step 1",
+      "HbA1c, step 2",
+    ]);
+    expect(tiles().every(t => t.disabled)).toBe(true);
+    await user.click(within(bilals).getByRole("button", { name: "Hide on board" }));
+    expect(tiles().some(t => t.getAttribute("aria-pressed") === "true")).toBe(false);
+  });
+
+  it.each([
+    [1, "Start Round 2 · new board →"],
+    [2, "Start the post-test →"],
+  ] as const)("offers no +1 min in Round %i's summary, and Next reads %s", async (roundNumber, next) => {
+    openSummary({
+      role: "instructor",
+      roundNumber,
+      replies: {
+        [`GET /api/v1/sessions/ses_1/rounds/${roundNumber}/standings`]: standingsReply(roundNumber),
+      },
+    });
+
+    expect(await screen.findByRole("button", { name: next })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /End game/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "+1 min" })).toBeNull();
   });
 });
