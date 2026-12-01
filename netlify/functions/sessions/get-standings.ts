@@ -4,13 +4,28 @@ import type { GameSessionRepositoryPort } from "../../../src/application/ports/g
 import { createApiHandler } from "../../../src/adapters/inbound/http/middy/api-handler.js";
 import { AppRuntime } from "../../../src/app-runtime.js";
 import { GetRoundStandingsUseCase } from "../../../src/application/use-cases/get-round-standings.use-case.js";
-import { ForbiddenRoleError, UnauthorizedTokenError } from "../../../src/domain/errors/domain-errors.js";
+import {
+  ForbiddenRoleError,
+  MalformedRequestBodyError,
+  UnauthorizedTokenError,
+} from "../../../src/domain/errors/domain-errors.js";
 
 export interface GetStandingsHandlerDependencies {
   readonly sessionRepo: GameSessionRepositoryPort;
   readonly tokenVerifier: CapabilityTokenPort;
   readonly apiKey?: string;
   readonly requireApiKey?: boolean;
+}
+
+function parseRoundNumber(value: string): 1 | 2 {
+  if (value === "1")
+    return 1;
+  if (value === "2")
+    return 2;
+  throw new MalformedRequestBodyError("roundNumber must be 1 or 2.", {
+    field: "roundNumber",
+    reason: "must be one of: 1, 2",
+  });
 }
 
 export function createGetStandingsHandler(
@@ -48,11 +63,9 @@ export function createGetStandingsHandler(
       );
     }
 
-    const roundNumber = Number.parseInt(roundNumberStr, 10) as 1 | 2;
-
     const result = await useCase.execute({
       sessionId,
-      roundNumber,
+      roundNumber: parseRoundNumber(roundNumberStr),
       verifiedCapability: event.auth,
     });
 

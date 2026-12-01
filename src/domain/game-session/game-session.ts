@@ -275,7 +275,7 @@ export class GameSession {
    * `max(phaseEndsAt, now) + seconds`, so a phase whose time (and submission
    * grace period) has run out reopens. A completed session refuses with
    * SessionAlreadyCompletedError; an instructor-driven phase (no deadline)
-   * with PhaseHasNoTimerError. `seconds` must be a whole number from 1 to
+   * and a round summary (no timer of its own) with PhaseHasNoTimerError. `seconds` must be a whole number from 1 to
    * MAX_PHASE_EXTENSION_SEC.
    */
   public extendPhase(seconds: number, now: Date): void {
@@ -286,7 +286,7 @@ export class GameSession {
       throw new SessionAlreadyCompletedError(this.#sessionId.value);
     }
     const phaseEndsAt = this.phaseEndsAt;
-    if (phaseEndsAt === null) {
+    if (phaseEndsAt === null || PHASE_TIMER_FIELD[this.#currentPhase] === null) {
       throw new PhaseHasNoTimerError(this.#currentPhase);
     }
     const fromMs = Math.max(phaseEndsAt.getTime(), now.getTime());

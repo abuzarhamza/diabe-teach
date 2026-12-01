@@ -209,6 +209,24 @@ describe("extend the current phase (POST /sessions/{sessionId}/phase/extend)", (
     expect(refused.body.code).toBe("PHASE_HAS_NO_TIMER");
   });
 
+  it.each(["round-1:round-summary", "round-2:round-summary"])(
+    "refuses %s with 409 PHASE_HAS_NO_TIMER and leaves it without a deadline",
+    async (summary) => {
+      const round = await startRound({ roundMappingSec: 300 });
+      let phase = "";
+      while (phase !== summary) {
+        phase = (await round.advance()).body.state.currentPhase;
+      }
+      const before = (await round.getState()).body.state.phaseEndsAt;
+
+      const refused = await round.extend({ seconds: 60 });
+
+      expect(refused.statusCode).toBe(409);
+      expect(refused.body.code).toBe("PHASE_HAS_NO_TIMER");
+      expect((await round.getState()).body.state.phaseEndsAt).toBe(before);
+    },
+  );
+
   it("refuses a completed session with 409 SESSION_ALREADY_COMPLETED", async () => {
     const round = await startRound({ roundMappingSec: 300 });
     let phase = "";

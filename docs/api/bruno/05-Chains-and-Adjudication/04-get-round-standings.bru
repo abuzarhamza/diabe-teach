@@ -24,13 +24,14 @@ tests {
 docs {
   # GET /api/v1/sessions/:sessionId/rounds/:roundNumber/standings (`getRoundStandings`)
 
-  Returns the participant leaderboard (`rank`, `participantId`, `displayName`, `longestValidChainLength`, `approvedChainCount`, `totalSubmittedChains`) for Gameplay Round `:roundNumber`.
+  Returns the learner leaderboard (`rank`, `participantId`, `displayName`, `longestValidChainLength`, `totalValidChainsCount`, `approvedChainIds`) for Gameplay Round `:roundNumber` (1 or 2). Ranked by longest approved chain, then number of approved chains; learners equal on both get consecutive ranks in the order of their first approved chain.
 
   ## Authentication
   - **`BearerAuth`**: `Authorization: Bearer {{instructorToken}}` or `{{participantToken}}` belonging to this `sessionId`.
 
   ## Responses & Error Codes (`ApiErrorCode`)
-  - **`200 OK`**: `{ sessionId, roundNumber, standings: RoundStandingEntry[] }`
+  - **`200 OK`**: `{ roundNumber, isFinalized, standings: PlayerRoundStanding[] }`
+  - **`400 INVALID_REQUEST_BODY`**: `roundNumber` is not 1 or 2; `details: { field: "roundNumber", reason }`.
   - **`401 UNAUTHORIZED_TOKEN`**: Missing or invalid Capability Token.
   - **`403 FORBIDDEN_ROLE`**: Token belongs to another Game Session.
   - **`404 SESSION_NOT_FOUND`**: Unknown `sessionId`.

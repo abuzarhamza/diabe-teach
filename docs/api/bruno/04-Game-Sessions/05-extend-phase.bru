@@ -41,7 +41,7 @@ docs {
   - **`401 UNAUTHORIZED_TOKEN`**: Missing or invalid Capability Token.
   - **`403 FORBIDDEN_ROLE`**: Caller is a `participant` or holds a token for another session.
   - **`404 SESSION_NOT_FOUND`**: Unknown `sessionId`.
-  - **`409 PHASE_HAS_NO_TIMER`**: Current phase is instructor-driven (`phaseEndsAt: null`).
+  - **`409 PHASE_HAS_NO_TIMER`**: Current phase is instructor-driven (`phaseEndsAt: null`) or a round summary (`round-1:round-summary`, `round-2:round-summary`), which never gains a deadline.
   - **`409 SESSION_ALREADY_COMPLETED`**: Session is already in the `completed` phase.
   - **`413 PAYLOAD_TOO_LARGE`**: Request body exceeds 256 KB.
 }
