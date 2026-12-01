@@ -45,6 +45,10 @@ interface MyChainsProps {
   emptyText?: string;
   // In peer review: each chain also shows the class tally, the vote comments and the teacher's feedback.
   reviewed?: boolean;
+  // In the round summary: the chain traced on the board, and the toggle that traces a chain or clears it.
+  // Without onTrace the chains have no trace button.
+  tracedId?: string | null;
+  onTrace?: (chainId: string) => void;
 }
 
 // What the class and the teacher said about one of the learner's chains: "Class votes: 👍 n · ✋ m" from
@@ -74,7 +78,7 @@ function MyChainReview({ chain }: { chain: SubmittedChainListItem }) {
 
 // The learner's chains this round, as the server lists them (only their own during mapping; the caller
 // passes only theirs once peer review lists everyone's).
-export function MyChains({ board, chains, roundNumber, emptyText = "Chains you submit appear here.", reviewed = false }: MyChainsProps) {
+export function MyChains({ board, chains, roundNumber, emptyText = "Chains you submit appear here.", reviewed = false, tracedId = null, onTrace }: MyChainsProps) {
   return (
     <section className="panel">
       <div className="row between">
@@ -84,12 +88,21 @@ export function MyChains({ board, chains, roundNumber, emptyText = "Chains you s
       <div className="chains">
         {chains && chains.length > 0
           ? chains.map(chain => (
-              <article key={chain.chainId} className={`chain ${CHAIN_STATUS[chain.status].className}`}>
+              <article key={chain.chainId} className={["chain", CHAIN_STATUS[chain.status].className, chain.chainId === tracedId && "sel"].filter(Boolean).join(" ")}>
                 <div className="row between">
                   <span className="by">{`${chain.path.length} keywords`}</span>
                   <ChainStatus chain={chain} />
                 </div>
                 <div className="text">{pathLabels(board, chain.path).join(" → ")}</div>
+                {onTrace && (
+                  <div className="row">
+                    <button type="button" className="btn sm" onClick={() => onTrace(chain.chainId)}>
+                      {chain.chainId === tracedId
+                        ? "Hide on board"
+                        : "Show on board"}
+                    </button>
+                  </div>
+                )}
                 {reviewed && <MyChainReview chain={chain} />}
               </article>
             ))
