@@ -1,6 +1,6 @@
 # 10: Round Summary standings
 
-**Status:** ready-for-agent
+**Status:** done (2026-11-30, delivered as react-round-summary 01–04, last commit `00f56e9`)
 **Blocked by:** 09
 **Detailed spec:** `.scratch/react-round-summary/spec.md` (2026-11-30; supersedes the "What to build" and acceptance criteria below: every learner listed, shared ranks and a winner line, the board and chains read-only, a small server fix).
 

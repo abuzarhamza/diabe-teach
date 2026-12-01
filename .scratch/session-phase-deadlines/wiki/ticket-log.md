@@ -311,3 +311,18 @@ The user asked for implementation after publishing the tickets ("chief-of-staff 
 - The spec `.scratch/react-round-summary/spec.md` supersedes ticket 10's "What to build".
 - The OpenAPI `getRoundStandings`/`PlayerRoundStanding` descriptions now document today's behaviour. `generate:request-schemas` produced no change, and `tests/contracts` plus `request-schemas-generated` passed (9 tests).
 - 2026-11-30: the user approved the 4-ticket Round Summary breakdown and chose to publish it only, without implementing yet.
+
+## 2026-11-30: react-round-summary 01–04 (TDD), the maintain pass and a partial full verify run
+
+- **Branch and process.** `feat/react-round-summary` was cut at `e41c899`; `feat/react-results` was reset to `14cff09`. Nothing is pushed. The user asked explicitly for the `tdd` skill: each brief required red before green, tests only at the spec's seams, and one example of a red test failing for the right reason in each report.
+- **Tickets:**
+
+  | ticket | commit | tests | notes |
+  |---|---|---|---|
+  | 01 server guards | `e2bc11a` | 1451 | BDD 29/29. Tests of behaviour the server already had were proven by breaking the code temporarily. |
+  | 02 standings and winner | `1d44e15` | 1469 | |
+  | 03 learner board and My chains | `5806de0` | 1473 | |
+  | 04 teacher chains and To check | `00f56e9` | 1479 | |
+
+- **Maintain pass:** `286a4c0`, outcome "changed". It added `round-summary-standings-three-tabs`, which passed live. Product gap: "1 chains" in peer review (`PeerReviewView.tsx:168`).
+- **Full verify run:** 12 of 16 features passed. Four were NOT RUN because the agent hit the usage limit: pack-editor, round-summary-standings-three-tabs, results-learner-report and results-teacher-class. round-summary-standings-three-tabs passed in the maintain pass above. No product bugs or skill drift found. Evidence: `.verification/full-web-2026-11-30-rs/`. Claude checked it for tokens and found none.
