@@ -43,21 +43,30 @@ export function usePack(packId: string) {
   });
 }
 
+export const PINNED_PACK_RETRY_MS = 2000;
+
 // The Pack Version a game was played with (the session state's `packId` and `packVersion`), for naming
 // its cards, domains, questions and survey items: GET /api/v1/packs/{packId}/versions/{packVersion}.
 // A registered Pack Version never changes, so it is fetched once and cached by id and version.
 // Sessions stored before versions were pinned have no `packVersion`; those read the latest version
 // (GET /api/v1/packs/{packId}, the Pack Detail cache), which may be newer than the one played.
+// A read that failed is tried again every PINNED_PACK_RETRY_MS until it succeeds, so a game screen fills in
+// without a reload.
 export function usePinnedPack(packId: string, packVersion: string | null | undefined) {
+  const retryWhileFailed = (query: { state: { status: string } }) => query.state.status === "error"
+    ? PINNED_PACK_RETRY_MS
+    : false;
   return useQuery<CurriculumPackDetail, ApiHttpError>(packVersion
     ? {
         queryKey: packKeys.version(packId, packVersion),
         queryFn: () => getPackVersion(packId, packVersion),
         staleTime: Infinity,
+        refetchInterval: retryWhileFailed,
       }
     : {
         queryKey: packKeys.detail(packId),
         queryFn: () => getPackById(packId),
+        refetchInterval: retryWhileFailed,
       });
 }
 

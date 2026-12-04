@@ -5,6 +5,7 @@ Put **pure UI domain rules and calculations** here (per [ADR-0008](../../../docs
 - Peer Adjudication on a round's chain list: a learner's latest vote, the tally (each voter's latest vote only), To check, ruled, classmates' chains, the unchecked count, the peer-vote and ruling bodies, the refusal sentences (`adjudication.ts`)
 - Results wording and arithmetic: whole percentages, signed point changes, the missing-test sentences, the Uncertainty Calibration sentence, topics crossed from the Chain Diversity Index, neglected keywords grouped by Semantic Domain, heatmap intensity and shading steps (`results-report.ts`)
 - The teacher's roster during chain mapping: each learner's chain count this round, departed learners marked (`round-roster.ts`)
+- Trial Orientation and the Lobby's How to play: the rule lines from the pack's boardConfig (without the pack's numbers when it is unknown), the pack-read error sentence (`orientation.ts`)
 - Phase countdown, grace-period math and whether submissions are open (`phase-timer.ts`)
 - Game Session phase-to-view mapping (`session-phase.ts`)
 - Game Setup rules: playable packs, the preselected pack, round timer choices and defaults, the summary line, the Classroom Game create body, the unusable-`?packId` and no-packs sentences, and the refused-start sentences (422/404/400/network) (`game-setup.ts`)

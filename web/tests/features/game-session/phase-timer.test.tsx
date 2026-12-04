@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeClock } from "../../support/fake-clock.ts";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { renderApp } from "../../support/render-app.tsx";
-import { asha, seatIn, stateReply } from "../../support/session-fixtures.ts";
+import { asha, pinnedPackReplies, seatIn, stateReply } from "../../support/session-fixtures.ts";
 
 const STARTED = "2026-11-27T09:00:00.000Z";
 
@@ -21,6 +21,7 @@ function openGame(role: "instructor" | "participant", phase: string, phaseEndsAt
     ? asha
     : null);
   installFakeFetch({
+    ...pinnedPackReplies(),
     "GET /api/v1/sessions/ses_1": stateReply("ses_1", "K7Q2MX", [asha], phase, { phaseStartedAt: STARTED, phaseEndsAt }),
   });
   clock = installFakeClock(STARTED);

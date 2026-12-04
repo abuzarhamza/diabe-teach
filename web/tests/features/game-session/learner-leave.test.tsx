@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { renderApp } from "../../support/render-app.tsx";
-import { asha, instructorResultsReplies, learnerResultsReplies, seatIn, stateReply, storedSeats } from "../../support/session-fixtures.ts";
+import { asha, instructorResultsReplies, learnerResultsReplies, pinnedPackReplies, seatIn, stateReply, storedSeats } from "../../support/session-fixtures.ts";
 
 const STATE = "GET /api/v1/sessions/ses_1";
 const LEAVE = "POST /api/v1/sessions/ses_1/leave";
@@ -21,6 +21,7 @@ function openGame(role: "instructor" | "participant", phase: string, actions: Re
     ? asha
     : null);
   const requests = installFakeFetch({
+    ...pinnedPackReplies(),
     [STATE]: stateReply("ses_1", "K7Q2MX", [asha], phase, {
       activeRoundNumber: phase.startsWith("round-1")
         ? 1

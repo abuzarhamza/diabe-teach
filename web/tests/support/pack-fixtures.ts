@@ -139,6 +139,7 @@ export function packDetail(overrides: Record<string, unknown> = {}) {
           keywordIds: ["tsh", "t4"],
           narrativeExplanation: "TSH drives T4 release.",
           isValid: true,
+          invalidReason: null,
         },
       ],
     },
@@ -168,4 +169,84 @@ export function packDetailReply(pack: unknown) {
     status: 200,
     body: { pack },
   };
+}
+
+// The display labels of the 3 × 3 calibration board, row by row (ids are the labels lower-cased and
+// dashed, as session-fixtures' boardView makes them).
+export const CALIBRATION_LABELS = [
+  ["Insulin", "GLUT4", "Glucose"],
+  ["Liver", "Glycogen", "Glucagon"],
+  ["Pancreas", "Beta cell", "HbA1c"],
+];
+
+function cardId(label: string): string {
+  return label.toLowerCase().replace(/\W+/g, "-");
+}
+
+// A CurriculumPackDetail with a calibration board (CALIBRATION_LABELS) and two Calibration Examples on it,
+// each path checked by hand against the grid:
+// - "valid-uptake": Insulin (0,0) → GLUT4 (0,1) → Glucose (0,2) → Glycogen (1,1); every step touches.
+// - "broken-secretion": Pancreas (2,0) → Beta cell (2,1) → Insulin (0,0); Beta cell and Insulin are two
+//   rows apart, so step 2 → 3 does not touch.
+// Its boardConfig is 3 × 3 with a minimum of 3, so the rules read "3×3" and "at least 3".
+export function calibrationPackDetail(overrides: Record<string, unknown> = {}) {
+  const base = packDetail();
+  return packDetail({
+    id: "diabe-teach",
+    title: "Diabe-teach",
+    version: "1.0.0",
+    boardConfig: {
+      rows: 3,
+      cols: 3,
+      minChainLength: 3,
+      adjacencyRule: "chebyshev-8",
+    },
+    cards: CALIBRATION_LABELS.flat().map(label => ({
+      id: cardId(label),
+      verbatimLabel: label,
+      displayLabel: label,
+      aliases: [],
+      domainId: "physiology",
+      summary: `${label} card.`,
+    })),
+    adjudicationRubric: {
+      ...base.adjudicationRubric,
+      calibrationBoardCardIds: CALIBRATION_LABELS.map(row => row.map(cardId)),
+      calibrationExamples: [
+        {
+          id: "valid-uptake",
+          title: "Valid chain: glucose uptake",
+          path: [
+            { row: 0, col: 0 },
+            { row: 0, col: 1 },
+            { row: 0, col: 2 },
+            { row: 1, col: 1 },
+          ],
+          keywordIds: [
+            "insulin",
+            "glut4",
+            "glucose",
+            "glycogen",
+          ],
+          narrativeExplanation: "Insulin brings GLUT4 to the cell surface, glucose enters the cell and is stored as glycogen.",
+          isValid: true,
+          invalidReason: null,
+        },
+        {
+          id: "broken-secretion",
+          title: "Invalid chain: insulin secretion",
+          path: [
+            { row: 2, col: 0 },
+            { row: 2, col: 1 },
+            { row: 0, col: 0 },
+          ],
+          keywordIds: ["pancreas", "beta-cell", "insulin"],
+          narrativeExplanation: "The pancreas holds the beta cells, which release insulin.",
+          isValid: false,
+          invalidReason: "'Beta cell' (row 2, col 1) and 'Insulin' (row 0, col 0) do not touch, so the chain is invalid.",
+        },
+      ],
+    },
+    ...overrides,
+  });
 }

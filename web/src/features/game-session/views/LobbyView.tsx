@@ -1,5 +1,9 @@
 import type { SessionSeat } from "../../../api/session-seat-store.ts";
 import type { PublicSessionState, SessionParticipantView } from "../../../api/sessions-api.ts";
+import { PACK_READ_ERROR_SENTENCE } from "../../../domain/orientation.ts";
+import { usePinnedPack } from "../../packs/pack-hooks.ts";
+import { ErrorBanner } from "../../shared/ErrorBanner.tsx";
+import { HowToPlayPanel } from "./HowToPlayPanel.tsx";
 
 interface LobbyViewProps {
   state: PublicSessionState;
@@ -48,8 +52,10 @@ function rosterName(learner: SessionParticipantView, seat: SessionSeat): string 
 }
 
 // The Lobby (look from claudPoc/concept-chain/lobby.html): the room code, the live roster from the polled
-// `state.participants` (active while `leftAt` is null, departed otherwise) and the session settings.
+// `state.participants` (active while `leftAt` is null, departed otherwise), the session settings, and
+// How to play from the pinned Pack Version, to read before the trial round.
 export function LobbyView({ state, seat }: LobbyViewProps) {
+  const pinned = usePinnedPack(state.packId, state.packVersion);
   const me = state.participants.find(p => p.participantId === seat.participantId) ?? null;
   const heading = seat.role === "participant"
     ? `You're in, ${me?.displayName ?? seat.displayName ?? "learner"}!`
@@ -144,6 +150,9 @@ export function LobbyView({ state, seat }: LobbyViewProps) {
           </dl>
         </section>
       </div>
+
+      {pinned.error && <ErrorBanner error={pinned.error} sentence={PACK_READ_ERROR_SENTENCE} />}
+      <HowToPlayPanel boardConfig={pinned.data?.boardConfig ?? null} tag="Read while you wait" />
 
       <p className="note">Keep this tab open. The game screen opens by itself when your teacher starts.</p>
     </>

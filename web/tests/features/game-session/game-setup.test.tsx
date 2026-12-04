@@ -14,7 +14,7 @@ import {
   thyroidPack,
 } from "../../support/pack-fixtures.ts";
 import { renderApp } from "../../support/render-app.tsx";
-import { createReply, storedSeats } from "../../support/session-fixtures.ts";
+import { createReply, pinnedPackReplies, storedSeats } from "../../support/session-fixtures.ts";
 
 const me = { status: 200, body: instructorAccountView };
 
@@ -40,6 +40,7 @@ function startButton(): HTMLButtonElement {
 
 async function openSetup(path: string, packs: unknown[], extra: Record<string, FakeAnswer> = {}) {
   const requests = installFakeFetch({
+    ...pinnedPackReplies(),
     "GET /api/v1/accounts/me": me,
     "GET /api/v1/packs": packListReply(packs),
     ...extra,
@@ -222,6 +223,7 @@ describe("game Setup refusals and edge cases are explained (react-game-setup 02)
 
   it("with no packs to pick, links to creating one", async () => {
     installFakeFetch({
+      ...pinnedPackReplies(),
       "GET /api/v1/accounts/me": me,
       "GET /api/v1/packs": packListReply([archivedPack]),
     });

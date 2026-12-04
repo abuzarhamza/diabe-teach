@@ -1,9 +1,9 @@
 import type { FakeReply, RecordedRequest } from "../../support/fake-fetch.ts";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { renderApp } from "../../support/render-app.tsx";
-import { asha, instructorResultsReplies, learnerResultsReplies, seatIn, stateReply, storedSeats } from "../../support/session-fixtures.ts";
+import { asha, instructorResultsReplies, learnerResultsReplies, pinnedPackReplies, seatIn, stateReply, storedSeats } from "../../support/session-fixtures.ts";
 
 const STATE = "GET /api/v1/sessions/ses_1";
 const ADVANCE = "POST /api/v1/sessions/ses_1/phase";
@@ -21,6 +21,7 @@ function openGame(role: "instructor" | "participant", phase: string, advance?: F
     ? asha
     : null);
   const requests = installFakeFetch({
+    ...pinnedPackReplies(),
     [STATE]: stateReply("ses_1", "K7Q2MX", [asha], phase, { phaseEndsAt: null }),
     ...(advance && { [ADVANCE]: advance }),
     ...(phase === "completed" && (role === "participant"
@@ -61,7 +62,8 @@ describe("instructor moves the class to the next phase (react-game-setup 04)", (
     fireEvent.click(await screen.findByRole("button", { name: "Start the trial round →" }));
 
     expect(await screen.findByRole("button", { name: "Start Round 1 →" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Trial round" })).toBeTruthy();
+    const panel = screen.getByRole("region", { name: "How to play" });
+    expect(within(panel).getByText("Trial round")).toBeTruthy();
     const [advance] = sent(requests, ADVANCE);
     expect(advance?.body).toEqual({ action: "advance" });
     expect(advance?.headers.authorization).toBe("Bearer cap.instructor");
