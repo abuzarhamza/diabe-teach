@@ -203,3 +203,34 @@ The user approved the 6-ticket breakdown unchanged (`6dd1a2a`). Branch `feat/rea
 - `11fb469`: the AGENTS.md "Node on PATH" note now says the pre-commit hook needs Node too (gs-01's friction).
 - `11ec339`: maintain pass on `verify-diabe-teach-web`, outcome "changed". It added the game-setup and two-tab instructor-controls recipes, and all 9 features passed live. Evidence is at `.verification/maintain-web-2026-11-27-gs/`; Claude checked it for tokens and found none.
 - Correction to the spec (`5483301`): it said the generated request schemas stay untouched, but OpenAPI descriptions flow into the generated module, so ticket 04 had to regenerate it.
+
+## 2026-11-27: Chain Mapping spec (react-web-ui 08)
+
+- Research agent `research-08` (Herdr `t17`) wrote `.scratch/research/chain-mapping-api-contract.md` as of `db31412`. It found seven places where the contract and the code disagree:
+  - `orthogonal-4` is not enforced
+  - the 201 reply omits `stepRationales`
+  - the contract doesn't say submission is participant-only
+  - topology is checked before phase and time
+  - `roundNumber` is parsed with `parseInt` on submit
+  - the narrative is not trimmed
+  - adjudication has no phase check
+- It also found that the state's board lacks `minChainLength`, and the pack call returns only the latest Pack Version.
+- Spec `.scratch/react-chain-mapping/spec.md` supersedes ticket 08's "What to build". It includes one server change: the dealt board records `minChainLength`, and submission checks against it.
+- Next: `to-tickets` on the new spec.
+- 2026-11-27: the user asked to see more detail before approving, then approved the 5-ticket Chain Mapping breakdown unchanged (`b316708`). The order is 01 → 02 → 03, then 04 and 05.
+
+## 2026-11-27: react-chain-mapping 01–05, the maintain pass and a full verify run
+
+Branch `feat/react-chain-mapping` was cut at `37dd355`, and `feat/react-game-setup` was reset to `db31412`, so the specs commits live only on the new branch. Neither branch is pushed. Each ticket was one Herdr agent, run one at a time. Every ticket passed all checks except the known lint baselines (root 29, boundaries 6).
+
+| ticket | commit | tests | live check |
+|---|---|---|---|
+| 01 Dealt board records `minChainLength` (API) | `7e8fa1a` | 1265 | BDD `classroom-session-journey` 28/28 |
+| 02 Learner builds a chain | `e030183` | 1285 | real 7×7 board |
+| 03 Submit and My chains | `178db92` | 1293 | 201; trimmed story and `["","…",""]` rationales stored |
+| 04 Round closing and refusals | `201999c` | 1312 | accepted 2.5 s into the grace window; +1 min reopened |
+| 05 Teacher follows live | `447f12c` | 1320 | the chain reached the teacher 1.28 s after the learner submitted it |
+
+- Usage limit: on 2026-11-27 cm-02 hit the 5-hour limit during its manual check, then resumed by itself after the reset, with no harm.
+- Maintain pass `d935d64`, outcome "changed". It added the `chain-mapping-learner` and `chain-mapping-teacher-two-tabs` recipes, plus recipes for vapi sign-up then UI sign-in, and for a game advanced through the API. It also states the 30 s wait cap and that the skill uses `dev:prototype`, not `dev:local`. Evidence: `.verification/maintain-web-2026-11-27-cm/`.
+- Full verify run over all 11 features: 10 passed. `chain-mapping-learner` failed on skill drift, not a product bug: the `cm-reopen` step expected under 01:00, but the server's `max(phaseEndsAt, now) + 60 s` gives 01:01. Fixed in `4f4c719`. Evidence: `.verification/full-web-2026-11-27/`; Claude checked both evidence folders for tokens and found none.

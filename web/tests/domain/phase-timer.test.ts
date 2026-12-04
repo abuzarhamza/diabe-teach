@@ -11,6 +11,7 @@ import {
   phaseTimerBadge,
   secondsLeft,
   SUBMISSION_GRACE_PERIOD_SEC,
+  submissionsOpen,
 } from "../../src/domain/phase-timer.ts";
 
 const STARTED = "2026-11-27T09:00:00.000Z";
@@ -119,6 +120,23 @@ describe("phase-timer: the phase countdown from phaseStartedAt, phaseEndsAt and 
       expect(formatMinutesSeconds(5_400)).toBe("90:00");
       expect(phaseTimerBadge({ phaseStartedAt: STARTED, phaseEndsAt: "2026-11-27T10:30:00.000Z" }, Date.parse(STARTED)))
         .toEqual({ text: "90:00", tone: "normal" });
+    });
+  });
+
+  describe("submissions open (react-chain-mapping 04)", () => {
+    it("holds before the deadline, at the deadline and up to exactly 5 s past it", () => {
+      expect(submissionsOpen(timed, ENDS_MS - 60_000)).toBe(true);
+      expect(submissionsOpen(timed, ENDS_MS)).toBe(true);
+      expect(submissionsOpen(timed, ENDS_MS + 5_000)).toBe(true);
+    });
+
+    it("does not hold past the grace window", () => {
+      expect(submissionsOpen(timed, ENDS_MS + 5_001)).toBe(false);
+      expect(submissionsOpen(timed, ENDS_MS + 60_000)).toBe(false);
+    });
+
+    it("always holds while the round is teacher-paced", () => {
+      expect(submissionsOpen(teacherPaced, ENDS_MS + 3_600_000)).toBe(true);
     });
   });
 });

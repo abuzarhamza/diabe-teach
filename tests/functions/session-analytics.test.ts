@@ -33,6 +33,7 @@ function board(roundNumber: 1 | 2, ids: readonly [string, string, string, string
     seed: `seed-${roundNumber}`,
     rows: 2,
     cols: 2,
+    minChainLength: 2,
     cells: [
       [
         card(ids[0]),

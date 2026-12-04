@@ -10,7 +10,7 @@ import { InvalidBoardSeedError, NotEnoughKeywordCardsError } from "../errors/dom
  */
 export class BoardDealer {
   public static deal(request: DealRoundBoardRequest, random: SeededRandom): RoundBoard {
-    const { roundNumber, seed, rows, cols, cards } = request;
+    const { roundNumber, seed, rows, cols, minChainLength, cards } = request;
     const cellCount = rows * cols;
     if (cards.length < cellCount) {
       throw new NotEnoughKeywordCardsError(cards.length, rows, cols);
@@ -26,7 +26,14 @@ export class BoardDealer {
     for (let row = 0; row < rows; row++) {
       cells.push(shuffled.slice(row * cols, (row + 1) * cols));
     }
-    return { roundNumber, seed, rows, cols, cells };
+    return {
+      roundNumber,
+      seed,
+      rows,
+      cols,
+      minChainLength,
+      cells,
+    };
   }
 
   /**

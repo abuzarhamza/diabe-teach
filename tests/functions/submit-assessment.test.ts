@@ -790,6 +790,7 @@ describe("submitAssessmentAttempt: POST /api/v1/sessions/{sessionId}/assessments
         seed: "test-seed",
         rows: 7,
         cols: 7,
+        minChainLength: 4,
         cells: Array.from({ length: 7 }, (_, row) => cards.slice(row * 7, row * 7 + 7)),
       };
       session.transitionTo("trial-orientation", new Date());

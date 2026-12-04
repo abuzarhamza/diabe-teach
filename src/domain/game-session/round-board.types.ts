@@ -10,6 +10,11 @@ export interface RoundBoard {
   readonly seed: string;
   readonly rows: number;
   readonly cols: number;
+  /**
+   * How many cells a chain on this board needs, copied from the Pinned Pack
+   * Version when the board is dealt.
+   */
+  readonly minChainLength: number;
   readonly cells: readonly (readonly KeywordCard[])[];
 }
 
@@ -25,5 +30,6 @@ export interface DealRoundBoardRequest {
   readonly seed: string;
   readonly rows: number;
   readonly cols: number;
+  readonly minChainLength: number;
   readonly cards: readonly KeywordCard[];
 }

@@ -21,6 +21,77 @@ export interface SessionStateOverrides {
   activeRoundNumber?: 1 | 2 | null;
   phaseStartedAt?: string;
   phaseEndsAt?: string | null;
+  activeBoard?: ReturnType<typeof boardView> | null;
+}
+
+export interface GridCell {
+  row: number;
+  col: number;
+}
+
+// The display labels of the 3 × 3 test board, row by row.
+export const BOARD_LABELS = [
+  ["Insulin", "GLUT4", "Glucose"],
+  ["Liver", "Glycogen", "Glucagon"],
+  ["Pancreas", "Beta cell", "HbA1c"],
+];
+
+// A docs/api/openapi.yaml BoardGridView: `labels[row][col]` become the cards' display labels (ids are the
+// labels lower-cased and dashed).
+export function boardView(minChainLength = 3, labels: string[][] = BOARD_LABELS, seed = "seed-r1") {
+  return {
+    seed,
+    rows: labels.length,
+    cols: labels[0]?.length ?? 0,
+    minChainLength,
+    cells: labels.map((row, r) => row.map((label, c) => ({
+      row: r,
+      col: c,
+      card: {
+        id: label.toLowerCase().replace(/\W+/g, "-"),
+        verbatimLabel: label,
+        displayLabel: label,
+        aliases: [],
+        domainId: "physiology",
+        summary: `${label} card.`,
+      },
+    }))),
+  };
+}
+
+// A docs/api/openapi.yaml SubmittedChainListItem on `board`, by `learner`, along `path`.
+export function submittedChain(
+  chainId: string,
+  learner: Learner,
+  path: GridCell[],
+  overrides: Record<string, unknown> = {},
+  board = boardView(),
+) {
+  return {
+    chainId,
+    sessionId: "ses_1",
+    roundNumber: 1,
+    participantId: learner.participantId,
+    participantDisplayName: learner.displayName,
+    path,
+    keywordIds: path.map(c => board.cells[c.row]![c.col]!.card.id),
+    narrativeExplanation: "Each step leads to the next.",
+    chainLength: path.length,
+    stepRationales: [],
+    status: "pending-review",
+    verdict: null,
+    peerVotes: [],
+    submittedAt: "2026-11-27T09:01:00.000Z",
+    ...overrides,
+  };
+}
+
+// A 200 listRoundChains reply: `{ roundNumber, chains }`.
+export function chainsReply(roundNumber: number, chains: ReturnType<typeof submittedChain>[] = []): FakeReply {
+  return {
+    status: 200,
+    body: { roundNumber, chains },
+  };
 }
 
 // A docs/api/openapi.yaml PublicSessionState.

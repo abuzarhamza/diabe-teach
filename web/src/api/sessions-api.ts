@@ -2,8 +2,10 @@
 // Account Token (AccountAuth); in-game routes send the session seat's Capability Token (BearerAuth), never
 // the Account Token (ADR-0007).
 
+import type { ChainSubmission, Cell as GridCoord } from "../domain/chain-path.ts";
 import type { PhaseIdentifier } from "../domain/session-phase.ts";
 import type { ApiAuth } from "./http-client.ts";
+import type { KeywordCard } from "./packs-api.ts";
 import type { SessionSeat } from "./session-seat-store.ts";
 import { accountAuth, ApiHttpError, apiRequest } from "./http-client.ts";
 import { readSeat, saveSeat } from "./session-seat-store.ts";
@@ -17,8 +19,25 @@ export interface SessionParticipantView {
   leftAt: string | null;
 }
 
-// docs/api/openapi.yaml PublicSessionState. `activeBoard` stays `unknown` until the Chain-Mapping View
-// (react-web-ui 08) reads it.
+// docs/api/openapi.yaml BoardCellView: the Keyword Card at one cell of a round's board.
+export interface BoardCellView {
+  row: number;
+  col: number;
+  card: KeywordCard;
+}
+
+// docs/api/openapi.yaml BoardGridView: the round's dealt board, `cells[row][col]`. `minChainLength` is the
+// Pinned Pack Version's minimum, recorded when the board was dealt; the server checks chains against it.
+export interface BoardGridView {
+  seed: string;
+  rows: number;
+  cols: number;
+  minChainLength: number;
+  cells: BoardCellView[][];
+}
+
+// docs/api/openapi.yaml PublicSessionState. `activeBoard` is null outside a Gameplay Round, and for a
+// legacy round dealt before the server dealt boards.
 export interface PublicSessionState {
   sessionId: string;
   roomCode: string;
@@ -30,7 +49,7 @@ export interface PublicSessionState {
   activeRoundNumber?: 1 | 2 | null;
   phaseStartedAt: string;
   phaseEndsAt: string | null;
-  activeBoard: unknown;
+  activeBoard: BoardGridView | null;
   participantCount: number;
   participants: SessionParticipantView[];
 }
@@ -121,6 +140,51 @@ export async function leaveSession(sessionId: string): Promise<PublicSessionStat
     auth: seatAuth(sessionId),
   });
   return response.state;
+}
+
+// docs/api/openapi.yaml SubmittedChain, as `listRoundChains` gives it (SubmittedChainListItem). Only the
+// fields the views read are typed; `verdict` and `peerVotes` come with adjudication (ticket 09).
+export interface SubmittedChainListItem {
+  chainId: string;
+  sessionId: string;
+  roundNumber: number;
+  participantId: string;
+  participantDisplayName: string;
+  path: GridCoord[];
+  keywordIds: string[];
+  narrativeExplanation: string;
+  stepRationales?: string[];
+  chainLength: number;
+  status: "pending-review" | "approved" | "rejected";
+  submittedAt: string;
+}
+
+export interface RoundChains {
+  roundNumber: number;
+  chains: SubmittedChainListItem[];
+}
+
+// POST /api/v1/sessions/{sessionId}/rounds/{roundNumber}/chains (201), submitConceptChain, with this tab's
+// participant seat. The body is chain-path.ts `chainSubmission` (never the deprecated `keywordIds`). The
+// reply's chain has no `stepRationales` (the server leaves them out); the round's list has them.
+export async function submitChain(sessionId: string, roundNumber: number, submission: ChainSubmission): Promise<unknown> {
+  const response = await apiRequest<{ chain: unknown }>("POST", roundChainsPath(sessionId, roundNumber), {
+    body: submission,
+    auth: seatAuth(sessionId),
+  });
+  return response.chain;
+}
+
+// GET /api/v1/sessions/{sessionId}/rounds/{roundNumber}/chains (200), listRoundChains, with this tab's seat
+// (either role). A learner gets only their own chains until that round's peer review; the teacher gets all.
+export async function listRoundChains(sessionId: string, roundNumber: number): Promise<RoundChains> {
+  return apiRequest<RoundChains>("GET", roundChainsPath(sessionId, roundNumber), {
+    auth: seatAuth(sessionId),
+  });
+}
+
+function roundChainsPath(sessionId: string, roundNumber: number): string {
+  return `/api/v1/sessions/${encodeURIComponent(sessionId)}/rounds/${roundNumber}/chains`;
 }
 
 // docs/api/openapi.yaml SessionTimerConfig: whole seconds per phase, or null for a teacher-paced phase.

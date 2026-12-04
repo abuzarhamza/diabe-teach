@@ -12,5 +12,6 @@ export interface BoardGridViewDto {
   readonly seed: string;
   readonly rows: number;
   readonly cols: number;
+  readonly minChainLength: number;
   readonly cells: readonly (readonly BoardCellViewDto[])[];
 }

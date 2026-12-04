@@ -65,6 +65,8 @@ export interface RoundBoardDocument {
   seed: string;
   rows: number;
   cols: number;
+  /** Absent on boards stored before boards carried it (read as 4). */
+  minChainLength?: number;
   cells: KeywordCardSnapshotDocument[][];
 }
 

@@ -965,6 +965,18 @@ paths:
       operationId: submitConceptChain
       tags: [Chains]
       summary: Submit a Concept Chain during the chain-mapping sub-phase
+      description: >-
+        Only a participant's Capability Token may submit a chain; an
+        instructor's token gets 403 FORBIDDEN_ROLE.
+
+        The chain's shape (its length against the round board's
+        `minChainLength`, adjacency, repeated cells) is checked before the
+        phase and the deadline, so a malformed chain that also arrives late
+        gets 422 CHAIN_TOPOLOGY_INVALID, not 409.
+
+        There is no limit on how many distinct chains a learner submits in a
+        round; only a repeat of the learner's own chain (409
+        CHAIN_ALREADY_SUBMITTED) is refused.
       security:
         - BearerAuth: []
       parameters:
@@ -996,7 +1008,18 @@ paths:
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
-          $ref: "#/components/responses/ParticipantWriteForbiddenError"
+          description: >-
+            FORBIDDEN_ROLE. The token is not a participant's (an instructor's
+            Capability Token may not submit chains), or it belongs to another
+            session.
+
+            PARTICIPANT_HAS_LEFT. The learner left the Game Session
+            (`leaveGameSession`) and can no longer submit chains. Nothing was
+            recorded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           $ref: "#/components/responses/NotFoundError"
         "409":
@@ -1024,7 +1047,8 @@ paths:
         "422":
           description: >-
             CHAIN_TOPOLOGY_INVALID. The Concept Chain failed topological
-            validation: fewer cells than the minimum chain length, two
+            validation: fewer cells than the round board's `minChainLength`
+            (the Pack Version's, for a legacy round without a board), two
             consecutive cells that are not adjacent, a cell used twice, or a
             cell outside the round's board (`row` must be below the board's
             `rows` and `col` below its `cols`). Nothing is recorded.
@@ -1544,6 +1568,9 @@ components:
           type: string
           enum: [chebyshev-8, orthogonal-4]
           default: chebyshev-8
+          description: >-
+            `orthogonal-4` is accepted but not yet enforced: chains are always
+            checked as Chebyshev-8 (horizontal, vertical or diagonal steps).
 
     SemanticDomain:
       type: object
@@ -1963,7 +1990,7 @@ components:
         A Gameplay Round's board, dealt by the server from the session's
         Curriculum Pack when the round's Chain-Mapping phase starts.
         `cells[row][col]` holds a copy of the Keyword Card placed there.
-      required: [seed, rows, cols, cells]
+      required: [seed, rows, cols, minChainLength, cells]
       properties:
         seed:
           type: string
@@ -1972,6 +1999,14 @@ components:
           type: integer
         cols:
           type: integer
+        minChainLength:
+          type: integer
+          minimum: 2
+          description: >-
+            How many cells a Concept Chain on this board needs, recorded from
+            the session's Pinned Pack Version when the board was dealt. Chains
+            for the round are checked against this value. A board stored
+            before boards carried it reads as 4.
         cells:
           type: array
           items:

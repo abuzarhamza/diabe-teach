@@ -1,3 +1,4 @@
+import type { GameSession } from "../../domain/game-session/game-session.js";
 import type { ClockPort } from "../ports/clock.port.js";
 import type { GameSessionRepositoryPort } from "../ports/game-session-repository.port.js";
 import type { LoggerPort } from "../ports/logger.port.js";
@@ -50,16 +51,18 @@ implements SubmitConceptChainUseCasePort {
       throw new ForbiddenRoleError("Participant ID is required.");
     }
 
-    // The minimum chain length comes from the session's Curriculum Pack. The
-    // update below runs synchronously, so the pack is loaded first (its first
-    // attempt reuses this session); a session's pack and version never
-    // change, so a retry needs no pack reload.
+    // The minimum chain length is the one the round's board was dealt with.
+    // A round without a board (legacy sessions) reads it from the session's
+    // Curriculum Pack. The update below runs synchronously, so the minimum is
+    // settled first (its first attempt reuses this session); a dealt board,
+    // and a session's pack and version, never change, so a retry needs no
+    // reload.
     const sessionId = SessionId.from(command.sessionId);
     const loaded = await this.#sessionRepo.findById(sessionId);
     if (!loaded) {
       throw new SessionNotFoundError(command.sessionId);
     }
-    const minChainLength = (await this.#packs.load(loaded, logger)).minChainLength;
+    const minChainLength = await this.#minChainLengthFor(loaded, command.roundNumber, logger);
 
     // Built once, so a retry keeps the same chain id and submission time.
     let built: ConceptChain | undefined;
@@ -104,5 +107,11 @@ implements SubmitConceptChainUseCasePort {
     };
 
     return { chain: chainDto };
+  }
+
+  /** The dealt board's minimum for `roundNumber`, or the pack's when the round has no board. */
+  async #minChainLengthFor(session: GameSession, roundNumber: 1 | 2, logger: LoggerPort): Promise<number> {
+    return session.boardForRound(roundNumber)?.minChainLength
+      ?? (await this.#packs.load(session, logger)).minChainLength;
   }
 }

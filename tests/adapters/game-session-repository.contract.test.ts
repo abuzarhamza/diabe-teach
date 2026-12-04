@@ -52,6 +52,7 @@ function boardOf(roundNumber: 1 | 2, seed: string, firstCard: number): RoundBoar
     seed,
     rows: 2,
     cols: 3,
+    minChainLength: 3,
     cells: [
       cards.slice(0, 3),
       cards.slice(3, 6),
@@ -175,6 +176,7 @@ function fullyPopulatedSnapshot(sessionId: string, roomCode: string): GameSessio
       seed: `round-${roundNumber}-seed`,
       rows: 2,
       cols: 3,
+      minChainLength: 3,
       cells: [
         [0, 1, 2].map(i => populatedCard(`card-${i}`)),
         [3, 4, 5].map(i => populatedCard(`card-${i}`)),
