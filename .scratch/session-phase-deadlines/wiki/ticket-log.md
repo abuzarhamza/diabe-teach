@@ -259,3 +259,41 @@ The branch is `feat/react-adjudication`, cut at `65ce06d`. `feat/react-chain-map
 - **`a171833`, environment fix.** `fake-fetch` now fails the test when a request has no reply; an explicit opt-in still allows a 404. This exposed **12 tests passing for the wrong reason** in 5 files (account, top-bar): their sign-up, sign-in and Game Setup paths reached `/setup` while `GET /accounts/me` or `GET /packs` got a silent 404. The backlog item from 2026-11-27 is resolved. Tests: 1388.
 - **`786d450`, maintain pass, "changed".** It added `peer-review-learner-votes` and `teacher-ruling-three-tabs`, a stable handle for the Next phase button and a three-tab setup. It also fixed stale "coming soon" text in `learner-join-lobby`. Evidence: `.verification/maintain-web-2026-11-28-adj/`.
 - **Full verify run over all 13 features: all passed.** One phase advance took about 9 s; it did not happen again (`teacher-ruling/01-setup-and-slow-advance.json`). The agent hit the 5-hour usage limit during cleanup and resumed by itself. Evidence: `.verification/full-web-2026-11-28/`. Claude checked both evidence folders for tokens and found none.
+
+## 2026-11-28: Results spec (react-web-ui 12)
+
+- Research agent `research-12` (Herdr `t1t`) wrote `.scratch/research/results-analytics-api-contract.md`, as of `4344506`. Findings:
+  - The API already computes every metric.
+  - `neglectedKeywordIds` gives ids only, and `activeBoard` is null at `completed`.
+  - The only pack read returns the latest Pack Version.
+  - The cohort heatmap merges rounds by position, not by card.
+  - Learners receive the whole cohort summary.
+  - The numbers can still change at `completed`.
+  - The prototype has no results page.
+  - The paper defines neither the Chain Diversity Index nor the heatmap.
+  - There are 5 contract/code mismatches, all minor.
+- The spec `.scratch/react-results/spec.md` supersedes ticket 12's "What to build". It adds two expand-only API changes.
+- 2026-11-28: the user approved the 4-ticket Results breakdown and chose to publish it only, without implementing yet.
+
+## 2026-11-28: react-results 01–04, the maintain pass and a full verify run
+
+The user asked for implementation after publishing the tickets ("chief-of-staff and maintain-verification-skill and then run"). Branch `feat/react-results` was cut at `39c7f08`; `feat/react-adjudication` was reset to `4344506`. Nothing is pushed. Each ticket was one Herdr agent, run one at a time. Every ticket passed all checks except the known lint baselines (root 29, boundaries 6).
+
+| ticket | commit | tests | live check |
+|---|---|---|---|
+| 01 Pinned Pack Version read (API) | `f2c9353` | 1402 | curl: 200 with key withheld; 404 `PACK_NOT_FOUND` |
+| 02 Per-round heatmap (API) | `f67a037` | 1406 | BDD `assessment-journey` 8/8 |
+| 03 Learner Results | `80d64fb` | 1433 | two learners, assessments submitted through the API |
+| 04 Teacher class Results | `b723290` | 1442 | means, "2 of 7 topics", heatmaps for both rounds |
+
+- **Maintain pass:** `bb1d2b7`, outcome "changed". It added `results-learner-report` and `results-teacher-class`, and a tested recipe for submitting assessments from a learner's browser seat. It also fixed stale "coming soon" text at `completed`. Evidence: `.verification/maintain-web-2026-11-28-res/`.
+- **Full verify run:** all 15 features passed. game-setup needed leftover packs archived first (skill drift, recorded). Evidence: `.verification/full-web-2026-11-28-res/`. Claude checked both evidence folders for tokens and found none.
+
+## 2026-11-30: react-web-ui 06 dropped
+
+- The user dropped ticket 06 (Pre-test / Post-test screens). It is marked `wontfix`; no spec was written, and the untracked research note was deleted.
+- What this leaves in place, as of `a17c803`, and was not changed:
+  - The server still has the `pretest` and `posttest` phases and the assessment routes.
+  - In the web, `pretest` is the Lobby, and `posttest` shows "coming soon".
+  - Results (react-results 03/04) shows the "not taken" states for the tests in browser-only games.
+- These follow-ups wait for the user's decision.

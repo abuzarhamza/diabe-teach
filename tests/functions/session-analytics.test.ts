@@ -470,6 +470,7 @@ describe("getSessionAnalytics: GET /api/v1/sessions/{sessionId}/analytics", () =
         posttestIDontKnowMeanPercentage: null,
         meanChainDiversityIndex: 0,
         boardNeglectHeatmap: [],
+        roundNeglectHeatmaps: [],
       });
     });
   });
@@ -518,6 +519,198 @@ describe("getSessionAnalytics: GET /api/v1/sessions/{sessionId}/analytics", () =
         [1, 1],
         [2, 1],
       ]);
+    });
+
+    it("gives one grid per stored board, in round order, with the card id and label dealt in each cell", async () => {
+      const { summary } = await cohortSummary();
+
+      const grids = summary.roundNeglectHeatmaps as { roundNumber: number; rows: number; cols: number; cells: { row: number; col: number; keywordId: string; displayLabel: string }[][] }[];
+      expect(grids.map(g => [g.roundNumber, g.rows, g.cols])).toEqual([
+        [1, 2, 2],
+        [2, 2, 2],
+      ]);
+      expect(grids.map(g => g.cells.map(r => r.map(c => [
+        c.row,
+        c.col,
+        c.keywordId,
+        c.displayLabel,
+      ])))).toEqual([
+        [
+          [
+            [
+              0,
+              0,
+              "adiponectin",
+              card("adiponectin").displayLabel,
+            ],
+            [
+              0,
+              1,
+              "amylin",
+              card("amylin").displayLabel,
+            ],
+          ],
+          [
+            [
+              1,
+              0,
+              "autoimmune",
+              card("autoimmune").displayLabel,
+            ],
+            [
+              1,
+              1,
+              "beta-cells",
+              card("beta-cells").displayLabel,
+            ],
+          ],
+        ],
+        [
+          [
+            [
+              0,
+              0,
+              "c-peptide",
+              card("c-peptide").displayLabel,
+            ],
+            [
+              0,
+              1,
+              "children",
+              card("children").displayLabel,
+            ],
+          ],
+          [
+            [
+              1,
+              0,
+              "diet",
+              card("diet").displayLabel,
+            ],
+            [
+              1,
+              1,
+              "adiponectin",
+              card("adiponectin").displayLabel,
+            ],
+          ],
+        ],
+      ]);
+    });
+
+    it("counts, per round and card, the cohort learners who never used it in that round (learners who left excluded)", async () => {
+      const { summary } = await cohortSummary();
+
+      const counts = (summary.roundNeglectHeatmaps as { cells: { neglectCount: number }[][] }[])
+        .map(g => g.cells.map(r => r.map(c => c.neglectCount)));
+      expect(counts).toEqual([
+        [
+          [1, 1],
+          [2, 2],
+        ],
+        [
+          [2, 2],
+          [2, 2],
+        ],
+      ]);
+    });
+
+    it("a learner who used a card in Round 1 but not in Round 2 neglects it in Round 2", async () => {
+      const session = GameSession.rehydrate({
+        packId: "diabe-teach",
+        packVersion: "1.0.0",
+        mode: "classroom",
+        adjudicationMode: "peer-instructor",
+        currentPhase: "completed",
+        phaseStartedAt: START,
+        createdAt: START,
+        participants: [
+          {
+            participantId: ALICE,
+            displayName: "Alice",
+            joinedAt: START,
+            leftAt: null,
+          },
+        ],
+        _roundBoards: [
+          board(1, [
+            "adiponectin",
+            "amylin",
+            "autoimmune",
+            "beta-cells",
+          ]),
+          board(2, [
+            "amylin",
+            "adiponectin",
+            "beta-cells",
+            "autoimmune",
+          ]),
+        ],
+        _chains: [
+          chain(ALICE, 1, ["adiponectin", "amylin"], "rejected"),
+        ],
+      });
+      const sessionId = session.sessionId.value;
+      const api = await setUp([session]);
+
+      const { cohortSummary: summary } = (await api.get(sessionId, await api.instructorToken(sessionId))).body;
+
+      const counts = (summary.roundNeglectHeatmaps as { cells: { keywordId: string; neglectCount: number }[][] }[])
+        .map(g => Object.fromEntries(g.cells.flat().map(c => [c.keywordId, c.neglectCount])));
+      expect(counts).toEqual([
+        {
+          "adiponectin": 0,
+          "amylin": 0,
+          "autoimmune": 1,
+          "beta-cells": 1,
+        },
+        {
+          "adiponectin": 1,
+          "amylin": 1,
+          "autoimmune": 1,
+          "beta-cells": 1,
+        },
+      ]);
+      expect(summary.boardNeglectHeatmap).toEqual([
+        [0, 0],
+        [1, 1],
+      ]);
+    });
+
+    it("labels each cell from the stored board's card copy, not the pack", async () => {
+      const session = fixtureSession();
+      const renamed = GameSession.fromSnapshot({
+        ...session.toSnapshot(),
+        roundBoards: [
+          {
+            ...board(1, [
+              "adiponectin",
+              "amylin",
+              "autoimmune",
+              "beta-cells",
+            ]),
+            cells: [
+              [
+                {
+                  ...card("adiponectin"),
+                  displayLabel: "Adiponectin (as dealt)",
+                },
+                card("amylin"),
+              ],
+              [
+                card("autoimmune"),
+                card("beta-cells"),
+              ],
+            ],
+          },
+        ],
+      });
+      const sessionId = renamed.sessionId.value;
+      const api = await setUp([renamed]);
+
+      const { cohortSummary: summary } = (await api.get(sessionId, await api.instructorToken(sessionId))).body;
+
+      expect(summary.roundNeglectHeatmaps[0].cells[0][0].displayLabel).toBe("Adiponectin (as dealt)");
     });
 
     it("is the same for a learner as for the instructor", async () => {
@@ -586,6 +779,7 @@ describe("getSessionAnalytics: GET /api/v1/sessions/{sessionId}/analytics", () =
           posttestIDontKnowMeanPercentage: null,
           meanChainDiversityIndex: 0,
           boardNeglectHeatmap: [],
+          roundNeglectHeatmaps: [],
         },
       });
     });

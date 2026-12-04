@@ -369,3 +369,32 @@ Then(
     expect(body.cohortSummary?.participantCount).to.equal(1);
   },
 );
+
+Then(
+  "the analytics report should have a neglect heatmap for each round board",
+  function (this: TestWorld) {
+    const body = this.lastResponseBody as {
+      cohortSummary?: {
+        roundNeglectHeatmaps?: {
+          roundNumber: number;
+          rows: number;
+          cols: number;
+          cells: { row: number; col: number; keywordId: string; displayLabel: string; neglectCount: number }[][];
+        }[];
+      };
+    };
+    const heatmaps = body.cohortSummary?.roundNeglectHeatmaps ?? [];
+    // Both rounds were dealt on the way to the posttest; Alice made no chain.
+    expect(heatmaps.map(h => h.roundNumber)).to.deep.equal([1, 2]);
+    for (const heatmap of heatmaps) {
+      expect(heatmap.cells).to.have.length(heatmap.rows);
+      const cells = heatmap.cells.flat();
+      expect(cells).to.have.length(heatmap.rows * heatmap.cols);
+      for (const cell of cells) {
+        expect(cell.keywordId).to.be.a("string").and.not.equal("");
+        expect(cell.displayLabel).to.be.a("string").and.not.equal("");
+        expect(cell.neglectCount).to.equal(1);
+      }
+    }
+  },
+);

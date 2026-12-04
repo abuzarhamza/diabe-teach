@@ -389,6 +389,55 @@ paths:
         "404":
           $ref: "#/components/responses/NotFoundError"
 
+  /api/v1/packs/{packId}/versions/{version}:
+    get:
+      operationId: getCurriculumPackVersion
+      tags: [Packs]
+      summary: Fetch one exact Pack Version (redacts assessment answer keys unless instructorToken is supplied)
+      description: >-
+        Returns the named Pack Version, for example the one a Game Session is
+        pinned to (`packVersion` in its state), even after a newer version is
+        registered. Same `CurriculumPackDetail` shape and the same answer-key
+        redaction as getCurriculumPackById, which reads the latest version.
+        A version that was never registered, or an unknown pack, is 404
+        PACK_NOT_FOUND with `details { packId, version }`.
+      security:
+        - ApiKeyAuth: []
+        - ApiKeyAuth: []
+          BearerAuth: []
+      parameters:
+        - name: packId
+          in: path
+          required: true
+          schema:
+            type: string
+          examples:
+            diabeTeach:
+              value: diabe-teach
+        - name: version
+          in: path
+          required: true
+          schema:
+            type: string
+          examples:
+            first:
+              value: "1.0.0"
+      responses:
+        "200":
+          description: The exact Pack Version's details
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pack]
+                properties:
+                  pack:
+                    $ref: "#/components/schemas/CurriculumPackDetail"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+
   /api/v1/packs/{packId}/archive:
     post:
       operationId: archiveCurriculumPack
@@ -1333,7 +1382,11 @@ paths:
         Posttest before the learner has taken it) are `null`, never an error.
         Pack data comes from the session's pinned Pack Version. Both roles get
         the same `cohortSummary`, computed over the learners still in the
-        session.
+        session. The numbers are live and can still change at `completed`:
+        a late instructor ruling changes `chainDiversityIndex`, and a learner
+        who leaves drops out of the cohort. Known gap (recorded, not fixed):
+        a participant token naming nobody in the session gets 200 with an
+        empty report rather than an error.
       security:
         - BearerAuth: []
       parameters:
@@ -1355,7 +1408,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
         "404":
-          $ref: "#/components/responses/NotFoundError"
+          description: >-
+            SESSION_NOT_FOUND, or PACK_NOT_FOUND when the session's pinned
+            Pack Version is missing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
 
 components:
   securitySchemes:
@@ -2648,6 +2707,7 @@ components:
         - posttestIDontKnowMeanPercentage
         - meanChainDiversityIndex
         - boardNeglectHeatmap
+        - roundNeglectHeatmaps
       properties:
         sessionId:
           type: string
@@ -2676,15 +2736,70 @@ components:
         boardNeglectHeatmap:
           type: array
           description: >-
+            Board positions merged across rounds:
             `boardNeglectHeatmap[row][col]` is how many cohort learners never
             used that grid coordinate in a Concept Chain (whatever its verdict)
-            in any round with a stored board. The grid spans the largest stored
-            board; empty before any board is dealt.
+            in any round with a stored board, so a cell is a position, not a
+            card. The grid spans the largest stored board; empty before any
+            board is dealt. `roundNeglectHeatmaps` has the per-round, per-card
+            view.
           items:
             type: array
             items:
               type: integer
               minimum: 0
+        roundNeglectHeatmaps:
+          type: array
+          description: >-
+            One Board Neglect Heatmap per stored round board, in round order;
+            empty before any board is dealt.
+          items:
+            $ref: "#/components/schemas/RoundNeglectHeatmap"
+
+    RoundNeglectHeatmap:
+      type: object
+      description: >-
+        The Board Neglect Heatmap of one round's stored board. `cells[row][col]`
+        is the Keyword Card dealt there, labelled from the board's own card
+        copy, with how many cohort learners never used it in that round.
+      required: [roundNumber, rows, cols, cells]
+      properties:
+        roundNumber:
+          type: integer
+          enum: [1, 2]
+        rows:
+          type: integer
+          minimum: 1
+        cols:
+          type: integer
+          minimum: 1
+        cells:
+          type: array
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/RoundNeglectHeatmapCell"
+
+    RoundNeglectHeatmapCell:
+      type: object
+      required: [row, col, keywordId, displayLabel, neglectCount]
+      properties:
+        row:
+          type: integer
+          minimum: 0
+        col:
+          type: integer
+          minimum: 0
+        keywordId:
+          type: string
+        displayLabel:
+          type: string
+        neglectCount:
+          type: integer
+          minimum: 0
+          description: >-
+            How many cohort learners never used this card in a Concept Chain
+            of this round, whatever its verdict.
 
     SessionAnalyticsResponse:
       type: object

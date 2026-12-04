@@ -35,6 +35,7 @@ Feature: Assessment Submission Journey
     When participant "Alice" fetches their analytics report
     Then the response status should be 200
     And the analytics report should show their pretest and posttest results
+    And the analytics report should have a neglect heatmap for each round board
 
   @error-handling @duplicate
   Scenario: Participant cannot submit pretest twice

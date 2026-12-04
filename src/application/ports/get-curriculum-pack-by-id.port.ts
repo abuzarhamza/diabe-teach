@@ -7,6 +7,8 @@ import type { CurriculumPackRepositoryPort } from "./curriculum-pack-repository.
 
 export interface GetCurriculumPackByIdQuery {
   readonly packId: string;
+  /** An exact Pack Version (`getCurriculumPackVersion`); left out, the latest version is read. */
+  readonly version?: string;
   readonly bearerToken?: string | null;
   readonly verifiedCapability?: VerifiedCapability;
 }

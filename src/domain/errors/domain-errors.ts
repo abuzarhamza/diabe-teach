@@ -17,8 +17,16 @@ export abstract class DomainError extends Error {
 export class PackNotFoundError extends DomainError {
   public readonly code = "PACK_NOT_FOUND" as const;
 
-  public constructor(packId: string) {
-    super(`Curriculum Pack '${packId}' was not found.`, { packId });
+  /** With a `version`, the named Pack Version was never registered; `details` carries both. */
+  public constructor(packId: string, version?: string) {
+    super(
+      version === undefined
+        ? `Curriculum Pack '${packId}' was not found.`
+        : `Curriculum Pack '${packId}' version '${version}' was not found.`,
+      version === undefined
+        ? { packId }
+        : { packId, version },
+    );
   }
 }
 

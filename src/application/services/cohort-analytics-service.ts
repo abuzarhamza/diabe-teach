@@ -3,6 +3,7 @@ import type { GameSession } from "../../domain/game-session/game-session.js";
 import type {
   CohortAnalyticsReport,
   LearnerMetacognitiveReport,
+  RoundNeglectHeatmap,
 } from "../dtos/session-analytics.dto.js";
 import { LearnerAnalyticsService } from "./learner-analytics-service.js";
 
@@ -32,12 +33,42 @@ export class CohortAnalyticsService {
       posttestIDontKnowMeanPercentage: mean(posttests.map(s => s.iDontKnowPercentage)),
       meanChainDiversityIndex: mean(reports.map(chainDiversity)) ?? 0,
       boardNeglectHeatmap: this.#boardNeglectHeatmap(session, learnerIds),
+      roundNeglectHeatmaps: this.#roundNeglectHeatmaps(session, learnerIds),
     };
   }
 
   /**
+   * One heatmap per stored round board, in round order. A cell's
+   * `neglectCount` is how many cohort learners used the card dealt there in
+   * none of their chains of that round (whatever the verdict). Labels come
+   * from the board's own card copies.
+   */
+  #roundNeglectHeatmaps(session: GameSession, learnerIds: readonly string[]): RoundNeglectHeatmap[] {
+    return session.roundBoards.map((board) => {
+      const usedBy = learnerIds.map(id => new Set(
+        session.chains
+          .filter(c => c.participantId === id && c.roundNumber === board.roundNumber)
+          .flatMap(c => c.keywordIds),
+      ));
+      return {
+        roundNumber: board.roundNumber,
+        rows: board.rows,
+        cols: board.cols,
+        cells: board.cells.map((cards, row) => cards.map((card, col) => ({
+          row,
+          col,
+          keywordId: card.id,
+          displayLabel: card.displayLabel,
+          neglectCount: usedBy.filter(used => !used.has(card.id)).length,
+        }))),
+      };
+    });
+  }
+
+  /**
    * `heatmap[row][col]` = how many cohort learners never used that grid
-   * coordinate in a chain of any round with a stored board. The grid spans
+   * coordinate in a chain of any round with a stored board: board positions
+   * merged across rounds. The grid spans
    * the largest stored board; empty when no board was dealt.
    */
   #boardNeglectHeatmap(session: GameSession, learnerIds: readonly string[]): number[][] {

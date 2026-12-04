@@ -27,7 +27,7 @@ implements GetCurriculumPackByIdUseCasePort {
     query: GetCurriculumPackByIdQuery,
   ): Promise<GetCurriculumPackByIdResult> {
     const callerRole = await this.#resolveCallerRole(query);
-    const pack = await this.#loadPack(query.packId);
+    const pack = await this.#loadPack(query.packId, query.version);
 
     return {
       pack: CurriculumPackProjector.toPublicDto(pack, {
@@ -59,11 +59,28 @@ implements GetCurriculumPackByIdUseCasePort {
     return verified.role;
   }
 
-  async #loadPack(rawPackId: string) {
-    const packId = PackId.create(rawPackId);
-    const pack = await this.#packRepo.findById(packId);
+  /** The latest Pack Version, or with `version` that exact one (the version a session is pinned to). */
+  async #loadPack(rawPackId: string, version?: string) {
+    if (version === undefined) {
+      const packId = PackId.create(rawPackId);
+      const pack = await this.#packRepo.findById(packId);
+      if (!pack) {
+        throw new PackNotFoundError(packId.value);
+      }
+      return pack;
+    }
+    let pack = null;
+    try {
+      pack = await this.#packRepo.findByIdAndVersion(PackId.create(rawPackId), version);
+    }
+    catch (error) {
+      // A malformed pack id is reported like any unknown one, with the version asked for.
+      if (!(error instanceof PackNotFoundError)) {
+        throw error;
+      }
+    }
     if (!pack) {
-      throw new PackNotFoundError(packId.value);
+      throw new PackNotFoundError(rawPackId, version);
     }
     return pack;
   }

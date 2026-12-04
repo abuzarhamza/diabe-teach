@@ -2,6 +2,7 @@
 // CreateSessionResponse) for the fake fetch, shared by the game-session screen tests.
 
 import type { FakeReply } from "./fake-fetch.ts";
+import { packDetail, packDetailReply } from "./pack-fixtures.ts";
 
 export const SEATS_KEY = "cc-session-seats-v1";
 
@@ -231,4 +232,123 @@ export function seatIn(sessionId: string, role: "instructor" | "participant", le
       roomCode: "K7Q2MX",
     },
   }));
+}
+
+// A docs/api/openapi.yaml AssessmentStageSummary from its counts: percentages and the Uncertainty
+// Calibration ratio are worked out as the server does (unrounded).
+export function stageSummary(stage: "pretest" | "posttest", counts: { correct: number; wrong: number; iDontKnow: number }) {
+  const total = counts.correct + counts.wrong + counts.iDontKnow;
+  const percent = (n: number) => total === 0
+    ? 0
+    : n / total * 100;
+  return {
+    stage,
+    totalQuestions: total,
+    correctCount: counts.correct,
+    wrongGuessCount: counts.wrong,
+    iDontKnowCount: counts.iDontKnow,
+    correctPercentage: percent(counts.correct),
+    wrongGuessPercentage: percent(counts.wrong),
+    iDontKnowPercentage: percent(counts.iDontKnow),
+    uncertaintyCalibrationRatio: counts.iDontKnow + counts.wrong === 0
+      ? 1
+      : counts.iDontKnow / (counts.iDontKnow + counts.wrong),
+  };
+}
+
+type StageSummary = ReturnType<typeof stageSummary>;
+
+export interface LearnerReportOverrides {
+  pretest?: StageSummary | null;
+  posttest?: StageSummary | null;
+  chainDiversityIndex?: number;
+  neglectedKeywordIds?: string[];
+}
+
+// A docs/api/openapi.yaml LearnerMetacognitiveReport. With no stage given, no test was taken; the deltas
+// are worked out from the stages, as the server does (null unless both exist).
+export function learnerReport(learner: Learner, overrides: LearnerReportOverrides = {}) {
+  const pretest = overrides.pretest ?? null;
+  const posttest = overrides.posttest ?? null;
+  const both = pretest !== null && posttest !== null;
+  return {
+    participantId: learner.participantId,
+    pretest,
+    posttest,
+    knowledgeGainDelta: both
+      ? posttest.correctPercentage - pretest.correctPercentage
+      : null,
+    guessingReductionDelta: both
+      ? pretest.wrongGuessPercentage - posttest.wrongGuessPercentage
+      : null,
+    chainDiversityIndex: overrides.chainDiversityIndex ?? 0,
+    neglectedKeywordIds: overrides.neglectedKeywordIds ?? [],
+  };
+}
+
+// A docs/api/openapi.yaml RoundNeglectHeatmap: `labels[row][col]` are the dealt cards (ids as in
+// boardView) and `counts[row][col]` how many cohort learners never used each (0 when left out).
+export function roundHeatmap(roundNumber: number, labels: string[][] = BOARD_LABELS, counts: number[][] = []) {
+  return {
+    roundNumber,
+    rows: labels.length,
+    cols: labels[0]?.length ?? 0,
+    cells: labels.map((row, r) => row.map((label, c) => ({
+      row: r,
+      col: c,
+      keywordId: label.toLowerCase().replace(/\W+/g, "-"),
+      displayLabel: label,
+      neglectCount: counts[r]?.[c] ?? 0,
+    }))),
+  };
+}
+
+// A docs/api/openapi.yaml CohortAnalyticsReport: by default two learners, no test taken, no board dealt.
+export function cohortSummary(overrides: Record<string, unknown> = {}) {
+  return {
+    sessionId: "ses_1",
+    participantCount: 2,
+    pretestCohortMeanPercentage: null as number | null,
+    posttestCohortMeanPercentage: null as number | null,
+    posttestWrongGuessMeanPercentage: null as number | null,
+    posttestIDontKnowMeanPercentage: null as number | null,
+    meanChainDiversityIndex: 0,
+    boardNeglectHeatmap: [] as number[][],
+    roundNeglectHeatmaps: [] as ReturnType<typeof roundHeatmap>[],
+    ...overrides,
+  };
+}
+
+// A 200 getSessionAnalytics reply for a learner's token: their own report and the cohort summary.
+export function learnerAnalyticsReply(report: ReturnType<typeof learnerReport>, cohort = cohortSummary()): FakeReply {
+  return {
+    status: 200,
+    body: { role: "participant", participantReport: report, cohortSummary: cohort },
+  };
+}
+
+// A 200 getSessionAnalytics reply for the instructor's token: the cohort summary only.
+export function instructorAnalyticsReply(cohort = cohortSummary()): FakeReply {
+  return {
+    status: 200,
+    body: { role: "instructor", cohortSummary: cohort },
+  };
+}
+
+// The replies a learner's Results needs at `completed` (the default state's pinned diabe-teach 1.0.0):
+// an empty report, the cohort summary and the pinned Pack Version.
+export function learnerResultsReplies(learner: Learner, sessionId = "ses_1"): Record<string, FakeReply> {
+  return {
+    [`GET /api/v1/sessions/${sessionId}/analytics`]: learnerAnalyticsReply(learnerReport(learner)),
+    "GET /api/v1/packs/diabe-teach/versions/1.0.0": packDetailReply(packDetail({ id: "diabe-teach", version: "1.0.0" })),
+  };
+}
+
+// The replies the teacher's Results needs at `completed` (the default state's pinned diabe-teach 1.0.0):
+// the cohort summary and the pinned Pack Version.
+export function instructorResultsReplies(cohort = cohortSummary(), sessionId = "ses_1"): Record<string, FakeReply> {
+  return {
+    [`GET /api/v1/sessions/${sessionId}/analytics`]: instructorAnalyticsReply(cohort),
+    "GET /api/v1/packs/diabe-teach/versions/1.0.0": packDetailReply(packDetail({ id: "diabe-teach", version: "1.0.0" })),
+  };
 }

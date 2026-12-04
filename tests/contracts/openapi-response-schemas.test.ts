@@ -11,6 +11,7 @@ import { createSignInHandler } from "../../netlify/functions/accounts/sign-in.js
 import { createSignUpHandler } from "../../netlify/functions/accounts/sign-up.js";
 import { createArchivePackHandler } from "../../netlify/functions/packs/archive-pack.js";
 import { createGetPackByIdHandler } from "../../netlify/functions/packs/get-pack-by-id.js";
+import { createGetPackVersionHandler } from "../../netlify/functions/packs/get-pack-version.js";
 import { createListPacksHandler } from "../../netlify/functions/packs/list-packs.js";
 import { createRegisterPackHandler } from "../../netlify/functions/packs/register-pack.js";
 import { createUnarchivePackHandler } from "../../netlify/functions/packs/unarchive-pack.js";
@@ -160,8 +161,8 @@ describe("openAPI response schema contract suite (api-testing-suite ticket 02)",
     expect(valid, `${operationId} HTTP ${status} response schema mismatch: ${JSON.stringify(validate.errors)}\nBody: ${JSON.stringify(body)}`).toBe(true);
   }
 
-  it("compiles all 23 implemented OpenAPI operation response schemas cleanly in Ajv 2020-12", () => {
-    expect(schemasByOperation.size).toBe(23);
+  it("compiles all 24 implemented OpenAPI operation response schemas cleanly in Ajv 2020-12", () => {
+    expect(schemasByOperation.size).toBe(24);
     for (const [operationId, op] of schemasByOperation.entries()) {
       expect(Object.keys(op.responses).length, operationId).toBeGreaterThan(0);
       for (const [status, schema] of Object.entries(op.responses)) {
@@ -310,6 +311,16 @@ describe("openAPI response schema contract suite (api-testing-suite ticket 02)",
     const getPack404 = await invoke(getPackRoute, "GET", "/api/v1/packs/no-such-pack");
     expect(getPack404.status).toBe(404);
     assertResponseMatchesOpenApi("getCurriculumPackById", 404, getPack404.body);
+
+    // 7b. getCurriculumPackVersion (200 & 404)
+    const getPackVersionRoute = wrap(createGetPackVersionHandler(deps), "/api/v1/packs/:packId/versions/:version");
+    const getPackVersion200 = await invoke(getPackVersionRoute, "GET", "/api/v1/packs/diabe-teach/versions/1.0.0");
+    expect(getPackVersion200.status).toBe(200);
+    assertResponseMatchesOpenApi("getCurriculumPackVersion", 200, getPackVersion200.body);
+
+    const getPackVersion404 = await invoke(getPackVersionRoute, "GET", "/api/v1/packs/diabe-teach/versions/9.9.9");
+    expect(getPackVersion404.status).toBe(404);
+    assertResponseMatchesOpenApi("getCurriculumPackVersion", 404, getPackVersion404.body);
 
     // 8. archiveCurriculumPack (200 & 403)
     const archiveRoute = wrap(createArchivePackHandler(deps), "/api/v1/packs/:packId/archive");
