@@ -815,8 +815,11 @@ paths:
           $ref: "#/components/responses/NotFoundError"
         "409":
           description: >-
-            PHASE_HAS_NO_TIMER. The current phase is instructor-driven (no
-            `phaseEndsAt`), so there is no deadline to extend.
+            PHASE_HAS_NO_TIMER. The current phase has no timer to extend:
+            either it is instructor-driven (no `phaseEndsAt`), or it is a
+            round summary (`round-1:round-summary` or
+            `round-2:round-summary`), which has no deadline still to come, so
+            a summary never gains one.
 
             SESSION_ALREADY_COMPLETED. The session has ended.
 
@@ -1206,7 +1209,12 @@ paths:
       summary: Get ranked round standings (longest approved chain primary, total distinct approved chains tie-breaker)
       description: >-
         Either Capability Token for this Game Session works: the instructor
-        token or a participant token.
+        token or a participant token. Only learners with at least one
+        approved Concept Chain in the round are listed; a learner with none
+        is absent. Learners who left the session are still ranked. Learners
+        equal on both keys (longest approved chain, then number of approved
+        chains) get distinct consecutive ranks, in the order of their first
+        approved chain; there is no third tie-breaker.
       security:
         - BearerAuth: []
       parameters:
@@ -1226,10 +1234,25 @@ paths:
                     enum: [1, 2]
                   isFinalized:
                     type: boolean
+                    description: >-
+                      True from that round's round-summary phase on (for
+                      Round 1, also in every Round 2 phase). It means the
+                      round's play is over, not that the list is frozen: the
+                      server accepts Instructor Final Rulings in any phase,
+                      and a later ruling still changes the standings.
                   standings:
                     type: array
                     items:
                       $ref: "#/components/schemas/PlayerRoundStanding"
+        "400":
+          description: >-
+            INVALID_REQUEST_BODY. `roundNumber` is not 1 or 2 (for example
+            `3` or `x`); `details.field` is `roundNumber` and
+            `details.reason` says what is wrong.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
         "403":
@@ -2161,7 +2184,8 @@ components:
             phase is instructor-driven (its timer is set to `null`). Phases
             that have no timer setting at all (`round-1:round-summary`,
             `round-2:round-summary` and `completed`) report `phaseEndsAt`
-            equal to `phaseStartedAt`: they have no deadline still to come.
+            equal to `phaseStartedAt`: they have no deadline still to come, and
+            `extendSessionPhase` refuses them.
         activeBoard:
           description: >
             The board of the active Gameplay Round, the same through its
@@ -2501,6 +2525,9 @@ components:
           type: string
         displayName:
           type: [string, "null"]
+          description: >-
+            The learner's display name. The server always sends a string,
+            "Unknown" when the learner has none.
         longestValidChainLength:
           type: integer
           minimum: 0
@@ -2510,6 +2537,7 @@ components:
         cumulativeRationaleScore:
           type: number
           minimum: 0
+          description: Reserved; not computed by the server yet, so it is never sent.
         approvedChainIds:
           type: array
           items:

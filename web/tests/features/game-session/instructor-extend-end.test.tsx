@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeClock } from "../../support/fake-clock.ts";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { renderApp } from "../../support/render-app.tsx";
-import { asha, instructorResultsReplies, seatIn, stateReply } from "../../support/session-fixtures.ts";
+import { asha, chainsReply, instructorResultsReplies, seatIn, standingsReply, stateReply } from "../../support/session-fixtures.ts";
 
 const STATE = "GET /api/v1/sessions/ses_1";
 const EXTEND = "POST /api/v1/sessions/ses_1/phase/extend";
@@ -38,6 +38,9 @@ function openGame(phase: string, overrides: SessionStateOverrides, actions: Reco
     [STATE]: stateReply("ses_1", "K7Q2MX", [asha], phase, overrides),
     // Ending the game shows the class Results, which read the analytics and the pinned pack.
     ...instructorResultsReplies(),
+    // The round summary shows the round's standings and, for the teacher, the round's chains.
+    "GET /api/v1/sessions/ses_1/rounds/1/standings": standingsReply(1),
+    "GET /api/v1/sessions/ses_1/rounds/1/chains": chainsReply(1),
     ...actions,
   });
   renderApp("/sessions/ses_1");

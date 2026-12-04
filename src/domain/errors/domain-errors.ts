@@ -73,7 +73,7 @@ export class PhaseHasNoTimerError extends DomainError {
 
   public constructor(phase: string) {
     super(
-      `Phase '${phase}' is instructor-driven and has no timer to extend.`,
+      `Phase '${phase}' has no timer to extend.`,
       { phase },
     );
   }

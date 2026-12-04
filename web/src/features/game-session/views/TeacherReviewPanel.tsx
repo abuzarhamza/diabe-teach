@@ -20,8 +20,8 @@ const RULED_MESSAGE: Record<RulingDecision, string> = {
 };
 
 // The class's view of a chain: "Peer votes: 👍 n · ✋ m" from each voter's latest vote, then each of those
-// votes with its voter, decision and comment. Votes are advisory.
-function PeerVotes({ chain }: { chain: SubmittedChainListItem }) {
+// votes with its voter, decision and comment. Votes are advisory. Also shown in the teacher's round summary.
+export function PeerVotes({ chain }: { chain: SubmittedChainListItem }) {
   const tally = voteTally(chain);
   const votes = latestVotes(chain.peerVotes);
   return (

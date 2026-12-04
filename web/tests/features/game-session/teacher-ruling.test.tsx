@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { renderApp } from "../../support/render-app.tsx";
-import { adjudicateReply, asha, bilal, boardView, chainsReply, instructorVerdict, peerVote, seatIn, stateReply, submittedChain } from "../../support/session-fixtures.ts";
+import { adjudicateReply, asha, bilal, boardView, chainsReply, instructorVerdict, peerVote, seatIn, standingsReply, stateReply, submittedChain } from "../../support/session-fixtures.ts";
 
 // Teacher-paced, so nothing here depends on the real clock.
 const ROUND_1 = {
@@ -341,8 +341,10 @@ describe("the teacher rules on chains in peer review (react-adjudication 03)", (
   });
 
   it("has no ruling form in the round summary", async () => {
-    openReview({}, "round-1:round-summary");
-    await screen.findByText("Round 1: results", { selector: ".phase-pill" });
+    openReview({
+      "GET /api/v1/sessions/ses_1/rounds/1/standings": standingsReply(1),
+    }, "round-1:round-summary");
+    await screen.findByRole("table", { name: "Round 1 results" });
     expect(screen.queryByRole("textbox", { name: "Feedback for the learner" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^(Approve|Reject)/ })).toBeNull();
     expect(screen.queryByText(/still to check/)).toBeNull();

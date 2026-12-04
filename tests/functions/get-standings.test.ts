@@ -8,7 +8,7 @@ import { GameSession } from "../../src/domain/game-session/game-session.js";
 
 function makeEvent(
   sessionId: string,
-  roundNumber: number,
+  roundNumber: number | string,
   headers: Record<string, string> = {},
 ): APIGatewayProxyEvent {
   return {
@@ -178,5 +178,163 @@ describe("get /api/v1/sessions/{sessionId}/rounds/{n}/standings", () => {
     const response = await handler(event, {} as any);
 
     expect(response.statusCode).toBe(404);
+  });
+
+  it.each(["3", "x"])("refuses round %s with 400 naming roundNumber", async (roundNumber) => {
+    const { session, alice } = makeSessionWithApprovedChains();
+    const tokenAdapter = new FakeCapabilityTokenAdapter();
+    const token = await tokenAdapter.signToken({
+      role: "participant",
+      sessionId: session.sessionId.value,
+      participantId: alice.participantId,
+    });
+    const handler = createGetStandingsHandler({
+      sessionRepo: new InMemoryGameSessionRepository([session]),
+      tokenVerifier: tokenAdapter,
+    });
+
+    const response = await handler(makeEvent(session.sessionId.value, roundNumber, {
+      authorization: `Bearer ${token}`,
+    }), {} as any);
+
+    expect(response.statusCode).toBe(400);
+    const body = JSON.parse(response.body);
+    expect(body.code).toBe("INVALID_REQUEST_BODY");
+    expect(body.details).toEqual({ field: "roundNumber", reason: "must be one of: 1, 2" });
+  });
+
+  describe("ranking and finality", () => {
+    const approve = (chain: ConceptChain) => chain.setVerdict({
+      isApproved: true,
+      isLocked: true,
+      decidedBy: "instructor",
+      decidedAt: new Date(),
+    });
+
+    const makeRound1 = () => {
+      const session = GameSession.create({
+        packId: "diabe-teach",
+        mode: "classroom",
+        adjudicationMode: "peer-instructor",
+      });
+      session.transitionTo("trial-orientation", new Date());
+      session.transitionTo("round-1:chain-mapping", new Date());
+      let nextRow = 0;
+      const submitApproved = (participantId: string, length: number) => {
+        const row = nextRow++;
+        const chain = ConceptChain.create({
+          participantId,
+          roundNumber: 1,
+          path: Array.from({ length }, (_, col) => ({ row, col })),
+          keywordIds: Array.from({ length }, (_, col) => `kw-${row}-${col}`),
+          narrativeExplanation: "A chain",
+        });
+        approve(chain);
+        session.addChain(chain, new Date());
+      };
+      const standings = async (roundNumber: number | string = 1) => {
+        const tokenAdapter = new FakeCapabilityTokenAdapter();
+        const token = await tokenAdapter.signToken({
+          role: "instructor",
+          sessionId: session.sessionId.value,
+        });
+        const handler = createGetStandingsHandler({
+          sessionRepo: new InMemoryGameSessionRepository([session]),
+          tokenVerifier: tokenAdapter,
+        });
+        const response = await handler(makeEvent(session.sessionId.value, roundNumber, {
+          authorization: `Bearer ${token}`,
+        }), {} as any);
+        return {
+          statusCode: response.statusCode,
+          body: JSON.parse(response.body),
+        };
+      };
+      return { session, submitApproved, standings };
+    };
+
+    const rows = (body: { standings: Array<{ rank: number; displayName: string }> }) =>
+      body.standings.map(s => [s.rank, s.displayName]);
+
+    it("ranks more approved chains first when the longest chains are equal", async () => {
+      const { session, submitApproved, standings } = makeRound1();
+      const asha = session.addParticipant("Asha");
+      const bilal = session.addParticipant("Bilal");
+      submitApproved(asha.participantId, 4);
+      submitApproved(bilal.participantId, 4);
+      submitApproved(bilal.participantId, 3);
+
+      const { body } = await standings();
+
+      expect(rows(body)).toEqual([
+        [1, "Bilal"],
+        [2, "Asha"],
+      ]);
+      expect(body.standings[0].totalValidChainsCount).toBe(2);
+      expect(body.standings[1].totalValidChainsCount).toBe(1);
+    });
+
+    it("gives learners equal on both keys consecutive ranks in order of their first approved chain", async () => {
+      const { session, submitApproved, standings } = makeRound1();
+      const bilal = session.addParticipant("Bilal");
+      const asha = session.addParticipant("Asha");
+      const chen = session.addParticipant("Chen");
+      submitApproved(chen.participantId, 3);
+      submitApproved(asha.participantId, 3);
+      submitApproved(bilal.participantId, 3);
+
+      const { body } = await standings();
+
+      expect(rows(body)).toEqual([
+        [1, "Chen"],
+        [2, "Asha"],
+        [3, "Bilal"],
+      ]);
+    });
+
+    it("is not finalized during chain mapping and is finalized in the round summary", async () => {
+      const { session, submitApproved, standings } = makeRound1();
+      const asha = session.addParticipant("Asha");
+      submitApproved(asha.participantId, 3);
+
+      expect((await standings()).body.isFinalized).toBe(false);
+
+      session.transitionTo("round-1:peer-adjudication", new Date());
+      session.transitionTo("round-1:round-summary", new Date());
+
+      const { body } = await standings();
+      expect(body.isFinalized).toBe(true);
+      expect(rows(body)).toEqual([
+        [1, "Asha"],
+      ]);
+    });
+
+    it("still ranks a learner who left", async () => {
+      const { session, submitApproved, standings } = makeRound1();
+      const asha = session.addParticipant("Asha");
+      const bilal = session.addParticipant("Bilal");
+      submitApproved(asha.participantId, 3);
+      submitApproved(bilal.participantId, 5);
+      session.leave(bilal.participantId, new Date());
+
+      const { body } = await standings();
+
+      expect(rows(body)).toEqual([
+        [1, "Bilal"],
+        [2, "Asha"],
+      ]);
+    });
+
+    it("returns round 2 standings in round 2", async () => {
+      const { session, standings } = makeRound1();
+      session.transitionTo("round-1:peer-adjudication", new Date());
+      session.transitionTo("round-1:round-summary", new Date());
+      session.transitionTo("round-2:chain-mapping", new Date());
+
+      const { statusCode, body } = await standings(2);
+
+      expect(statusCode).toBe(200);
+      expect(body).toEqual({ roundNumber: 2, isFinalized: false, standings: [] });
+    });
   });
 });

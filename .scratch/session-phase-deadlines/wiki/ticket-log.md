@@ -297,3 +297,34 @@ The user asked for implementation after publishing the tickets ("chief-of-staff 
   - In the web, `pretest` is the Lobby, and `posttest` shows "coming soon".
   - Results (react-results 03/04) shows the "not taken" states for the tests in browser-only games.
 - These follow-ups wait for the user's decision.
+
+## 2026-11-30: Round Summary spec (react-web-ui 10)
+
+- Research agent `research-10` (Herdr `t22`) wrote `.scratch/research/round-summary-api-contract.md`, as of `14cff09`. It found 7 mismatches between the contract and the code:
+  - `roundNumber` is not validated
+  - `displayName` is never null
+  - `cumulativeRationaleScore` is never set
+  - `isFinalized` is undefined, and rulings still change the standings after it is true
+  - ties get consecutive ranks
+  - "+1 min" works in a summary
+  - standings are open to learners in any phase
+- The spec `.scratch/react-round-summary/spec.md` supersedes ticket 10's "What to build".
+- The OpenAPI `getRoundStandings`/`PlayerRoundStanding` descriptions now document today's behaviour. `generate:request-schemas` produced no change, and `tests/contracts` plus `request-schemas-generated` passed (9 tests).
+- 2026-11-30: the user approved the 4-ticket Round Summary breakdown and chose to publish it only, without implementing yet.
+
+## 2026-11-30: react-round-summary 01–04 (TDD), the maintain pass and a partial full verify run
+
+- **Branch and process.** `feat/react-round-summary` was cut at `e41c899`; `feat/react-results` was reset to `14cff09`. Nothing is pushed. The user asked explicitly for the `tdd` skill: each brief required red before green, tests only at the spec's seams, and one example of a red test failing for the right reason in each report.
+- **Tickets:**
+
+  | ticket | commit | tests | notes |
+  |---|---|---|---|
+  | 01 server guards | `e2bc11a` | 1451 | BDD 29/29. Tests of behaviour the server already had were proven by breaking the code temporarily. |
+  | 02 standings and winner | `1d44e15` | 1469 | |
+  | 03 learner board and My chains | `5806de0` | 1473 | |
+  | 04 teacher chains and To check | `00f56e9` | 1479 | |
+
+- **Maintain pass:** `286a4c0`, outcome "changed". It added `round-summary-standings-three-tabs`, which passed live. Product gap: "1 chains" in peer review (`PeerReviewView.tsx:168`).
+- **Full verify run:** 12 of 16 features passed. Four were NOT RUN because the agent hit the usage limit: pack-editor, round-summary-standings-three-tabs, results-learner-report and results-teacher-class. round-summary-standings-three-tabs passed in the maintain pass above. No product bugs or skill drift found. Evidence: `.verification/full-web-2026-11-30-rs/`. Claude checked it for tokens and found none.
+- **2026-12-03:** PRs #9 and #10 were merged into their stack bases (`feat/api-completion`, `feat/react-login-screen`), not into `main`. They had never been retargeted after #8 merged, so `main` (`a8c9c61`) had no React web app. Claude pruned 4 merged local branches, fast-forwarded local `main`, and pushed the 5 unmerged stacked branches (game-setup, chain-mapping, adjudication, results, round-summary). A secret scan of the diff against `main` found nothing. **Lesson:** after a stacked PR merges, retarget the next one to `main` straight away.
+- **2026-12-03:** PRs #11–#15 were opened, **all with base `main`** so a merge can't land on a stack branch again: #11 game-setup (it also carries #9/#10's work), #12 chain-mapping, #13 adjudication, #14 results, #15 round-summary. Merge in that order.

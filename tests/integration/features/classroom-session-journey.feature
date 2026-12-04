@@ -360,6 +360,11 @@ Feature: Classroom Game Session Journey
     Then the response status should be 400
     And the response error code should be "INVALID_REQUEST_BODY"
     And the response should be a standard error body
+    When the instructor retrieves standings for round 3
+    Then the response status should be 400
+    And the response error code should be "INVALID_REQUEST_BODY"
+    And the error should name the field "roundNumber"
+    And the response should be a standard error body
     When the instructor lists the chains of round 1 using their Account Token
     Then the response status should be 401
     And the response error code should be "UNAUTHORIZED_TOKEN"
