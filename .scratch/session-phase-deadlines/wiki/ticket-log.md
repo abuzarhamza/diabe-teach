@@ -328,3 +328,13 @@ The user asked for implementation after publishing the tickets ("chief-of-staff 
 - **Full verify run:** 12 of 16 features passed. Four were NOT RUN because the agent hit the usage limit: pack-editor, round-summary-standings-three-tabs, results-learner-report and results-teacher-class. round-summary-standings-three-tabs passed in the maintain pass above. No product bugs or skill drift found. Evidence: `.verification/full-web-2026-11-30-rs/`. Claude checked it for tokens and found none.
 - **2026-12-03:** PRs #9 and #10 were merged into their stack bases (`feat/api-completion`, `feat/react-login-screen`), not into `main`. They had never been retargeted after #8 merged, so `main` (`a8c9c61`) had no React web app. Claude pruned 4 merged local branches, fast-forwarded local `main`, and pushed the 5 unmerged stacked branches (game-setup, chain-mapping, adjudication, results, round-summary). A secret scan of the diff against `main` found nothing. **Lesson:** after a stacked PR merges, retarget the next one to `main` straight away.
 - **2026-12-03:** PRs #11–#15 were opened, **all with base `main`** so a merge can't land on a stack branch again: #11 game-setup (it also carries #9/#10's work), #12 chain-mapping, #13 adjudication, #14 results, #15 round-summary. Merge in that order.
+
+## 2026-12-03: Trial Orientation spec and tickets (react-web-ui 07)
+
+- **Research.** Agent `research-07` (Herdr `t2b`) wrote `.scratch/research/orientation-api-contract.md`, as of `3bf321a`. Findings:
+  - The built-in pack holds the paper's Figure 2 calibration board and 3 Calibration Examples (2 valid, 1 invalid).
+  - No session route carries them.
+  - There is no orientation write.
+  - The paper's trial round was hands-on practice, coached by the instructor.
+  - `invalidReason` is optional in the contract, required in the domain, and missing from the web type.
+- **Spec and tickets.** The spec `.scratch/react-orientation/spec.md` and tickets 01–03 were approved unchanged.
