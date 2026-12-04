@@ -10,6 +10,7 @@ import type {
 import type { LoggerPort } from "../ports/logger.port.js";
 import {
   AdjudicationLockedError,
+  CannotVoteOnOwnChainError,
   ChainNotFoundError,
   ForbiddenRoleError,
 } from "../../domain/errors/domain-errors.js";
@@ -104,6 +105,9 @@ implements AdjudicateConceptChainUseCasePort {
       if (!participantId) {
         throw new ForbiddenRoleError("Participant ID is required.");
       }
+      if (participantId === chain.participantId) {
+        throw new CannotVoteOnOwnChainError(command.chainId);
+      }
       session.assertParticipantHasNotLeft(participantId);
       chain.addPeerVote({
         voterParticipantId: participantId,
@@ -132,6 +136,9 @@ implements AdjudicateConceptChainUseCasePort {
       });
     }
     else if (action === "ai-evaluate") {
+      if (verifiedCapability.role !== "instructor") {
+        throw new ForbiddenRoleError("Only instructors can request an AI evaluation.");
+      }
       chain.setVerdict({
         isApproved: true,
         isLocked: false,

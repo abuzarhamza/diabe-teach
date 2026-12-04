@@ -254,6 +254,41 @@ When(
 );
 
 When(
+  "participant {string} peer-challenges the last submitted chain with comment {string}",
+  async function (this: TestWorld, displayName: string, comment: string) {
+    if (!this.currentSessionId || !this.lastChainId) {
+      throw new Error("No session or chain available.");
+    }
+
+    const token = this.participantTokens.get(displayName);
+    if (!token) {
+      throw new Error(`No token found for participant '${displayName}'.`);
+    }
+
+    this.lastResponse = await adjudicateChain(
+      this.currentSessionId,
+      1,
+      this.lastChainId,
+      token,
+      { action: "peer-challenge", comment },
+    );
+    this.parseLastResponse();
+  },
+);
+
+Then(
+  "the chain should hold one peer vote, a {string} with comment {string}",
+  function (this: TestWorld, decision: string, comment: string) {
+    const body = this.lastResponseBody as {
+      chain?: { peerVotes?: Array<{ decision?: string; comment?: string }> };
+    };
+    expect(body.chain?.peerVotes).to.have.lengthOf(1);
+    expect(body.chain?.peerVotes?.[0]?.decision).to.equal(decision);
+    expect(body.chain?.peerVotes?.[0]?.comment).to.equal(comment);
+  },
+);
+
+When(
   "the instructor finalizes adjudication on the last chain with score {int}",
   async function (this: TestWorld, score: number) {
     if (!this.currentSessionId || !this.instructorToken || !this.lastChainId) {

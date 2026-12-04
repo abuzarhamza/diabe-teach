@@ -99,3 +99,16 @@ Observations to turn into pit-of-success fixes. Each item is dated; mark it done
 - **The briefs said `dev:local` for manual checks, but the verify skill uses `dev:prototype`.** Fixed in the skill (`d935d64`); later briefs should not name `dev:local` for web checks.
 - **The full vitest run prints a lot of pack-editor stdout,** so failures have to be grepped out (cm-01).
 - **Product gap (maintain pass `d935d64`):** the "Pick a keyword touching your last one" note stays on screen after the round closes.
+
+## 2026-11-28 (react-adjudication)
+
+- **Resolved:** fake-fetch's silent 404 (`a171833`).
+- **TanStack Query drops a per-call `mutate` callback** once the component that called it unmounts. That forced each chain card to own its mutation (adj-04). Add a note to the hooks doc.
+- **`api-docs.html` is built from Bruno, not from the OpenAPI file,** and nothing says so (adj-01).
+- **A shared vote fixture whose voter is not the chain's author** is needed. The new self-vote rule silently broke a race test (adj-01).
+- **jsdom quirks:**
+  - It trims the leading space of a visually hidden span in an accessible name, so use `aria-label`.
+  - It keeps focus on a button that has become disabled, which Chrome does not (adj-02).
+- **Product gaps** found by the maintain pass (`786d450`):
+  - "1 CHAINS" is not singular.
+  - A "Vote recorded" message stays on screen after the teacher locks the chain.

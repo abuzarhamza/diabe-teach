@@ -105,7 +105,9 @@ Other fake replies:
 
 - `"network-error"` makes `fetch` reject, as when the API is not running.
 - `() => promise` holds the request pending, so you can check the disabled buttons.
-- A request with no reply gets `404 NOT_FOUND`, so a missing reply fails loudly.
+- `"not-found"` answers `404 NOT_FOUND` on purpose, when the 404 is the point of the test.
+
+Every request the screen sends needs a reply. A request with no reply still gets `404 NOT_FOUND`, but the shared `afterEach` in `setup.ts` then fails the test and lists each unmatched `METHOD /path`. Add the missing reply. Use `"not-found"`, or `installFakeFetch(replies, { allowUnmatched: true })` for any route, only when the 404 is what the test checks.
 
 ### Before you commit
 

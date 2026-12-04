@@ -385,6 +385,16 @@ function toChainMappingWithAlicesChain(session: GameSession): void {
   session.addChain(ConceptChain.create({ participantId: alice.participantId, roundNumber: 1, ...CHAIN_BODY }), new Date());
 }
 
+/**
+ * Moves to Round 1 Chain-Mapping and records a chain by a third learner, Carol,
+ * so that Alice and Bob can both vote on it (no one may vote on their own chain).
+ */
+function toChainMappingWithCarolsChain(session: GameSession): void {
+  toChainMapping(session);
+  const carol = session.addParticipant("Carol");
+  session.addChain(ConceptChain.create({ participantId: carol.participantId, roundNumber: 1, ...CHAIN_BODY }), new Date());
+}
+
 describe("every other session write recovers from one lost race", () => {
   it("keeps both of two participants who join at the same moment", async () => {
     const ctx = await setUpSession(store => new RaceBeforeFirstSaveSessionRepository(store));
@@ -429,7 +439,7 @@ describe("every other session write recovers from one lost race", () => {
   });
 
   it("records both of two peer votes cast on a chain at the same moment", async () => {
-    const ctx = await setUpSession(store => new RaceBeforeFirstSaveSessionRepository(store), toChainMappingWithAlicesChain);
+    const ctx = await setUpSession(store => new RaceBeforeFirstSaveSessionRepository(store), toChainMappingWithCarolsChain);
     const chainId = ctx.session.chains[0]!.chainId;
     ctx.sessionRepo.raceWith(async () => {
       expect((await ctx.adjudicateChain(makeAdjudicateEvent(ctx.sessionId, chainId, ctx.aliceToken), {} as never)).statusCode).toBe(200);

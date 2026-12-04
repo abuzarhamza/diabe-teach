@@ -3,6 +3,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
+import { instructorAccountView, packListReply } from "../../support/pack-fixtures.ts";
 import { renderApp } from "../../support/render-app.tsx";
 
 const ACCOUNT_KEY = "cc-account-token-v1";
@@ -146,6 +147,8 @@ describe("teacher Login screen: sign-in refusals (react-login-screen 02)", () =>
     let reply: FakeReply = refusal(401, "INVALID_CREDENTIALS", "Invalid email or password.");
     installFakeFetch({
       [SIGN_IN]: async () => reply,
+      "GET /api/v1/accounts/me": { status: 200, body: instructorAccountView },
+      "GET /api/v1/packs": packListReply([]),
     });
     const user = userEvent.setup();
     const { router } = renderApp("/login");

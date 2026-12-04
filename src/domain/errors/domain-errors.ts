@@ -187,6 +187,14 @@ export class AdjudicationLockedError extends DomainError {
   }
 }
 
+export class CannotVoteOnOwnChainError extends DomainError {
+  public readonly code = "CANNOT_VOTE_ON_OWN_CHAIN" as const;
+
+  public constructor(chainId: string) {
+    super(`You cannot cast a peer vote on your own Concept Chain '${chainId}'.`, { chainId });
+  }
+}
+
 export class PackAlreadyExistsError extends DomainError {
   public readonly code = "PACK_ALREADY_EXISTS" as const;
 

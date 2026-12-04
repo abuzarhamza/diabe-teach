@@ -5,6 +5,7 @@ import {
   AdjudicationLockedError,
   AssessmentAlreadySubmittedError,
   AssessmentIncompleteError,
+  CannotVoteOnOwnChainError,
   ChainAlreadySubmittedError,
   ChainNotFoundError,
   ChainTopologyInvalidError,
@@ -101,6 +102,7 @@ export function domainErrorMiddleware(): MiddlewareObj<any, any> {
         }
         else if (
           error instanceof ForbiddenRoleError
+          || error instanceof CannotVoteOnOwnChainError
           || error instanceof PackIsSystemPackError
           || error instanceof ParticipantHasLeftError
         ) {

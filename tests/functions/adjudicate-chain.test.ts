@@ -299,4 +299,117 @@ describe("post /api/v1/sessions/{sessionId}/rounds/{n}/chains/{chainId}/adjudica
       details: { chainId: chain.chainId },
     });
   });
+  const voteEvent = (
+    session: GameSession,
+    chainId: string,
+    body: object,
+    token: string,
+  ) => makeEvent(session.sessionId.value, 1, chainId, body, { authorization: `Bearer ${token}` });
+
+  it("returns 403 CANNOT_VOTE_ON_OWN_CHAIN when the author votes on their own chain, and records no vote", async () => {
+    const { session, participant, chain } = makeSessionWithChain();
+    const sessionRepo = new InMemoryGameSessionRepository([session]);
+    const tokenAdapter = new FakeCapabilityTokenAdapter();
+    const authorToken = await tokenAdapter.signToken({
+      role: "participant",
+      sessionId: session.sessionId.value,
+      participantId: participant.participantId,
+    });
+    const handler = createAdjudicateChainHandler({ sessionRepo, tokenVerifier: tokenAdapter });
+
+    for (const action of ["peer-approve", "peer-challenge"]) {
+      const response = await handler(voteEvent(session, chain.chainId, { action }, authorToken), {} as any);
+      expect(response.statusCode).toBe(403);
+      expect(JSON.parse(response.body)).toEqual({
+        code: "CANNOT_VOTE_ON_OWN_CHAIN",
+        message: expect.any(String),
+        details: { chainId: chain.chainId },
+      });
+    }
+
+    const stored = await sessionRepo.findById(session.sessionId);
+    expect(stored?.getChain(chain.chainId)?.peerVotes).toEqual([]);
+  });
+
+  it("replaces a learner's earlier vote on the same chain, and adds another learner's vote", async () => {
+    const { session, chain } = makeSessionWithChain();
+    const bob = session.addParticipant("Bob");
+    const cleo = session.addParticipant("Cleo");
+    const sessionRepo = new InMemoryGameSessionRepository([session]);
+    const tokenAdapter = new FakeCapabilityTokenAdapter();
+    const bobToken = await tokenAdapter.signToken({
+      role: "participant",
+      sessionId: session.sessionId.value,
+      participantId: bob.participantId,
+    });
+    const cleoToken = await tokenAdapter.signToken({
+      role: "participant",
+      sessionId: session.sessionId.value,
+      participantId: cleo.participantId,
+    });
+    const handler = createAdjudicateChainHandler({ sessionRepo, tokenVerifier: tokenAdapter });
+
+    const first = await handler(
+      voteEvent(session, chain.chainId, { action: "peer-approve", comment: "Looks fine." }, bobToken),
+      {} as any,
+    );
+    expect(first.statusCode).toBe(200);
+
+    const second = await handler(
+      voteEvent(session, chain.chainId, { action: "peer-challenge", comment: "Link 2 is weak." }, bobToken),
+      {} as any,
+    );
+    expect(second.statusCode).toBe(200);
+    const secondVotes = JSON.parse(second.body).chain.peerVotes;
+    expect(secondVotes).toHaveLength(1);
+    expect(secondVotes[0]).toMatchObject({
+      voterParticipantId: bob.participantId,
+      decision: "challenge",
+      comment: "Link 2 is weak.",
+    });
+
+    const third = await handler(voteEvent(session, chain.chainId, { action: "peer-approve" }, cleoToken), {} as any);
+    expect(third.statusCode).toBe(200);
+    const thirdVotes = JSON.parse(third.body).chain.peerVotes;
+    expect(thirdVotes).toHaveLength(2);
+    expect(thirdVotes.map((vote: { voterParticipantId: string }) => vote.voterParticipantId)).toEqual([
+      bob.participantId,
+      cleo.participantId,
+    ]);
+    expect(thirdVotes[0].decision).toBe("challenge");
+    expect(thirdVotes[1].decision).toBe("approve");
+  });
+
+  it("refuses ai-evaluate with a participant token (403 FORBIDDEN_ROLE) and still runs it for the instructor", async () => {
+    const { session, chain } = makeSessionWithChain();
+    const bob = session.addParticipant("Bob");
+    const sessionRepo = new InMemoryGameSessionRepository([session]);
+    const tokenAdapter = new FakeCapabilityTokenAdapter();
+    const bobToken = await tokenAdapter.signToken({
+      role: "participant",
+      sessionId: session.sessionId.value,
+      participantId: bob.participantId,
+    });
+    const instructorToken = await tokenAdapter.signToken({
+      role: "instructor",
+      sessionId: session.sessionId.value,
+    });
+    const handler = createAdjudicateChainHandler({ sessionRepo, tokenVerifier: tokenAdapter });
+
+    const refused = await handler(voteEvent(session, chain.chainId, { action: "ai-evaluate" }, bobToken), {} as any);
+    expect(refused.statusCode).toBe(403);
+    expect(JSON.parse(refused.body).code).toBe("FORBIDDEN_ROLE");
+    const stored = await sessionRepo.findById(session.sessionId);
+    expect(stored?.getChain(chain.chainId)?.verdict).toBeNull();
+    expect(stored?.getChain(chain.chainId)?.status).toBe("pending-review");
+
+    const allowed = await handler(
+      voteEvent(session, chain.chainId, { action: "ai-evaluate" }, instructorToken),
+      {} as any,
+    );
+    expect(allowed.statusCode).toBe(200);
+    const body = JSON.parse(allowed.body);
+    expect(body.chain.status).toBe("approved");
+    expect(body.chain.verdict).toMatchObject({ isApproved: true, isLocked: false, decidedBy: "ai" });
+  });
 });

@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
+import { packListReply } from "../../support/pack-fixtures.ts";
 import { renderApp } from "../../support/render-app.tsx";
 
 const ACCOUNT_KEY = "cc-account-token-v1";
@@ -48,6 +49,7 @@ describe("teacher Login screen (react-login-screen 01)", () => {
     const requests = installFakeFetch({
       "POST /api/v1/accounts/sign-in": { status: 200, body: accountTokenResponse },
       "GET /api/v1/accounts/me": { status: 200, body: instructorAccountView },
+      "GET /api/v1/packs": packListReply([]),
     });
     const user = userEvent.setup();
     const { router } = renderApp("/login");
@@ -71,6 +73,8 @@ describe("teacher Login screen (react-login-screen 01)", () => {
   it("signs in when the teacher presses Enter in the form", async () => {
     installFakeFetch({
       "POST /api/v1/accounts/sign-in": { status: 200, body: accountTokenResponse },
+      "GET /api/v1/accounts/me": { status: 200, body: instructorAccountView },
+      "GET /api/v1/packs": packListReply([]),
     });
     const user = userEvent.setup();
     const { router } = renderApp("/login");
@@ -92,6 +96,7 @@ describe("teacher Login screen (react-login-screen 01)", () => {
   it("renders Game Setup at /setup for a signed-in teacher", async () => {
     installFakeFetch({
       "GET /api/v1/accounts/me": { status: 200, body: instructorAccountView },
+      "GET /api/v1/packs": packListReply([]),
     });
     localStorage.setItem(ACCOUNT_KEY, JSON.stringify(accountTokenResponse));
     renderApp("/setup");

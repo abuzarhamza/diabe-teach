@@ -32,6 +32,6 @@ Steps:
 ## Gotchas
 
 - Advance with the teacher's control bar, not `vapi`: the instructor seat was made in the browser, so `vapi` has no instructor token for this game. Don't copy it out of storage.
-- `find` the next-phase button again after each advance: the button keeps its ref but its name changes, and a ref read before the click names the old phase.
+- The next-phase button keeps its ref across an advance while its name changes: wait for the new label before clicking the same ref again (see [SKILL.md: the teacher's next-phase button](../SKILL.md#drive)).
 - The roster in "Learners" and the Lobby roster are different lists: the Lobby's `ul[aria-labelledby="roster-heading"]` is gone in Round 1.
-- Ruling a chain (Approve/Reject) and the "To check"/"All" filter don't exist yet (react-chain-mapping ticket 09).
+- Ruling a chain (Approve/Reject) and the "To check"/"All" filter exist only in peer review, not in chain mapping: after `Start Round 1 peer review →` this panel becomes "Chains to review" (see [Teacher rules on chains](./teacher-ruling-three-tabs.md)).

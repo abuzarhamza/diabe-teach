@@ -1,16 +1,32 @@
 import type { PublicSessionState } from "../../api/sessions-api.ts";
 import type { PhaseScreen } from "../../domain/session-phase.ts";
 import { Link } from "react-router";
+import { uncheckedCount } from "../../domain/adjudication.ts";
 import { ALREADY_MOVED_ON, offersExtend, phaseActionRefusal } from "../../domain/phase-actions.ts";
 import { nextPhaseLabel } from "../../domain/session-phase.ts";
 import { ConfirmButton } from "../shared/ConfirmButton.tsx";
 import { ErrorBanner } from "../shared/ErrorBanner.tsx";
 import { PhaseTimer } from "./PhaseTimer.tsx";
-import { useAdvancePhase, useEndGame, useExtendPhase } from "./session-hooks.ts";
+import { useAdvancePhase, useEndGame, useExtendPhase, useRoundChains } from "./session-hooks.ts";
 
 interface InstructorControlsProps {
   screen: PhaseScreen;
   state: PublicSessionState;
+}
+
+// "N chains still to check" beside Next phase in peer adjudication, from the round's polled chain list (the
+// same query the review panel reads). It is a polite live region and never blocks Next: chains left To check
+// stay pending-review for good.
+function UncheckedNote({ sessionId, roundNumber }: { sessionId: string; roundNumber: number }) {
+  const chains = useRoundChains(sessionId, roundNumber).data?.chains ?? [];
+  const n = uncheckedCount(chains);
+  return (
+    <span className="note" aria-live="polite">
+      {n > 0 && `${n} ${n === 1
+        ? "chain"
+        : "chains"} still to check`}
+    </span>
+  );
 }
 
 // The instructor's control bar on the game screen: the phase timer, the next-phase button (named by
@@ -49,6 +65,9 @@ export function InstructorControls({ screen, state }: InstructorControlsProps) {
       <PhaseTimer timing={state} />
       {offersExtend(screen, state) && (
         <button className="btn" type="button" disabled={busy} onClick={() => run(extend)}>+1 min</button>
+      )}
+      {screen.view === "adjudication" && state.activeRoundNumber && (
+        <UncheckedNote sessionId={state.sessionId} roundNumber={state.activeRoundNumber} />
       )}
       {screen.canAdvance && label && (
         <button className="btn primary" type="button" disabled={busy} onClick={() => run(advance)}>

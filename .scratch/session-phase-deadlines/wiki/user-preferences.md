@@ -10,3 +10,10 @@
 - **2026-11-27:** The user wants chief-of-staff subagents started in **Herdr** (`hc` CLI, Herdr.app), so they can watch them, rather than as hidden in-session agents. The user also wants the web verification skill (`verify-diabe-teach-web`) kept current as features land (via `maintain-verification-skill`).
 - **2026-11-27:** Game Setup spec (`.scratch/react-game-setup/spec.md`, written with `to-spec` after a Herdr research agent's note `.scratch/research/game-setup-api-contract.md`, as of `8a6b428`). The user chose: the seam is rendered screens over the fake fetch plus one phase-timer domain test; `study-rct` is left out; Setup shows only the two round timers, with pretest, orientation, posttest and survey sent as explicit `null` (teacher-paced); solo games are left to react-web-ui 13. The user asked that specs line up with the API calls and the OpenAPI contract.
 - **2026-11-27:** Chain Mapping spec (`.scratch/react-chain-mapping/spec.md`), written with `to-spec` after the `research` skill's Herdr agent wrote `.scratch/research/chain-mapping-api-contract.md` (as of `db31412`). The user chose: add `minChainLength` to the API's dealt board instead of reading the latest pack; the teacher sees the board plus a live chain list and per-learner counts (rulings stay in ticket 09); non-touching cards are disabled, not tappable with a message; the same test seam (rendered screens plus a chain-rules domain test). The user again asked that the spec comply with the OpenAPI contract.
+- **2026-11-28:** Peer Adjudication spec (`.scratch/react-adjudication/spec.md`), written with `to-spec` after the `research` skill's Herdr agent wrote `.scratch/research/adjudication-api-contract.md` (as of `e72e29e`). The user chose:
+  - a small server fix: no votes on your own chain, one vote per learner per chain (a new vote replaces the old one), and `ai-evaluate` limited to the instructor
+  - advisory peer votes, with only the Instructor Final Ruling approving or rejecting a chain
+  - no quality score in the ruling form
+  - the ruling form only in peer review
+
+  The user asked again for research before the spec.
