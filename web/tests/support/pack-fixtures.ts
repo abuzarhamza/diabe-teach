@@ -1,6 +1,8 @@
 // Contract-shaped Curriculum Pack bodies (docs/api/openapi.yaml CurriculumPackListItem and
 // CurriculumPackDetail) for the fake fetch, shared by the pack screen tests.
 
+import type { CurriculumPackDetail } from "../../src/api/packs-api.ts";
+
 export const ACCOUNT_KEY = "cc-account-token-v1";
 
 export const storedAccount = {
@@ -189,7 +191,7 @@ function cardId(label: string): string {
 // - "broken-secretion": Pancreas (2,0) → Beta cell (2,1) → Insulin (0,0); Beta cell and Insulin are two
 //   rows apart, so step 2 → 3 does not touch.
 // Its boardConfig is 3 × 3 with a minimum of 3, so the rules read "3×3" and "at least 3".
-export function calibrationPackDetail(overrides: Record<string, unknown> = {}) {
+export function calibrationPackDetail(overrides: Record<string, unknown> = {}): CurriculumPackDetail {
   const base = packDetail();
   return packDetail({
     id: "diabe-teach",
@@ -248,5 +250,5 @@ export function calibrationPackDetail(overrides: Record<string, unknown> = {}) {
       ],
     },
     ...overrides,
-  });
+  }) as CurriculumPackDetail;
 }

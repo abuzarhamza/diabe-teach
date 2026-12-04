@@ -1,6 +1,9 @@
 // Trial Orientation (`trial-orientation`) and the Lobby's How to play: the game's rules in learner words,
 // filled from the pack's boardConfig so nothing names one board size or one subject. Pure functions.
 
+import type { Cell } from "./chain-path.ts";
+import { touches } from "./chain-path.ts";
+
 // The part of a pack's boardConfig (api BoardConfig) the rules need.
 export interface RulesBoardConfig {
   rows: number;
@@ -32,3 +35,69 @@ export function howToPlayRules(boardConfig: RulesBoardConfig | null): string[] {
 
 // Shown when the pinned Pack Version can't be read: the rules then leave out the pack's numbers.
 export const PACK_READ_ERROR_SENTENCE = "The pack couldn't be read, so its board size and minimum chain length are missing.";
+
+// The seed of the calibration board: it is the pack's fixed grid, not a deal, so it has no real seed.
+export const CALIBRATION_SEED = "calibration";
+
+// The part of a Keyword Card (api KeywordCard) the board needs.
+export interface BoardCard {
+  id: string;
+  displayLabel: string;
+}
+
+// The part of a pack (api CurriculumPackDetail) the calibration board needs.
+export interface CalibrationPack<C extends BoardCard> {
+  boardConfig: RulesBoardConfig;
+  cards: readonly C[];
+  adjudicationRubric: { calibrationBoardCardIds?: readonly (readonly string[])[] };
+}
+
+// The calibration board in the shape of a dealt board (api BoardGridView), so ChainBoard and chain-path work
+// on it.
+export interface CalibrationBoard<C extends BoardCard> {
+  seed: string;
+  rows: number;
+  cols: number;
+  minChainLength: number;
+  cells: { row: number; col: number; card: C }[][];
+}
+
+// The pack's fixed calibration board (adjudicationRubric.calibrationBoardCardIds, the board its Calibration
+// Examples are drawn on): rows and cols from the grid, the minimum from boardConfig. null when the pack has
+// no grid, or the grid names a card the pack doesn't have.
+export function calibrationBoard<C extends BoardCard>(pack: CalibrationPack<C>): CalibrationBoard<C> | null {
+  const grid = pack.adjudicationRubric.calibrationBoardCardIds;
+  if (!grid || grid.length === 0)
+    return null;
+  const byId = new Map(pack.cards.map(card => [card.id, card]));
+  const cells: CalibrationBoard<C>["cells"] = [];
+  for (const [row, ids] of grid.entries()) {
+    const cellRow: CalibrationBoard<C>["cells"][number] = [];
+    for (const [col, id] of ids.entries()) {
+      const card = byId.get(id);
+      if (!card)
+        return null;
+      cellRow.push({ row, col, card });
+    }
+    cells.push(cellRow);
+  }
+  return {
+    seed: CALIBRATION_SEED,
+    rows: grid.length,
+    cols: Math.max(...grid.map(ids => ids.length)),
+    minChainLength: pack.boardConfig.minChainLength,
+    cells,
+  };
+}
+
+// The index of the first pair of a Calibration Example's path whose cells don't touch (pair i is step i + 1
+// → i + 2), or null when every step touches. Same touch rule as the game (chain-path's touches).
+export function brokenStep(path: readonly Cell[]): number | null {
+  const index = path.slice(1).findIndex((cell, i) => !touches(path[i]!, cell));
+  return index === -1
+    ? null
+    : index;
+}
+
+// The Worked examples note for a pack with no Calibration Examples, or no calibration board to trace them on.
+export const NO_EXAMPLES_SENTENCE = "This pack has no worked examples. Try the practice board below.";

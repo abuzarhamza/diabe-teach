@@ -3,6 +3,7 @@ import { PACK_READ_ERROR_SENTENCE } from "../../../domain/orientation.ts";
 import { usePinnedPack } from "../../packs/pack-hooks.ts";
 import { ErrorBanner } from "../../shared/ErrorBanner.tsx";
 import { HowToPlayPanel } from "./HowToPlayPanel.tsx";
+import { WorkedExamples } from "./WorkedExamples.tsx";
 
 interface OrientationViewProps {
   state: PublicSessionState;
@@ -16,6 +17,7 @@ export function OrientationView({ state }: OrientationViewProps) {
     <>
       {pinned.error && <ErrorBanner error={pinned.error} sentence={PACK_READ_ERROR_SENTENCE} />}
       <HowToPlayPanel boardConfig={pinned.data?.boardConfig ?? null} tag="Trial round" />
+      {pinned.data && <WorkedExamples pack={pinned.data} />}
     </>
   );
 }
