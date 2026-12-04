@@ -1,0 +1,147 @@
+import type { ApiHttpError } from "../../api/http-client.ts";
+import type { JoinedSession, PublicSessionState } from "../../api/sessions-api.ts";
+import type { RoundTimers } from "../../domain/game-setup.ts";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router";
+import { clearSeat } from "../../api/session-seat-store.ts";
+import { advancePhase, createSession, endSession, extendPhase, getSessionState, joinSession, leaveSession } from "../../api/sessions-api.ts";
+import { classroomGameRequest } from "../../domain/game-setup.ts";
+import { phaseActionRefusal } from "../../domain/phase-actions.ts";
+import { useSessionSeat } from "./use-session-seat.ts";
+
+// The only game-session file that uses TanStack Query. Screens call these hooks by what they do;
+// each returns TanStack's result object (`data`, `error`, `isPending`, `mutate`, ...).
+
+// How often the Session Shell asks for the state: the class moves together within 2 seconds.
+export const SESSION_POLL_MS = 2000;
+
+// The cache name of a session's state. The seat's token is in it so a new seat for the session is asked
+// about afresh.
+function sessionStateKey(sessionId: string, token: string | undefined) {
+  return [
+    "sessions",
+    sessionId,
+    "state",
+    token,
+  ] as const;
+}
+
+export interface JoinRequest {
+  roomCode: string;
+  displayName: string;
+}
+
+export interface JoinCallbacks {
+  onSuccess: (joined: JoinedSession) => void;
+}
+
+// Join a Game Session by room code: POST /api/v1/sessions/join. Saves the learner's seat on success.
+export function useJoinSession({ onSuccess }: JoinCallbacks) {
+  return useMutation<JoinedSession, ApiHttpError, JoinRequest>({
+    // The call `mutate({ roomCode, displayName })` makes.
+    mutationFn: ({ roomCode, displayName }) => joinSession(roomCode, displayName),
+    // Runs once the API accepts the join and the seat is stored.
+    onSuccess,
+  });
+}
+
+// The Game Session state, polled every 2 seconds while the Session Shell shows (no useEffect, no SSE).
+export function useSessionState(sessionId: string) {
+  const seat = useSessionSeat(sessionId);
+  return useQuery<PublicSessionState, ApiHttpError>({
+    // The cache name, per session and seat.
+    queryKey: sessionStateKey(sessionId, seat?.token),
+    // The call that fetches the state with the seat's Capability Token.
+    queryFn: () => getSessionState(sessionId),
+    // Ask only while this tab holds a seat for the session.
+    enabled: seat !== null,
+    refetchInterval: SESSION_POLL_MS,
+  });
+}
+
+export interface ClassroomGameChoices {
+  packId: string;
+  timers: RoundTimers;
+}
+
+export interface CreateGameCallbacks {
+  onSuccess: (created: JoinedSession) => void;
+}
+
+// Start a Classroom Game from Game Setup: POST /api/v1/sessions with the Account Token. On success the
+// instructor seat is stored and the reply's state is cached, so the Session Shell opens without a loading
+// flash or a state request first.
+export function useCreateClassroomGame({ onSuccess }: CreateGameCallbacks) {
+  const queryClient = useQueryClient();
+  return useMutation<JoinedSession, ApiHttpError, ClassroomGameChoices>({
+    // The call `mutate({ packId, timers })` makes, with the fixed Classroom Game body.
+    mutationFn: ({ packId, timers }) => createSession(classroomGameRequest(packId, timers)),
+    // Runs once the game exists and the seat is stored: cache its state, then hand over to the screen.
+    onSuccess: (created) => {
+      queryClient.setQueryData(sessionStateKey(created.seat.sessionId, created.seat.token), created.state);
+      onSuccess(created);
+    },
+  });
+}
+
+// An instructor phase action (advance, +1 min, end) that answers with the new state. The reply's state
+// goes straight into the cache, so this screen updates without waiting for the poll (learners follow on
+// theirs). A "moved on" 409 asks for the state again; a 403 forgets the seat the server no longer
+// accepts, so the Session Shell shows its no-seat screen.
+function usePhaseAction(sessionId: string, call: (sessionId: string) => Promise<PublicSessionState>) {
+  const queryClient = useQueryClient();
+  const seat = useSessionSeat(sessionId);
+  const key = sessionStateKey(sessionId, seat?.token);
+  return useMutation<PublicSessionState, ApiHttpError, void>({
+    // The call `mutate()` makes.
+    mutationFn: () => call(sessionId),
+    // Runs once the server has changed the game: show it at once.
+    onSuccess: (state) => {
+      queryClient.setQueryData(key, state);
+    },
+    // Runs when the server refuses: catch up with the game, or give up the refused seat.
+    onError: (error) => {
+      const refusal = phaseActionRefusal(error);
+      if (refusal === "moved-on")
+        void queryClient.invalidateQueries({ queryKey: key });
+      else if (refusal === "no-seat")
+        clearSeat(sessionId);
+    },
+  });
+}
+
+// Move the class to the next phase: POST /phase { action: "advance" }.
+export function useAdvancePhase(sessionId: string) {
+  return usePhaseAction(sessionId, advancePhase);
+}
+
+// Give the current timed phase one more minute: POST /phase/extend { seconds: 60 }.
+export function useExtendPhase(sessionId: string) {
+  return usePhaseAction(sessionId, extendPhase);
+}
+
+// End the game for everyone: POST /end, no body.
+export function useEndGame(sessionId: string) {
+  return usePhaseAction(sessionId, endSession);
+}
+
+// The learner leaves the game: POST /leave, no body, with the participant's Capability Token. After the
+// reply this tab forgets the seat (and its cached state) and goes to the join screen, /login, so the next
+// person at this computer starts clean. A refusal keeps the seat: the learner stays in the game and the
+// screen says leaving did not work.
+export function useLeaveGame(sessionId: string) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  return useMutation<PublicSessionState, ApiHttpError, void>({
+    // The call `mutate()` makes.
+    mutationFn: () => leaveSession(sessionId),
+    // Runs once the server has marked the learner as left.
+    onSuccess: () => {
+      void navigate("/login");
+      clearSeat(sessionId);
+      queryClient.removeQueries({
+        queryKey: ["sessions", sessionId],
+      });
+    },
+  });
+}

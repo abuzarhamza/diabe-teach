@@ -36,7 +36,7 @@ header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 .btn.sm{padding:5px 10px;font-size:13px}
 a.btn{display:inline-block;text-decoration:none;color:inherit}
-input[type=text],input[type=email],input[type=number],select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0;width:100%}
+input[type=text],input[type=email],input[type=password],input[type=number],select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0;width:100%}
 textarea{resize:vertical;min-height:64px}
 
 .bar{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
@@ -47,6 +47,7 @@ textarea{resize:vertical;min-height:64px}
 .timer{display:flex;align-items:baseline;gap:8px}
 .clock{font-family:var(--font-mono);font-size:32px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .clock.low{color:var(--warn)} .clock.over{color:var(--bad)}
+.clock.paced{font-family:inherit;font-size:14px;font-weight:700;color:var(--muted)}
 .phase-pill{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:4px 10px;border-radius:999px;background:var(--sunk);color:var(--accent)}
 
 .main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start}
@@ -58,7 +59,8 @@ textarea{resize:vertical;min-height:64px}
 .row.between{justify-content:space-between}
 .note,.empty{font-size:13px;color:var(--muted)}
 .toast{min-height:20px;font-size:14px;font-weight:700}
-.toast.err{color:var(--bad)} .toast.ok{color:var(--good)}
+.toast.err{color:var(--bad)} .toast.ok{color:var(--good)} .toast.warn{color:var(--warn)}
+.toast-code{margin-left:8px;font-family:var(--font-mono);font-size:12px;font-weight:400;color:var(--muted)}
 
 .board-shell{position:relative;width:100%;max-width:min(100%,720px);aspect-ratio:1;margin:0 auto}
 .board{position:absolute;inset:0;display:grid;gap:5px;padding:5px;background:var(--sunk);border-radius:12px;border:1px solid var(--line)}
@@ -95,3 +97,92 @@ table.lb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
 .lb td.n,.lb th.n{text-align:right}
 .lb tr.me td{font-weight:700;background:var(--sunk)}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Teacher login (claudPoc/concept-chain/login.html) */
+.login{max-width:440px;width:100%;margin:8vh auto 0}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:12px;font-weight:700;color:var(--muted)}
+.foot{font-size:13px;color:var(--muted)}
+.foot a{color:var(--accent)}
+
+/* Lobby (claudPoc/concept-chain/lobby.html page styles) */
+.hero{display:grid;grid-template-columns:auto 1fr auto;gap:16px 20px;align-items:center;padding:20px}
+@media (max-width:640px){.hero{grid-template-columns:auto 1fr}.hero .room{grid-column:1/-1;align-items:flex-start}}
+.hero h2{font-family:var(--font-display);font-weight:800;font-size:clamp(22px,3.4vw,30px);margin:0;letter-spacing:-.02em}
+.hero p{margin:4px 0 0}
+.avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none;font-size:17px}
+.avatar.big{width:64px;height:64px;font-size:26px}
+.wait{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--accent)}
+.pulse{width:10px;height:10px;border-radius:50%;background:var(--accent);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25;transform:scale(.7)}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.people{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:0;padding:0}
+.people li{display:flex;align-items:center;gap:8px;background:var(--sunk);border-radius:999px;padding:4px 12px 4px 4px;font-size:14px}
+.people li .avatar{width:28px;height:28px;font-size:12px}
+.people li.me{outline:2px solid var(--accent)}
+.people li.left{opacity:.55}
+.people li.waiting{background:none}
+dl.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}
+dl.facts dt{color:var(--muted)} dl.facts dd{margin:0;font-weight:700}
+
+/* Learner Quick Join (claudPoc/concept-chain/participant.html join form) */
+.code-input{font-family:var(--font-mono);letter-spacing:.12em;text-transform:uppercase}
+
+/* Pack Library and Pack Detail (the pack panel of claudPoc/concept-chain/setup.html) */
+a.btn{display:inline-block;text-decoration:none;color:inherit}
+.packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;list-style:none;margin:0;padding:0}
+.pack{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface)}
+.pack .nm{font-weight:700;display:block}
+.pack .nm a{color:inherit}
+.pack .nm a:hover{color:var(--accent)}
+.pack .by,.cards-list .by{display:block;font-size:12px;color:var(--muted)}
+.tag{background:var(--sunk);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;margin-left:6px;color:var(--muted)}
+.tag.good{color:var(--good)} .tag.bad{color:var(--bad)}
+.packitem{display:flex;flex-direction:column;gap:4px}
+.packitem .pack{flex:1}
+.packitem .acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.packitem.archived .pack{opacity:.7;border-style:dashed}
+.archtoggle{display:inline-flex;gap:6px;align-items:center;font-size:14px;align-self:flex-start}
+.card-group h4{margin:12px 0 6px}
+.cards-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;list-style:none;margin:0;padding:0}
+.cards-list li{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface);font-size:14px}
+
+/* Pack Editor (the "New pack" panel of claudPoc/concept-chain/setup.html) */
+.editor{display:flex;flex-direction:column;gap:10px}
+.editor .field>label,.editor .lbl{font-weight:700;font-size:14px;color:inherit}
+.editor .row{gap:8px;flex-wrap:wrap;align-items:center}
+.opt{font-weight:400;color:var(--muted)}
+.kwchips{display:flex;flex-wrap:wrap;gap:4px;max-height:220px;overflow:auto;padding:6px;background:var(--sunk);border-radius:8px;min-height:44px;align-content:flex-start;list-style:none;margin:0}
+.editor .row select{flex:1;min-width:180px;width:auto}
+.kwchips .chip{display:inline-flex;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:1px 2px 1px 9px;font-size:13px;max-width:100%}
+.kwchips .chip span{overflow-wrap:anywhere}
+.kwchips .chip button{border:0;background:transparent;padding:2px 7px;border-radius:999px;line-height:1;font-size:13px;cursor:pointer;color:inherit}
+.kwchips .chip button:hover{background:var(--sunk)}
+.editor label.btn{display:inline-block;cursor:pointer}
+.editor .visually-hidden:focus-visible+label.btn{outline:2px solid var(--accent);outline-offset:2px}
+.editor .warn{color:var(--warn);font-size:14px;margin:0}
+.editor .ok{color:var(--good);font-size:14px;margin:0}
+.count{font-size:14px;font-weight:700}
+.err{color:var(--bad);font-size:13px;font-weight:700;margin:0}
+header.top nav a{font-weight:700;color:var(--accent)}
+/* Check pack results and publish warnings (react-pack-editor 03): errors and warnings in separate lists. */
+.check-results{margin-top:12px}
+.check-results .ok{color:var(--good);font-size:14px;font-weight:700;margin:0}
+.issues h4{margin:10px 0 4px}
+.issues ul{margin:0;padding-left:20px;font-size:14px;overflow-wrap:anywhere}
+.issues.err li::marker{color:var(--bad)} .issues.warn li::marker{color:var(--warn)}
+
+/* Game Setup (claudPoc/concept-chain/setup.html) */
+.step{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--surface);font-size:14px;margin-right:8px;vertical-align:2px}
+.pack.choice{cursor:pointer}
+.pack.choice:hover{border-color:var(--accent)}
+.pack.choice:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.pack.choice input{margin:0;accent-color:var(--accent)}
+.side{align-self:stretch}
+.startp{position:sticky;top:12px}
+@media (max-width:920px){.startp{position:static}}
+.sum{margin:0;font-size:15px;line-height:1.5}
+.btn.start{font-size:17px;padding:12px 18px;width:100%}
+.confirm{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:600}

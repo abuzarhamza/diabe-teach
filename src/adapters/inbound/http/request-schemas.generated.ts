@@ -697,6 +697,7 @@ export const requestBodySchemas = {
         },
         "adjudicationMode": {
           "type": "string",
+          "description": "Stored with the Game Session and echoed back in its state, but not yet enforced: who may adjudicate a chain still depends only on the token's role, whatever this value is.",
           "enum": [
             "ai",
             "peer-instructor",

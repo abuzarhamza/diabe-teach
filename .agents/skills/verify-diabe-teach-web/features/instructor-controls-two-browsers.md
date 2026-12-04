@@ -1,0 +1,47 @@
+# Instructor controls and learner Leave, across two browsers
+
+The teacher runs a Classroom Game from the game screen (`/sessions/<id>`, instructor seat) while learners follow it on their own screens. The teacher's control bar (`region` "Game controls") holds the phase timer, `+1 min` while the phase has a deadline, the next-phase button named by where it leads, and `End game`, which needs a second click. Every learner screen follows within about 2 s (each polls every 2 s). A learner's bar (`region` "Learner controls") holds only `Leave game`, which also needs a second click: the learner lands on `/login` and the teacher's roster shows "<name> (left)". When the game is `completed`, the teacher's bar becomes `Start a new game` (`/setup`) and the learner has no controls.
+
+## Sub-features
+
+- `learner-joins`: a learner in a second tab joins with the Room Code shown on the teacher's Lobby; the learner sees "Teacher-paced" in the header and `Leave game`, never the game controls.
+- `advance`: `Start the trial round →` moves the teacher's screen at once (from the reply) and the learner's on its next poll; the next label is `Start Round 1 →`.
+- `timed-round`: in `round-1:chain-mapping` the teacher's bar timer counts down from 05:00 (class `clock normal`) and `+1 min` appears; the learner's header timer counts the same.
+- `plus-one-min`: `+1 min` adds 60 s to the teacher's timer from the reply, and the learner's on its next poll.
+- `learner-leave`: `Leave game` arms a confirm ("Leave this game?", focus on `Yes, leave the game`) that sends nothing; the confirm sends `POST /leave`, lands the learner on `/login` with no seat, and the teacher's roster shows "<name> (left)" with one fewer in the room.
+- `end-game`: `End game` arms a confirm ("End the game for everyone?", focus on `Yes, end the game`) that sends nothing; `Cancel` brings `End game` back, focused; the confirm sends `POST /end`, and both screens show Results with no timer. The teacher gets `Start a new game`.
+
+## How to get to it (user POV)
+
+- Teacher: start a game on `/setup` (see [Game Setup](./game-setup.md)) and stay on `/sessions/<id>`.
+- Learner: on another device (here, another tab), open `/login` and use `Join a game` with the Room Code and a name.
+
+## Driving it with Claude in Chrome
+
+Preconditions:
+
+- Baseline from [README](./README.md), and `vweb doctor` is healthy.
+- Tab 1 is the teacher's Lobby after `setup-start` in [Game Setup](./game-setup.md), defaults kept (Building chains 5 min). Note its Room Code.
+- Seats live in each tab's `sessionStorage`, so each seat needs its own tab made with `tabs_create_mcp` (a duplicated tab copies the seat). The Account Token is shared by tabs, so a learner tab's `/login` shows the signed-in panel above `Join a game`: that's fine.
+
+Steps:
+
+- **`learner-joins`.** `tabs_create_mcp` (tab 2), `navigate` to `/login`, type the Room Code and `Asha` in `Join a game` and click `Join`. Tab 2 shows "You're in, Asha!", `.phase-pill` "PRE-TEST", `header.top [role=timer]` "Teacher-paced" (class `clock paced`), `region "Learner controls"` with `Leave game`, and no "Game controls". Tab 1's roster shows "A Asha" on its next poll. For the leave step, join a second learner `Bilal` in tab 3 the same way: all three rosters show both names and "2 IN THE ROOM".
+- **`learner-leave`.** In tab 3, click `Leave game`. Read: a `group` "Leave this game?" with `Yes, leave the game` and `Cancel`, `document.activeElement` is `Yes, leave the game`, and `read_console_messages` (pattern `\[API\] POST`) shows no `/leave`. Click `Yes, leave the game`. Tab 3 is on `/login` with `Join a game`, and `cc-session-seats-v1` holds no seat (report the count only). Its console shows `POST /api/v1/sessions/<id>/leave -> 200`. Tab 1's roster reads "A Asha", "B Bilal (left)" (the `li` has class `left`) and "1 IN THE ROOM" within about 2 s; tab 2 shows the same. Screenshot tab 1. Do this in `pretest`: the roster is only on the Lobby. Then `navigate` tab 3 to `/sessions/<id>`: "You haven't joined this game".
+- **`advance`.** In tab 2, install a watcher that stamps `Date.now()` when `.phase-pill` changes (a `setInterval` of 25 ms storing `{ at, pill }` on `window`). In tab 1, store `Date.now()`, then click `Start the trial round →`. Tab 1: `.phase-pill` "TRIAL ROUND", the bar holds "Teacher-paced", `Start Round 1 →` and `End game`, and the view says "This part of the game is coming soon…". The console shows `POST /api/v1/sessions/<id>/phase -> 200`. Tab 2: the watcher fired; it shows "TRIAL ROUND", "Teacher-paced" and `Leave game`. Record both delays from the click (run `maintain-web-2026-11-27-gs`: teacher 0.76 s, learner 1.6 s).
+- **`timed-round`.** Click `Start Round 1 →`. Tab 1's bar timer reads 04:59 (class `clock normal`) and the bar holds `+1 min`, `Start Round 1 peer review →` and `End game`. Tab 2's header timer reads 05:00, then 04:59 a second later.
+- **`plus-one-min`.** Read tab 1's timer, click `+1 min`, and poll until it is above 05:30. It jumps by about 60 s (04:52 → 05:51 in about 0.8 s) with `POST /api/v1/sessions/<id>/phase/extend -> 200` and no state `GET` first. Tab 2 shows the new value on its next poll. Screenshot tab 1.
+- **`end-game`.** Click `End game`. Read the `group` "End the game for everyone?", the focused `Yes, end the game`, and no `POST …/end`. Click `Cancel`: the group is gone, focus is on `End game`, the phase is unchanged. Click `End game` again, stamp the time, and click `Yes, end the game`. Tab 1 shows `.phase-pill` "RESULTS", no "Game controls", no `role="timer"`, and `link "Start a new game"` (`/setup`). The console shows `POST /api/v1/sessions/<id>/end -> 200`. Tab 2 shows "RESULTS", no timer, no learner bar and no `Start a new game`. Record both delays (teacher 0.79 s, learner 2.8 s in that run). Screenshot tab 1.
+- **Finish.** Click `Start a new game` in tab 1: the path is `/setup`. Sign out from the TopBar, close every tab, run cleanup.
+- **Second view.** Each step is proved from the other tab. The instructor seat was made in the browser, so `vapi` has no instructor token for this game; don't copy it out of storage.
+
+## Gotchas
+
+- The 409 ("The game had already moved on."), 403 and refused-leave paths can't be produced in the browser: an instructor seat lives in one tab, and the real server doesn't refuse a first leave. Screen tests cover them (react-game-setup 04 to 06).
+- The disabled-while-in-flight state can't be read reliably: the action finishes in under a second, and a read right after the click comes before React re-renders.
+- `+1 min` on an expired phase isn't reachable: Setup's shortest timer is 3 min.
+- A learner can follow up to one poll (2 s) plus the request time (about 1 s under netlify dev) after the teacher, so allow about 3 s. In this run every learner tab stayed `visible` while another tab was in front.
+- On a game tab, `read_console_messages` with pattern `\[API\]` returns every 2 s poll. Use `\[API\] POST` to see the actions.
+- The teacher's Lobby shows "Waiting for classmates to join…" while one learner is in the room, and the learner hint "Keep this tab open. The game screen opens by itself when your teacher starts." Both are product gaps seen in runs `gs01`/`gs06` and again in `maintain-web-2026-11-27-gs`, not harness faults.
+- After `Leave game`, the tab is a fresh learner: it can rejoin with the Room Code, and it shows the no-seat screen for the old session URL.
+- `find` in a tab that is not in front can list refs as "(hidden)". Clicks on them still worked in this run.
