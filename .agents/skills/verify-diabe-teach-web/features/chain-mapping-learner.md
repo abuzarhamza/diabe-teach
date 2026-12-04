@@ -20,7 +20,7 @@ In `round-N:chain-mapping` a learner's game screen shows the round's dealt board
 
 Preconditions:
 
-- Baseline from [README](./README.md), and `vweb doctor` is healthy.
+- Baseline from [README](./README.md), and `vweb doctor` is healthy. `vapi` and `vweb` are not on PATH: run them from the repo root as `node --import tsx .agents/skills/verify-diabe-teach-api/scripts/vapi.ts …` and `node --import tsx .agents/skills/verify-diabe-teach-web/scripts/vweb.ts …` (see [README](./README.md#commands)).
 - A game created through the API with a short round, so the closing can be seen in one run (the browser's shortest timer is 3 min). See [SKILL.md: a game advanced through the API](../SKILL.md#drive). Use `roundMappingSec: 90`: that leaves about 80 s for the build, submit and duplicate steps, which is enough when you don't stop to write evidence in between. Write the `vweb record` files while you wait for the close.
 
 Steps:
