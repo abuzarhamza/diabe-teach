@@ -1,10 +1,12 @@
+import type { PhaseIdentifier } from "../../../src/domain/session-phase.ts";
 import type { FakeClock } from "../../support/fake-clock.ts";
 import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeClock } from "../../support/fake-clock.ts";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { renderApp } from "../../support/render-app.tsx";
-import { asha, pinnedPackReplies, seatIn, stateReply } from "../../support/session-fixtures.ts";
+import { asha, seatIn, stateReply } from "../../support/session-fixtures.ts";
+import { sessionScreenReplies } from "../../support/session-replies.ts";
 
 const STARTED = "2026-11-27T09:00:00.000Z";
 
@@ -16,14 +18,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function openGame(role: "instructor" | "participant", phase: string, phaseEndsAt: string | null) {
+function openGame(role: "instructor" | "participant", phase: PhaseIdentifier, phaseEndsAt: string | null) {
   seatIn("ses_1", role, role === "participant"
     ? asha
     : null);
-  installFakeFetch({
-    ...pinnedPackReplies(),
+  installFakeFetch(sessionScreenReplies(phase, role, {
     "GET /api/v1/sessions/ses_1": stateReply("ses_1", "K7Q2MX", [asha], phase, { phaseStartedAt: STARTED, phaseEndsAt }),
-  });
+  }));
   clock = installFakeClock(STARTED);
   renderApp("/sessions/ses_1");
 }

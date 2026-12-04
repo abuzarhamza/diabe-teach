@@ -1,3 +1,4 @@
+import type { PhaseIdentifier } from "../../../src/domain/session-phase.ts";
 import type { FakeAnswer, RecordedRequest } from "../../support/fake-fetch.ts";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -5,7 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { calibrationPackDetail, packDetail, packDetailReply } from "../../support/pack-fixtures.ts";
 import { renderApp } from "../../support/render-app.tsx";
-import { asha, seatIn, stateReply } from "../../support/session-fixtures.ts";
+import { asha, seatIn } from "../../support/session-fixtures.ts";
+import { sessionScreenReplies } from "../../support/session-replies.ts";
 
 const STATE = "GET /api/v1/sessions/ses_1";
 const PINNED_PACK = "GET /api/v1/packs/diabe-teach/versions/1.0.0";
@@ -20,14 +22,13 @@ function sent(requests: RecordedRequest[], key: string): RecordedRequest[] {
   return requests.filter(request => `${request.method} ${request.path}` === key);
 }
 
-function openGame(role: Role, phase: string, pack: FakeAnswer = packDetailReply(calibrationPackDetail())) {
+function openGame(role: Role, phase: PhaseIdentifier, pack: FakeAnswer = packDetailReply(calibrationPackDetail())) {
   seatIn("ses_1", role, role === "participant"
     ? asha
     : null);
-  const requests = installFakeFetch({
-    [STATE]: stateReply("ses_1", "K7Q2MX", [asha], phase, { phaseEndsAt: null }),
+  const requests = installFakeFetch(sessionScreenReplies(phase, role, {
     [PINNED_PACK]: pack,
-  });
+  }));
   renderApp("/sessions/ses_1");
   return requests;
 }
@@ -59,7 +60,7 @@ describe("lobby: How to play while learners wait (react-orientation 01)", () => 
 });
 
 describe("a pack that can't be read (react-orientation 01)", () => {
-  it.each(["trial-orientation", "pretest"])("in %s, says so in the error banner and still shows the rules that need no pack", async (phase) => {
+  it.each<PhaseIdentifier>(["trial-orientation", "pretest"])("in %s, says so in the error banner and still shows the rules that need no pack", async (phase) => {
     openGame("participant", phase, {
       status: 500,
       body: { code: "INTERNAL_ERROR", message: "Something went wrong.", details: null },

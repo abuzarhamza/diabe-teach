@@ -1,11 +1,12 @@
+import type { PhaseIdentifier, SessionRole } from "../../../src/domain/session-phase.ts";
 import type { FakeAnswer, RecordedRequest } from "../../support/fake-fetch.ts";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { renderApp } from "../../support/render-app.tsx";
-import { asha, instructorResultsReplies, learnerResultsReplies, pinnedPackReplies, seatIn, stateReply, storedSeats } from "../../support/session-fixtures.ts";
+import { asha, seatIn, stateReply, storedSeats } from "../../support/session-fixtures.ts";
+import { sessionScreenReplies } from "../../support/session-replies.ts";
 
-const STATE = "GET /api/v1/sessions/ses_1";
 const LEAVE = "POST /api/v1/sessions/ses_1/leave";
 
 afterEach(() => {
@@ -16,41 +17,31 @@ function sent(requests: RecordedRequest[], key: string): RecordedRequest[] {
   return requests.filter(request => `${request.method} ${request.path}` === key);
 }
 
-function openGame(role: "instructor" | "participant", phase: string, actions: Record<string, FakeAnswer> = {}) {
+function openGame(role: SessionRole, phase: PhaseIdentifier, actions: Record<string, FakeAnswer> = {}) {
   seatIn("ses_1", role, role === "participant"
     ? asha
     : null);
-  const requests = installFakeFetch({
-    ...pinnedPackReplies(),
-    [STATE]: stateReply("ses_1", "K7Q2MX", [asha], phase, {
-      activeRoundNumber: phase.startsWith("round-1")
-        ? 1
-        : null,
-    }),
-    ...actions,
-  });
+  const requests = installFakeFetch(sessionScreenReplies(phase, role, actions));
   const { router } = renderApp("/sessions/ses_1");
   return { requests, router };
 }
 
 describe("leave game (react-game-setup 06)", () => {
-  it.each(["pretest", "round-1:chain-mapping"])("is offered to a learner in %s", async (phase) => {
+  it.each<PhaseIdentifier>(["pretest", "round-1:chain-mapping"])("is offered to a learner in %s", async (phase) => {
     openGame("participant", phase);
 
     expect(await screen.findByRole("button", { name: "Leave game" })).toBeTruthy();
   });
 
   it("is not offered to a learner once the game has ended", async () => {
-    openGame("participant", "completed", learnerResultsReplies(asha));
+    openGame("participant", "completed");
 
     await screen.findByRole("heading", { name: "Keywords you never used" });
     expect(screen.queryByRole("button", { name: "Leave game" })).toBeNull();
   });
 
-  it.each(["pretest", "round-1:chain-mapping", "completed"])("is never offered to the instructor (%s)", async (phase) => {
-    openGame("instructor", phase, phase === "completed"
-      ? instructorResultsReplies()
-      : {});
+  it.each<PhaseIdentifier>(["pretest", "round-1:chain-mapping", "completed"])("is never offered to the instructor (%s)", async (phase) => {
+    openGame("instructor", phase);
 
     await screen.findByTitle(/^Step /);
     expect(screen.queryByRole("button", { name: "Leave game" })).toBeNull();

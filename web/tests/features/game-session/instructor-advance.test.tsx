@@ -1,9 +1,11 @@
+import type { PhaseIdentifier, SessionRole } from "../../../src/domain/session-phase.ts";
 import type { FakeReply, RecordedRequest } from "../../support/fake-fetch.ts";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { renderApp } from "../../support/render-app.tsx";
-import { asha, instructorResultsReplies, learnerResultsReplies, pinnedPackReplies, seatIn, stateReply, storedSeats } from "../../support/session-fixtures.ts";
+import { asha, seatIn, stateReply, storedSeats } from "../../support/session-fixtures.ts";
+import { sessionScreenReplies } from "../../support/session-replies.ts";
 
 const STATE = "GET /api/v1/sessions/ses_1";
 const ADVANCE = "POST /api/v1/sessions/ses_1/phase";
@@ -16,18 +18,11 @@ function sent(requests: RecordedRequest[], key: string): RecordedRequest[] {
   return requests.filter(request => `${request.method} ${request.path}` === key);
 }
 
-function openGame(role: "instructor" | "participant", phase: string, advance?: FakeReply | (() => Promise<FakeReply>)) {
+function openGame(role: SessionRole, phase: PhaseIdentifier, advance?: FakeReply | (() => Promise<FakeReply>)) {
   seatIn("ses_1", role, role === "participant"
     ? asha
     : null);
-  const requests = installFakeFetch({
-    ...pinnedPackReplies(),
-    [STATE]: stateReply("ses_1", "K7Q2MX", [asha], phase, { phaseEndsAt: null }),
-    ...(advance && { [ADVANCE]: advance }),
-    ...(phase === "completed" && (role === "participant"
-      ? learnerResultsReplies(asha)
-      : instructorResultsReplies())),
-  });
+  const requests = installFakeFetch(sessionScreenReplies(phase, role, advance && { [ADVANCE]: advance }));
   renderApp("/sessions/ses_1");
   return requests;
 }
