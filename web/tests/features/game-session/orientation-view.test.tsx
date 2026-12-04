@@ -3,7 +3,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
-import { calibrationPackDetail, packDetailReply } from "../../support/pack-fixtures.ts";
+import { calibrationPackDetail, packDetail, packDetailReply } from "../../support/pack-fixtures.ts";
 import { renderApp } from "../../support/render-app.tsx";
 import { asha, seatIn, stateReply } from "../../support/session-fixtures.ts";
 
@@ -200,5 +200,168 @@ describe("trial round: a pack with nothing to trace (react-orientation 02)", () 
     expect(within(region).getByText(NOTE)).toBeTruthy();
     expect(within(region).queryByText("Valid chain: glucose uptake")).toBeNull();
     expect(within(region).queryByRole("button", { name: "Show on board" })).toBeNull();
+  });
+});
+
+function practice(): HTMLElement {
+  return screen.getByRole("region", { name: "Practice board" });
+}
+
+function practiceTiles(): HTMLButtonElement[] {
+  return within(within(practice()).getByRole("group", { name: "Practice board" })).getAllByRole("button") as HTMLButtonElement[];
+}
+
+function tile(label: string): HTMLButtonElement {
+  return practiceTiles().find(t => t.textContent?.endsWith(label))!;
+}
+
+function picked(): (string | null)[] {
+  return practiceTiles().filter(t => t.getAttribute("aria-pressed") === "true").map(t => t.getAttribute("aria-label"));
+}
+
+// The 3 × 3 calibration board, minimum 3:
+//   Insulin   GLUT4     Glucose
+//   Liver     Glycogen  Glucagon
+//   Pancreas  Beta cell HbA1c
+describe("trial round: the practice board, on the calibration board (react-orientation 03)", () => {
+  it.each<Role>(["participant", "instructor"])("for a %s seat, highlights the cards touching the last pick, disables the rest, and takes the last pick back", async (role) => {
+    openGame(role, "trial-orientation");
+    const user = userEvent.setup();
+
+    await screen.findByRole("region", { name: "Practice board" });
+    expect(practiceTiles().map(t => t.textContent)).toEqual([
+      "Insulin",
+      "GLUT4",
+      "Glucose",
+      "Liver",
+      "Glycogen",
+      "Glucagon",
+      "Pancreas",
+      "Beta cell",
+      "HbA1c",
+    ]);
+    expect(practiceTiles().every(t => !t.disabled)).toBe(true);
+
+    await user.click(tile("Insulin"));
+    expect(picked()).toEqual(["Insulin, step 1"]);
+    expect(practiceTiles().filter(t => t.classList.contains("near")).map(t => t.textContent)).toEqual(["GLUT4", "Liver", "Glycogen"]);
+    expect(practiceTiles().filter(t => !t.disabled).map(t => t.getAttribute("aria-label"))).toEqual([
+      "Insulin, step 1",
+      "GLUT4",
+      "Liver",
+      "Glycogen",
+    ]);
+
+    await user.click(tile("Insulin"));
+    expect(picked()).toEqual([]);
+    expect(practiceTiles().every(t => !t.disabled)).toBe(true);
+  });
+
+  it.each<Role>(["participant", "instructor"])("for a %s seat, Undo takes back the last pick and Clear empties the chain", async (role) => {
+    openGame(role, "trial-orientation");
+    const user = userEvent.setup();
+
+    const region = await screen.findByRole("region", { name: "Practice board" });
+    const undo = within(region).getByRole("button", { name: "Undo" }) as HTMLButtonElement;
+    const clear = within(region).getByRole("button", { name: "Clear" }) as HTMLButtonElement;
+    expect(undo.disabled).toBe(true);
+    expect(clear.disabled).toBe(true);
+
+    await user.click(tile("Insulin"));
+    await user.click(tile("GLUT4"));
+    await user.click(tile("Glucose"));
+    await user.click(undo);
+    expect(picked()).toEqual(["Insulin, step 1", "GLUT4, step 2"]);
+
+    await user.click(clear);
+    expect(picked()).toEqual([]);
+    expect(undo.disabled).toBe(true);
+    expect(clear.disabled).toBe(true);
+  });
+
+  it.each<Role>(["participant", "instructor"])("for a %s seat, Check my chain says a 2-keyword chain is too short, then that a 3-keyword chain would pass", async (role) => {
+    openGame(role, "trial-orientation");
+    const user = userEvent.setup();
+
+    const region = await screen.findByRole("region", { name: "Practice board" });
+    const verdict = within(region).getByRole("status");
+    expect(verdict.getAttribute("aria-live")).toBe("polite");
+    expect(verdict.textContent).toBe("");
+
+    await user.click(tile("Insulin"));
+    await user.click(tile("GLUT4"));
+    await user.click(within(region).getByRole("button", { name: "Check my chain" }));
+    expect(verdict.textContent).toBe("Too short: a chain needs at least 3 keywords.");
+
+    await user.click(tile("Glucose"));
+    expect(verdict.textContent).toBe("");
+    await user.click(within(region).getByRole("button", { name: "Check my chain" }));
+    expect(verdict.textContent).toBe("This chain would pass: 3 keywords, every step touches, no repeats.");
+  });
+
+  it.each<Role>(["participant", "instructor"])("for a %s seat, a whole practice session sends nothing: only the state and the pack read are recorded", async (role) => {
+    const requests = openGame(role, "trial-orientation");
+    const user = userEvent.setup();
+
+    const region = await screen.findByRole("region", { name: "Practice board" });
+    await user.click(tile("Pancreas"));
+    await user.click(tile("Beta cell"));
+    await user.click(within(region).getByRole("button", { name: "Check my chain" }));
+    await user.click(tile("Glycogen"));
+    await user.click(tile("Glucose"));
+    await user.click(within(region).getByRole("button", { name: "Undo" }));
+    await user.click(within(region).getByRole("button", { name: "Check my chain" }));
+    await user.click(within(region).getByRole("button", { name: "Clear" }));
+
+    expect(requests.map(request => `${request.method} ${request.path}`).filter(key => key !== STATE && key !== PINNED_PACK)).toEqual([]);
+    expect(sent(requests, PINNED_PACK)).toHaveLength(1);
+  });
+});
+
+describe("trial round: a practice board dealt in the browser (react-orientation 03)", () => {
+  it.each<Role>(["participant", "instructor"])("for a %s seat, deals a pack without a calibration board at the pack's 2 × 3 size, from its cards", async (role) => {
+    const rubric = {
+      ...calibrationPackDetail().adjudicationRubric,
+    };
+    delete rubric.calibrationBoardCardIds;
+    openGame(role, "trial-orientation", packDetailReply(calibrationPackDetail({
+      boardConfig: {
+        rows: 2,
+        cols: 3,
+        minChainLength: 3,
+        adjacencyRule: "chebyshev-8",
+      },
+      adjudicationRubric: rubric,
+    })));
+
+    await screen.findByRole("region", { name: "Practice board" });
+    const board = within(practice()).getByRole("group", { name: "Practice board" });
+    expect(board.style.gridTemplateRows).toBe("repeat(2, 1fr)");
+    expect(board.style.gridTemplateColumns).toBe("repeat(3, 1fr)");
+    const labels = practiceTiles().map(t => t.textContent);
+    expect(labels).toHaveLength(6);
+    expect(new Set(labels).size).toBe(6);
+    for (const label of labels) {
+      expect([
+        "Insulin",
+        "GLUT4",
+        "Glucose",
+        "Liver",
+        "Glycogen",
+        "Glucagon",
+        "Pancreas",
+        "Beta cell",
+        "HbA1c",
+      ]).toContain(label);
+    }
+  });
+
+  it("says so when the pack has too few cards for its 5 × 6 board (3 cards), with no board and no Check my chain", async () => {
+    openGame("participant", "trial-orientation", packDetailReply(packDetail({ id: "diabe-teach", version: "1.0.0" })));
+
+    const region = await screen.findByRole("region", { name: "Practice board" });
+    expect(within(region).getByText("This pack has too few keywords to deal a practice board.")).toBeTruthy();
+    expect(within(region).queryByRole("group", { name: "Practice board" })).toBeNull();
+    expect(within(region).queryByRole("button", { name: "Check my chain" })).toBeNull();
   });
 });
