@@ -338,3 +338,22 @@ The user asked for implementation after publishing the tickets ("chief-of-staff 
   - The paper's trial round was hands-on practice, coached by the instructor.
   - `invalidReason` is optional in the contract, required in the domain, and missing from the web type.
 - **Spec and tickets.** The spec `.scratch/react-orientation/spec.md` and tickets 01–03 were approved unchanged.
+
+## 2026-12-05: react-orientation 01–03 (TDD), a test-support fix, the maintain pass and a full verify run
+
+- **Branch:** `feat/react-orientation`, cut from `main` at `3bf321a`.
+
+| ticket | commit | tests | live result |
+|---|---|---|---|
+| 01 How to play, in the Lobby and the trial round | `083c26f` | 1489 | BDD `teacher-account-journey` 16/16 |
+| 02 Worked examples on the calibration board | `f922888` | 1502 | Chain C's broken step marked |
+| 03 Practice board | `69f4e22` | 1521 | the learner's practice chain passed; no practice request reached the server |
+
+- **Test-support fix, `aac4e4a`.** A shared `sessionScreenReplies(phase, role)` now supplies the fake replies each session screen needs. 15 test files were migrated; the count is now 1537. This ends the "a new request breaks dozens of tests" problem, which hit four features in a row. It also found one test whose state rendered the placeholder screen instead of the round summary its name says.
+- **Maintain pass, `7446c35`.** Outcome: "changed".
+  - Added `trial-orientation-two-tabs`.
+  - Fixed the two drifts found by the 2026-12-03 4-feature run: the pack-editor re-archive step, and the join order of unranked learners in round-summary.
+  - Stated the exact `vweb`/`vapi` invocation.
+- **Full verify run: 17/17 passed.** Evidence: `.verification/full-web-2026-12-05-or/`. Claude checked it for tokens and found none.
+  - The first attempt (2026-12-03/04) was cut off twice when the Mac went to sleep. Claude stopped it with the skill's `cleanup.sh`, which freed the ports and deleted `vars.json`, then reran it under `caffeinate -i`.
+  - **Lesson for long agent runs:** keep the Mac awake.
