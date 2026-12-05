@@ -102,8 +102,9 @@ export function nextPhase(phase: PhaseIdentifier): PhaseIdentifier | null {
 }
 
 // The instructor's next-phase button, named by the phase it enters. Entering Round 2 deals a fresh
-// board, so its label says so. `pretest` is never entered by an advance.
-const ENTER_LABELS: Readonly<Record<Exclude<PhaseIdentifier, "pretest">, string>> = {
+// board, so its label says so. `pretest` is never entered by an advance, and `posttest` never shows a
+// label of its own: the web passes through it on the way to the feedback survey (react-survey spec).
+const ENTER_LABELS: Readonly<Record<Exclude<PhaseIdentifier, "pretest" | "posttest">, string>> = {
   "trial-orientation": "Start the trial round →",
   "round-1:chain-mapping": "Start Round 1 →",
   "round-1:peer-adjudication": "Start Round 1 peer review →",
@@ -111,15 +112,28 @@ const ENTER_LABELS: Readonly<Record<Exclude<PhaseIdentifier, "pretest">, string>
   "round-2:chain-mapping": "Start Round 2 · new board →",
   "round-2:peer-adjudication": "Start Round 2 peer review →",
   "round-2:round-summary": "Show Round 2 results →",
-  "posttest": "Start the post-test →",
   "feedback-survey": "Start the feedback survey →",
   "completed": "Finish the game →",
 };
 
-// The label of the button that advances from `phase`, or null when there is nowhere to go.
-export function nextPhaseLabel(phase: PhaseIdentifier): string | null {
+// The label in a game without the feedback survey, where Round 2's results and Post-test end the game.
+const SHOW_RESULTS_LABEL = "Show results →";
+
+// The phases whose Next goes on to the feedback survey, or ends the game when there is none.
+export function leadsToSurveyOrResults(phase: PhaseIdentifier): boolean {
+  return phase === "round-2:round-summary" || phase === "posttest";
+}
+
+// The label of the button that moves on from `phase`, or null when there is nowhere to go. `includeSurvey`
+// is the teacher's Setup choice (state.includeSurvey).
+export function nextPhaseLabel(phase: PhaseIdentifier, includeSurvey: boolean): string | null {
+  if (leadsToSurveyOrResults(phase)) {
+    return includeSurvey
+      ? ENTER_LABELS["feedback-survey"]
+      : SHOW_RESULTS_LABEL;
+  }
   const next = nextPhase(phase);
-  return next === null || next === "pretest"
+  return next === null || next === "pretest" || next === "posttest"
     ? null
     : ENTER_LABELS[next];
 }

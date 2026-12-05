@@ -2,12 +2,12 @@ import type { PublicSessionState } from "../../api/sessions-api.ts";
 import type { PhaseScreen } from "../../domain/session-phase.ts";
 import { Link } from "react-router";
 import { uncheckedCount } from "../../domain/adjudication.ts";
-import { ALREADY_MOVED_ON, offersExtend, phaseActionRefusal } from "../../domain/phase-actions.ts";
+import { ALREADY_MOVED_ON, nextAction, offersExtend, phaseActionRefusal } from "../../domain/phase-actions.ts";
 import { nextPhaseLabel } from "../../domain/session-phase.ts";
 import { ConfirmButton } from "../shared/ConfirmButton.tsx";
 import { ErrorBanner } from "../shared/ErrorBanner.tsx";
 import { PhaseTimer } from "./PhaseTimer.tsx";
-import { useAdvancePhase, useEndGame, useExtendPhase, useRoundChains } from "./session-hooks.ts";
+import { useAdvanceIntoSurvey, useAdvancePhase, useEndGame, useExtendPhase, useRoundChains } from "./session-hooks.ts";
 
 interface InstructorControlsProps {
   screen: PhaseScreen;
@@ -30,16 +30,28 @@ function UncheckedNote({ sessionId, roundNumber }: { sessionId: string; roundNum
 }
 
 // The instructor's control bar on the game screen: the phase timer, the next-phase button (named by
-// where it leads), "+1 min" while the phase has a deadline, and "End game" with an in-page confirm. Every
+// where it leads; at Round 2's end and in Post-test it follows the Setup survey choice, and without the
+// survey it ends the game with no confirm, since the game is genuinely over), "+1 min" while the phase has a deadline, and "End game" with an in-page confirm. Every
 // control is disabled while any action is in flight, and the banner shows the latest action's refusal.
 // Once the game has ended, the bar gives way to "Start a new game". What shows comes only from
 // `phaseScreen` and the phase timer rules.
 export function InstructorControls({ screen, state }: InstructorControlsProps) {
   const advance = useAdvancePhase(state.sessionId);
+  const advanceIntoSurvey = useAdvanceIntoSurvey(state.sessionId);
   const extend = useExtendPhase(state.sessionId);
   const end = useEndGame(state.sessionId);
-  const actions = [advance, extend, end];
-  const label = nextPhaseLabel(state.currentPhase);
+  const actions = [
+    advance,
+    advanceIntoSurvey,
+    extend,
+    end,
+  ];
+  const label = nextPhaseLabel(state.currentPhase, state.includeSurvey);
+  const next = {
+    "advance": advance,
+    "advance-twice": advanceIntoSurvey,
+    "end": end,
+  }[nextAction(state.currentPhase, state.includeSurvey)];
 
   if (screen.canStartNewGame) {
     return (
@@ -70,7 +82,7 @@ export function InstructorControls({ screen, state }: InstructorControlsProps) {
         <UncheckedNote sessionId={state.sessionId} roundNumber={state.activeRoundNumber} />
       )}
       {screen.canAdvance && label && (
-        <button className="btn primary" type="button" disabled={busy} onClick={() => run(advance)}>
+        <button className="btn primary" type="button" disabled={busy} onClick={() => run(next)}>
           {label}
         </button>
       )}

@@ -2,8 +2,9 @@
 // (react-game-setup spec, "Instructor control bar"). Pure rules: no React, no fetch, no storage.
 
 import type { PhaseTiming } from "./phase-timer.ts";
-import type { PhaseScreen } from "./session-phase.ts";
+import type { PhaseIdentifier, PhaseScreen } from "./session-phase.ts";
 import { hasCountdown } from "./phase-timer.ts";
+import { leadsToSurveyOrResults } from "./session-phase.ts";
 
 // The 409 codes that mean another tab, a co-teacher or the clock changed the game first: the screen
 // says so and asks for the state again.
@@ -34,4 +35,19 @@ export function phaseActionRefusal(error: { status: number; code: string }): Pha
 // the server extends from now, so the phase reopens.
 export function offersExtend(screen: PhaseScreen, timing: PhaseTiming): boolean {
   return screen.canExtend && hasCountdown(timing);
+}
+
+// What the teacher's Next does (react-survey spec): "advance" moves to the next phase; "advance-twice" moves
+// from Round 2's results through Post-test into the feedback survey, so the class never sees Post-test;
+// "end" ends the game into Results (the End game call, with no confirm) when the teacher left the survey out.
+export type NextAction = "advance" | "advance-twice" | "end";
+
+export function nextAction(phase: PhaseIdentifier, includeSurvey: boolean): NextAction {
+  if (!leadsToSurveyOrResults(phase))
+    return "advance";
+  if (!includeSurvey)
+    return "end";
+  return phase === "round-2:round-summary"
+    ? "advance-twice"
+    : "advance";
 }

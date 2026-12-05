@@ -10,6 +10,7 @@ export interface Learner {
   participantId: string;
   displayName: string;
   leftAt?: string | null;
+  surveySubmitted?: boolean;
 }
 
 export const asha: Learner = { participantId: "par_asha", displayName: "Asha" };
@@ -23,6 +24,7 @@ export interface SessionStateOverrides {
   phaseStartedAt?: string;
   phaseEndsAt?: string | null;
   activeBoard?: ReturnType<typeof boardView> | null;
+  includeSurvey?: boolean;
 }
 
 export interface GridCell {
@@ -169,6 +171,7 @@ export function sessionState(
     displayName: learner.displayName,
     joinedAt: "2026-11-27T09:00:00.000Z",
     leftAt: learner.leftAt ?? null,
+    surveySubmitted: learner.surveySubmitted ?? false,
   }));
   return {
     sessionId,
@@ -184,6 +187,7 @@ export function sessionState(
     activeBoard: null,
     participantCount: participants.filter(p => p.leftAt === null).length,
     participants,
+    includeSurvey: true,
     ...overrides,
   };
 }

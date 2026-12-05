@@ -17,6 +17,8 @@ export interface SessionParticipantView {
   joinedAt: string;
   // null while the learner is still in the session.
   leftAt: string | null;
+  // True once this learner's perception survey is recorded (the answers themselves are never readable).
+  surveySubmitted: boolean;
 }
 
 // docs/api/openapi.yaml BoardCellView: the Keyword Card at one cell of a round's board.
@@ -52,6 +54,9 @@ export interface PublicSessionState {
   activeBoard: BoardGridView | null;
   participantCount: number;
   participants: SessionParticipantView[];
+  // The teacher's Game Setup choice: whether the game ends with the feedback survey. The server does not
+  // enforce it; the web's Next follows it at Round 2's end (react-survey spec).
+  includeSurvey: boolean;
 }
 
 interface JoinSessionResponse {
@@ -274,6 +279,8 @@ export interface CreateSessionRequest {
   timerConfig?: SessionTimerConfig;
   seed?: string;
   creatorDisplayName?: string;
+  // Default true.
+  includeSurvey?: boolean;
 }
 
 // docs/api/openapi.yaml CreateSessionResponse. participantId and participantToken are set for solo only.

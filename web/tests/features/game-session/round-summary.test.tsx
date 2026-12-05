@@ -510,7 +510,7 @@ describe("the teacher's summary shows the chains and what was never checked (rea
 
   it.each([
     [1, "Start Round 2 · new board →"],
-    [2, "Start the post-test →"],
+    [2, "Start the feedback survey →"],
   ] as const)("offers no +1 min in Round %i's summary, and Next reads %s", async (roundNumber, next) => {
     openSummary({
       role: "instructor",

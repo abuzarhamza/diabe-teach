@@ -64,6 +64,7 @@ export function useSessionState(sessionId: string) {
 export interface ClassroomGameChoices {
   packId: string;
   timers: RoundTimers;
+  includeSurvey: boolean;
 }
 
 export interface CreateGameCallbacks {
@@ -76,8 +77,8 @@ export interface CreateGameCallbacks {
 export function useCreateClassroomGame({ onSuccess }: CreateGameCallbacks) {
   const queryClient = useQueryClient();
   return useMutation<JoinedSession, ApiHttpError, ClassroomGameChoices>({
-    // The call `mutate({ packId, timers })` makes, with the fixed Classroom Game body.
-    mutationFn: ({ packId, timers }) => createSession(classroomGameRequest(packId, timers)),
+    // The call `mutate({ packId, timers, includeSurvey })` makes, with the fixed Classroom Game body.
+    mutationFn: ({ packId, timers, includeSurvey }) => createSession(classroomGameRequest(packId, timers, includeSurvey)),
     // Runs once the game exists and the seat is stored: cache its state, then hand over to the screen.
     onSuccess: (created) => {
       queryClient.setQueryData(sessionStateKey(created.seat.sessionId, created.seat.token), created.state);
@@ -89,14 +90,18 @@ export function useCreateClassroomGame({ onSuccess }: CreateGameCallbacks) {
 // An instructor phase action (advance, +1 min, end) that answers with the new state. The reply's state
 // goes straight into the cache, so this screen updates without waiting for the poll (learners follow on
 // theirs). A "moved on" 409 asks for the state again; a 403 forgets the seat the server no longer
-// accepts, so the Session Shell shows its no-seat screen.
-function usePhaseAction(sessionId: string, call: (sessionId: string) => Promise<PublicSessionState>) {
+// accepts, so the Session Shell shows its no-seat screen. `call` may `show` a state it passes through on
+// the way (advancing into the feedback survey shows Post-test first).
+function usePhaseAction(
+  sessionId: string,
+  call: (sessionId: string, show: (state: PublicSessionState) => void) => Promise<PublicSessionState>,
+) {
   const queryClient = useQueryClient();
   const seat = useSessionSeat(sessionId);
   const key = sessionStateKey(sessionId, seat?.token);
   return useMutation<PublicSessionState, ApiHttpError, void>({
     // The call `mutate()` makes.
-    mutationFn: () => call(sessionId),
+    mutationFn: () => call(sessionId, state => queryClient.setQueryData(key, state)),
     // Runs once the server has changed the game: show it at once.
     onSuccess: (state) => {
       queryClient.setQueryData(key, state);
@@ -115,6 +120,22 @@ function usePhaseAction(sessionId: string, call: (sessionId: string) => Promise<
 // Move the class to the next phase: POST /phase { action: "advance" }.
 export function useAdvancePhase(sessionId: string) {
   return usePhaseAction(sessionId, advancePhase);
+}
+
+// From Round 2's results into the feedback survey (react-survey spec): two advances in sequence, through
+// Post-test, so the class never sees a Post-test screen. Post-test's state is shown as soon as it arrives, so
+// if the second advance fails the game sits in Post-test, whose Next starts the survey. The second advance
+// is sent only if the first really landed in Post-test (someone else may have moved the game).
+async function advanceIntoSurvey(sessionId: string, show: (state: PublicSessionState) => void) {
+  const posttest = await advancePhase(sessionId);
+  if (posttest.currentPhase !== "posttest")
+    return posttest;
+  show(posttest);
+  return advancePhase(sessionId);
+}
+
+export function useAdvanceIntoSurvey(sessionId: string) {
+  return usePhaseAction(sessionId, advanceIntoSurvey);
 }
 
 // Give the current timed phase one more minute: POST /phase/extend { seconds: 60 }.

@@ -12,6 +12,8 @@ export interface SetupPack {
   cardCount: number;
   isArchived: boolean;
   isSystemPack: boolean;
+  // Whether the pack carries a perception survey; without one the game can't end with the feedback survey.
+  hasPerceptionSurvey: boolean;
   boardConfig: {
     rows: number;
     cols: number;
@@ -47,6 +49,14 @@ export function roundTimerLabel(sec: RoundTimerSec): string {
     : `${sec / 60} min`;
 }
 
+// "Include a feedback survey": on by default, but never for a pack without a survey (the checkbox is then
+// off and disabled, with NO_SURVEY_SENTENCE).
+export function includesSurvey(pack: SetupPack, wanted: boolean): boolean {
+  return wanted && pack.hasPerceptionSurvey;
+}
+
+export const NO_SURVEY_SENTENCE = "This pack has no survey.";
+
 // The packs a game can start with: archived packs never can.
 export function playablePacks<P extends SetupPack>(packs: P[]): P[] {
   return packs.filter(pack => !pack.isArchived);
@@ -77,17 +87,21 @@ export function packSetupFacts({ version, cardCount, boardConfig }: SetupPack): 
   return `v${version} · ${plural(cardCount, "card")} · ${boardConfig.rows} × ${boardConfig.cols} board · chains of ${boardConfig.minChainLength}+`;
 }
 
-// The one-line summary beside "Start game".
-export function setupSummary(pack: SetupPack | null, timers: RoundTimers): string {
+// The one-line summary beside "Start game". `includeSurvey` is the choice as it will be sent (includesSurvey).
+export function setupSummary(pack: SetupPack | null, timers: RoundTimers, includeSurvey: boolean): string {
   if (!pack)
     return "Pick a topic in step 1.";
-  return `${pack.title} v${pack.version} · Building chains: ${roundTimerLabel(timers.roundMappingSec)} · Reviewing chains: ${roundTimerLabel(timers.roundAdjudicationSec)}`;
+  const survey = includeSurvey
+    ? "on"
+    : "off";
+  return `${pack.title} v${pack.version} · Building chains: ${roundTimerLabel(timers.roundMappingSec)} · Reviewing chains: ${roundTimerLabel(timers.roundAdjudicationSec)} · Feedback survey: ${survey}`;
 }
 
 // docs/api/openapi.yaml CreateSessionRequest as Setup always sends it: a Classroom Game, peer review with the
 // teacher's final say, the two round timers, and the other four phases teacher-paced. Those four are an
-// explicit null: a field left out would get the server's 15-minute default.
-export function classroomGameRequest(packId: string, timers: RoundTimers) {
+// explicit null: a field left out would get the server's 15-minute default. `includeSurvey` is always sent
+// (the server's default is true).
+export function classroomGameRequest(packId: string, timers: RoundTimers, includeSurvey: boolean) {
   return {
     mode: "classroom" as const,
     adjudicationMode: "peer-instructor" as const,
@@ -100,6 +114,7 @@ export function classroomGameRequest(packId: string, timers: RoundTimers) {
       posttestSec: null,
       feedbackSurveySec: null,
     },
+    includeSurvey,
   };
 }
 

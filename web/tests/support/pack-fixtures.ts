@@ -37,6 +37,7 @@ interface ListItemOverrides {
   isArchived?: boolean;
   isSystemPack?: boolean;
   cardCount?: number;
+  hasPerceptionSurvey?: boolean;
 }
 
 // A CurriculumPackListItem.

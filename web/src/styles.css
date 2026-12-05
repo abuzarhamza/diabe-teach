@@ -114,6 +114,8 @@ table.lb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
 .login{max-width:440px;width:100%;margin:8vh auto 0}
 .field{display:flex;flex-direction:column;gap:4px}
 .field label{font-size:12px;font-weight:700;color:var(--muted)}
+.field label.check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
+.field label.check input{width:18px;height:18px;margin:0}
 .foot{font-size:13px;color:var(--muted)}
 .foot a{color:var(--accent)}
 
