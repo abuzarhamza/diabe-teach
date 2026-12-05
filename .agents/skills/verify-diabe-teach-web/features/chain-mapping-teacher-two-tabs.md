@@ -17,13 +17,13 @@ In `round-N:chain-mapping` the teacher's game screen (instructor seat) shows the
 
 Preconditions:
 
-- Baseline from [README](./README.md), and `vweb doctor` is healthy.
+- Baseline from [README](./README.md), and `vweb doctor` is healthy. `vapi` and `vweb` are not on PATH: run them from the repo root as `node --import tsx .agents/skills/verify-diabe-teach-api/scripts/vapi.ts …` and `node --import tsx .agents/skills/verify-diabe-teach-web/scripts/vweb.ts …` (see [README](./README.md#commands)).
 - A teacher account made with `vapi` and signed in through the UI (see [SKILL.md: teacher account](../SKILL.md#drive)). Tab 1 is the teacher, tab 2 the learner, both made by you.
 
 Steps:
 
 - **Setup.** In tab 1, sign in, wait for `/setup` (the only playable pack, `diabe-teach`, is preselected), click `Start game` and poll for `.room .code`. In tab 2 (`tabs_create_mcp`), join as `Asha` with that code. Tab 2's `/login` shows the signed-in panel above `Join a game`: that's fine. Wait for "A Asha" in tab 1's Lobby roster.
-- **`tm-readonly-board`.** In tab 1 click `Start the trial round →` (the view is still "This part of the game is coming soon…": the trial round isn't built), `find` again, click `Start Round 1 →`, poll for `[aria-label=Board]` and read the fields above. Read a roster entry as `li.firstChild.textContent + ' ' + li.querySelector('b').innerText`: `li.innerText` runs the name and count together ("Asha0").
+- **`tm-readonly-board`.** In tab 1 click `Start the trial round →` (the view is the trial round: How to play, Worked examples and a Practice board, see [Trial Orientation](./trial-orientation-two-tabs.md); its tile buttons are gone once Round 1 starts), `find` again, click `Start Round 1 →`, poll for `[aria-label=Board]` and read the fields above. Read a roster entry as `li.firstChild.textContent + ' ' + li.querySelector('b').innerText`: `li.innerText` runs the name and count together ("Asha0").
 - **`tm-live-update`.** In tab 1 install a watcher: a 25 ms `setInterval` that stores `Date.now()` on `window` once `ul[aria-label=Learners] li b` reads `1` and `aside article.chain` exists. In tab 2, `find` four touching tiles (the first four of row 0), the story box and `Submit chain`, pick the four and type a story. Install a capture-phase `click` listener in tab 2 that stores `Date.now()` when the target is `Submit chain`, then click it. Read tab 2 (toast, My chains), then poll tab 1 until the watcher fired and read the roster and the card. Record both stamps and the difference (run `maintain-web-2026-11-27-cm`: 0.77 s).
 - **`tm-trace`.** `find` `Trace on board` in tab 1, click it, read the note, the pressed tiles, the line, the button text, the `sel` class and the focus. Screenshot. Click it again (`Hide on board`) and read that all of it is undone.
 - **Second view.** The chain is proved from both tabs (My chains in tab 2, the list in tab 1). Tab 1's console shows `GET …/rounds/1/chains -> 200` every ~2 s; check `onlyErrors` in both tabs.

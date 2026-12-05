@@ -18,7 +18,7 @@ In `round-N:peer-adjudication` a learner's game screen shows the round's board r
 
 Preconditions:
 
-- Baseline from [README](./README.md), and `vweb doctor` is healthy.
+- Baseline from [README](./README.md), and `vweb doctor` is healthy. `vapi` and `vweb` are not on PATH: run them from the repo root as `node --import tsx .agents/skills/verify-diabe-teach-api/scripts/vapi.ts …` and `node --import tsx .agents/skills/verify-diabe-teach-web/scripts/vweb.ts …` (see [README](./README.md#commands)).
 - The [three-tab setup](../SKILL.md#drive) up to Round 1 peer review: tab 1 the teacher, tab 2 Asha, tab 3 Bilal, each learner with one submitted chain. Drive this feature and [Teacher rules on chains](./teacher-ruling-three-tabs.md) on the same game: vote here first, then rule.
 
 Steps:

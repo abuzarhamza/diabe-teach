@@ -2,9 +2,27 @@
 
 This directory is the maintained source for verifying the user-facing behavior of the diabe-teach React web app (`web/`). Read this index before driving the app, then use the matching feature file as the recipe. Launch, doctor, evidence and cleanup are in [`../SKILL.md`](../SKILL.md).
 
+## Commands
+
+`vapi` and `vweb` in every recipe are shorthand, **not commands on PATH**: typing `vweb doctor` in a shell gives "command not found". Run them from the repo root as:
+
+| Shorthand | Exact invocation |
+|---|---|
+| `vweb …` | `node --import tsx .agents/skills/verify-diabe-teach-web/scripts/vweb.ts …` |
+| `vapi …` | `node --import tsx .agents/skills/verify-diabe-teach-api/scripts/vapi.ts …` |
+
+Or define both as shell functions at the start of **every** Bash call (shell state does not persist between calls):
+
+```bash
+vapi() { node --import tsx .agents/skills/verify-diabe-teach-api/scripts/vapi.ts "$@"; }
+vweb() { node --import tsx .agents/skills/verify-diabe-teach-web/scripts/vweb.ts "$@"; }
+```
+
+Use functions, not a variable such as `W="node --import tsx …"; $W record …`: zsh does not split `$W`, so it fails with "no such file or directory" (seen in run `maintain-web-2026-12-03-or`). If `node` itself is missing, add Node 24 to PATH first (AGENTS.md "Node on PATH").
+
 ## Baseline preconditions
 
-- `launch.sh` printed `WEB READY http://localhost:5173/login`, and `vweb doctor` printed `DOCTOR HEALTHY` for this run.
+- `launch.sh` printed `WEB READY http://localhost:5173/login`, and `vweb doctor` (`node --import tsx .agents/skills/verify-diabe-teach-web/scripts/vweb.ts doctor`) printed `DOCTOR HEALTHY` for this run.
 - The API is `dev:prototype` with an empty in-memory database: no accounts, no sessions, only the `diabe-teach` System Pack.
 - `VITE_API_KEY` is not set anywhere.
 - Claude in Chrome is connected. You work only in tabs you created in this run.
@@ -18,7 +36,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 - Type into fields (`computer left_click` with the ref, then `computer type`). Submit by clicking the named button.
 - Wait for the result by polling for the element you expect, not with a fixed pause (see [`../SKILL.md`](../SKILL.md#drive)). After `Sign in`, wait for `/setup` before you `navigate` to any teacher route.
 - Read results with one `javascript_tool` expression that returns the route and the visible text. Refusals are in the `role="status"` region inside their form. The one-time reason is the `role="alert"` above the form.
-- Do API-only setup (a Game Session, a second account) with `vapi req` and `--save`. Then do the user's part in the browser.
+- Do API-only setup (a Game Session, a second account) with `vapi req` and `--save` (exact invocation under [Commands](#commands)). Then do the user's part in the browser.
 - Treat every quoted label, sentence and command as literal.
 
 ## Proof and skip reporting
@@ -49,15 +67,16 @@ Keep implementation details out of the map. Name only user paths, stable handles
 | [Create a teacher account](./create-account.md): sign up, local refusals, email already registered | 2026-11-27 at `ff95b37`, run `maintain-web-2026-11-27-gs` (all bullets) |
 | [Signed-in panel, TopBar and Sign out](./signed-in-panel-and-sign-out.md): panel at `/login`, TopBar on teacher screens, Sign out from each, second-tab sync | 2026-11-27 at `ff95b37`, run `maintain-web-2026-11-27-gs` (all bullets) |
 | [Signed-out redirect to /login](./signed-out-redirect.md): signed out, expired, not accepted | 2026-11-27 at `ff95b37`, run `maintain-web-2026-11-27-gs` (all bullets; storage stand-ins for expired and not accepted) |
-| [Learner joins the Lobby](./learner-join-lobby.md): join refusals, join, live roster across two tabs | 2026-11-27 at `ff95b37`, run `maintain-web-2026-11-27-gs` (all bullets, on a game made on `/setup`; second view from the teacher's tab instead of `vapi`; poll console lines not recorded) |
+| [Learner joins the Lobby](./learner-join-lobby.md): join refusals, join, live roster across two tabs | 2026-11-27 at `ff95b37`, run `maintain-web-2026-11-27-gs` (all bullets, on a game made on `/setup`; second view from the teacher's tab instead of `vapi`; poll console lines not recorded); 2026-12-03 at `aac4e4a`, run `maintain-web-2026-12-03-or` (join-lobby only: the Lobby's How to play for both roles) |
 | [Pack Library and Pack Detail](./pack-library.md): signed-out redirect, list, archive, show archived, unarchive, detail sections, System Pack, Start Game with Pack | 2026-11-27 at `ff95b37`, run `maintain-web-2026-11-27-gs` (all bullets except the `vapi` archived read; the archive was seen in `Show archived` and on `/setup?packId`) |
 | [Pack Editor](./pack-editor.md): TopBar Packs link, New pack, paste words, upload a .csv, copy a pack's words, Remove / Clear all, multi-line typing, local refusals, publish, unique id against archived packs, Cancel, Check pack, publish warnings on detail, 409 refusal, Edit → save as new version (open, reload, publish, unarchived, hidden on System Packs) | 2026-11-27 on `1ccf0fe` + 01, run `proof-web-pack-editor` (01 bullets); 2026-11-27 on `98d12d7` + 02, run `proof-web-pack-editor-02` (upload, copy, remove/clear, multi-line typing); 2026-11-27 on `f2445de` + 03, run `proof-web-pack-editor-03` (Check pack, publish warnings, 409 race, buttons disabled while held); 2026-11-27 on `4b22b5e` + 04, run `proof-web-pack-editor-04` (the five `version-*` bullets); 2026-11-27 at `a342c5c`, run `maintain-web-2026-11-27` (all bullets); 2026-11-27 at `ff95b37`, run `maintain-web-2026-11-27-gs` (editor-signed-out, topbar-packs-link, editor-open, local refusals, paste, check pack, publish, publish warnings, version-open) |
 | [Game Setup](./game-setup.md): the form, `?packId` preselect, archived or unknown `?packId` message, Start game to the teacher's Lobby with the Room Code | 2026-11-27 at `ff95b37`, run `maintain-web-2026-11-27-gs` (all bullets) |
-| [Instructor controls and learner Leave, across two browsers](./instructor-controls-two-browsers.md): learner joins with the Room Code, Next phase followed within ~2 s, timed round, +1 min, Leave → "(left)", End game with Cancel and confirm, Start a new game | 2026-11-27 at `ff95b37`, run `maintain-web-2026-11-27-gs` (all bullets); 2026-11-28 at `b723290`, run `maintain-web-2026-11-28-res` (learner-joins, learner-leave, advance, timed-round and end-game re-driven for the Results landing; delays not timed) |
+| [Instructor controls and learner Leave, across two browsers](./instructor-controls-two-browsers.md): learner joins with the Room Code, Next phase followed within ~2 s, timed round, +1 min, Leave → "(left)", End game with Cancel and confirm, Start a new game | 2026-11-27 at `ff95b37`, run `maintain-web-2026-11-27-gs` (all bullets); 2026-11-28 at `b723290`, run `maintain-web-2026-11-28-res` (learner-joins, learner-leave, advance, timed-round and end-game re-driven for the Results landing; delays not timed); 2026-12-03 at `aac4e4a`, run `maintain-web-2026-12-03-or` (advance into the trial round, now How to play / Worked examples / Practice board; delays not timed) |
 | [Learner builds and submits chains](./chain-mapping-learner.md): dealt board, build with touching picks, take back / Undo / Clear, submit with a story, My chains, duplicate blocked, round closes after the 5 s grace window, `+1 min` reopens with the draft | 2026-11-27 at `447f12c`, run `maintain-web-2026-11-27-cm` (all bullets; game created and advanced with `vapi`, `roundMappingSec: 90`) |
 | [Teacher follows the round live, across two tabs](./chain-mapping-teacher-two-tabs.md): read-only board, Learners counts, live chain list within ~2 s, Trace / Hide on board | 2026-11-27 at `447f12c`, run `maintain-web-2026-11-27-cm` (all bullets; the teacher saw the chain 0.77 s after the learner's click) |
 | [Learners review classmates' chains and vote](./peer-review-learner-votes.md): classmates only, own chain absent, Approve with comment, change to Challenge, one vote kept, comments in My chains | 2026-11-28 at `a171833`, run `maintain-web-2026-11-28-adj` (all bullets; three-tab game made on `/setup` with no timers; server view through a `vapi` learner) |
 | [Teacher rules on chains in peer review, across three tabs](./teacher-ruling-three-tabs.md): To check / All, tally and voter names, required feedback, Approve and Reject lock the chain, 'still to check' down to 0, learners see the lock | 2026-11-28 at `a171833`, run `maintain-web-2026-11-28-adj` (all bullets) |
 | [Round summary: standings, winner and the round's chains, across three tabs](./round-summary-standings-three-tabs.md): winner line, ranked table with (you) rows, teacher To check column and never-checked note, read-only board and chains with tracing for both roles, server guards (round 3 standings 400, summary +1 min 409), Next to Round 2, no-winner Round 2 and post-test "coming soon" | 2026-11-30 at `00f56e9`, run `maintain-web-2026-11-30-rs` (all bullets; three-tab game made on `/setup` with no timers; server guards through the API from the tabs' own seats) |
+| [Trial Orientation: How to play, worked examples and the practice board, across two tabs](./trial-orientation-two-tabs.md): How to play in the Lobby for both roles, the trial round's rules with the pack's board size and minimum, the three Figure 2 examples, tracing Chain C names the broken step, the learner's practice chain passes `Check my chain` with only state polls sent, `Start Round 1 →` deals a fresh board | 2026-12-03 at `aac4e4a`, run `maintain-web-2026-12-03-or` (all bullets; teacher made with `vapi`, signed in and started the game in the UI; learner Asha in tab 2) |
 | [Learner's Results report at `completed`](./results-learner-report.md): tests with class averages and signed changes, topics crossed, keywords never used by domain from the pinned Pack Version, no heatmap or classmate data, 5 s poll | 2026-11-28 on `f67a037` + react-results 03, run `res03-learner-results` (all bullets; assessments through the API from the learner tabs, chains in the UI, ruling through `vapi`); 2026-11-28 at `b723290`, run `maintain-web-2026-11-28-res` (all bullets on the teacher-class game: teacher-made game and UI ruling instead of `vapi`; assessments with the SKILL.md `__test` helper) |
 | [Teacher's class Results at `completed`](./results-teacher-class.md): class Pretest/Posttest means, blank-mean sentences, learners counted, mean topics crossed, one Board Neglect Heatmap table per round with labels, "n of N" and shading key, "Start a new game" | 2026-11-28 on `80d64fb` + react-results 04, run `res04-teacher-results` (teacher signed in and drove every advance and the ruling in the UI; learners' assessments through the API from their tabs); 2026-11-28 at `b723290`, run `maintain-web-2026-11-28-res` (all bullets; five middle advances clicked through the same button in one script loop) |

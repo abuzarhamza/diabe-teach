@@ -13,6 +13,7 @@ import { ChainMappingView } from "./views/ChainMappingView.tsx";
 import { ComingSoonView } from "./views/ComingSoonView.tsx";
 import { LearnerResultsView } from "./views/LearnerResultsView.tsx";
 import { LobbyView } from "./views/LobbyView.tsx";
+import { OrientationView } from "./views/OrientationView.tsx";
 import { PeerReviewView } from "./views/PeerReviewView.tsx";
 import { RoundSummaryView } from "./views/RoundSummaryView.tsx";
 import { TeacherMappingView } from "./views/TeacherMappingView.tsx";
@@ -29,6 +30,8 @@ function PhaseView({ screen, state, seat }: PhaseViewProps) {
   switch (screen.view) {
     case "lobby":
       return <LobbyView state={state} seat={seat} />;
+    case "orientation":
+      return <OrientationView state={state} />;
     case "chain-mapping":
       return seat.role === "participant"
         ? <ChainMappingView screen={screen} state={state} />

@@ -121,3 +121,9 @@ Observations to turn into pit-of-success fixes. Each item is dated; mark it done
 - **In jsdom,** the testing-library role regex `/rowheader|cell/` matches nothing (res-04).
 - **game-setup recipe drift:** leftover packs from earlier runs had to be archived before the recipe worked (full run, 2026-11-28).
 - **Product gap:** a round with no chains still gets a fully shaded heatmap (maintain pass `bb1d2b7`).
+
+## 2026-12-05 (react-orientation)
+
+- **Resolved:** shared session screen replies (`aac4e4a`).
+- **Long verify runs die when the Mac sleeps.** Run them under `caffeinate -i`, or have the verify skill's `launch.sh` start `caffeinate -w <pid>` itself.
+- **Vitest doesn't typecheck.** Fixture type gaps show up only in `typecheck:web`. Type the fixtures as the API types (react-orientation 02).

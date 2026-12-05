@@ -1,3 +1,4 @@
+import type { PhaseIdentifier } from "../../../src/domain/session-phase.ts";
 import type { FakeAnswer, RecordedRequest } from "../../support/fake-fetch.ts";
 import type { Learner } from "../../support/session-fixtures.ts";
 import { screen, waitFor, within } from "@testing-library/react";
@@ -6,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { renderApp } from "../../support/render-app.tsx";
 import { asha, bilal, boardView, chainsReply, seatIn, stateReply, submittedChain } from "../../support/session-fixtures.ts";
+import { sessionScreenReplies } from "../../support/session-replies.ts";
 
 // Teacher-paced, so nothing here depends on the real clock.
 const ROUND_1 = {
@@ -41,13 +43,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function openRound(learners: Learner[], replies: Record<string, FakeAnswer> = {}, phase = "round-1:chain-mapping") {
+function openRound(learners: Learner[], replies: Record<string, FakeAnswer> = {}, phase: PhaseIdentifier = "round-1:chain-mapping") {
   seatIn("ses_1", "instructor");
-  const requests = installFakeFetch({
+  const requests = installFakeFetch(sessionScreenReplies(phase, "instructor", {
     "GET /api/v1/sessions/ses_1": stateReply("ses_1", "K7Q2MX", learners, phase, ROUND_1),
-    [CHAINS_1]: chainsReply(1),
     ...replies,
-  });
+  }));
   renderApp("/sessions/ses_1");
   return requests;
 }

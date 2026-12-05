@@ -22,7 +22,7 @@ A signed-in teacher opens `/packs` and sees the shared library's Curriculum Pack
 
 Preconditions:
 
-- Baseline from [README](./README.md), and `vweb doctor` is healthy.
+- Baseline from [README](./README.md), and `vweb doctor` is healthy. `vapi` and `vweb` are not on PATH: run them from the repo root as `node --import tsx .agents/skills/verify-diabe-teach-api/scripts/vapi.ts …` and `node --import tsx .agents/skills/verify-diabe-teach-web/scripts/vweb.ts …` (see [README](./README.md#commands)).
 - A teacher account and one non-system pack, set up through the API (quicker than the [Pack Editor](./pack-editor.md), and the pack has two domains). The byline shows whoever registered it, so register it with this teacher's token:
   `vapi req pack-library setup-sign-up POST /api/v1/accounts/sign-up --json '{"email":"packs.teacher@example.edu","password":"correct horse battery"}' --expect 201 --save accountToken=accountToken`, then `vapi set customPackId=endocrine-intro`, then `vapi req pack-library setup-register-pack POST /api/v1/packs --auth accountToken --bru-body docs/api/bruno/03-Curriculum-Packs/04-register-pack.bru`. That pack ("Endocrine Pathophysiology Intro", 9 cards, 3 × 3) has no assessment questions and no survey.
 

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { renderApp } from "../../support/render-app.tsx";
 import { asha, boardView, chainsReply, seatIn, stateReply, submittedChain } from "../../support/session-fixtures.ts";
+import { sessionScreenReplies } from "../../support/session-replies.ts";
 
 // Teacher-paced, so the round stays open whatever the real clock says (closing is round-closing.test.tsx).
 const ROUND_1 = {
@@ -23,11 +24,10 @@ afterEach(() => {
 
 function openRound(replies: Record<string, FakeAnswer> = {}) {
   seatIn("ses_1", "participant", asha);
-  const requests = installFakeFetch({
+  const requests = installFakeFetch(sessionScreenReplies("round-1:chain-mapping", "participant", {
     "GET /api/v1/sessions/ses_1": stateReply("ses_1", "K7Q2MX", [asha], "round-1:chain-mapping", ROUND_1),
-    [CHAINS_1]: chainsReply(1),
     ...replies,
-  });
+  }));
   renderApp("/sessions/ses_1");
   return requests;
 }

@@ -356,6 +356,14 @@ export function instructorAnalyticsReply(cohort = cohortSummary()): FakeReply {
   };
 }
 
+// The reply the Lobby and the trial round need for How to play: the default state's pinned
+// diabe-teach 1.0.0.
+export function pinnedPackReplies(): Record<string, FakeReply> {
+  return {
+    "GET /api/v1/packs/diabe-teach/versions/1.0.0": packDetailReply(packDetail({ id: "diabe-teach", version: "1.0.0" })),
+  };
+}
+
 // The replies a learner's Results needs at `completed` (the default state's pinned diabe-teach 1.0.0):
 // an empty report, the cohort summary and the pinned Pack Version.
 export function learnerResultsReplies(learner: Learner, sessionId = "ses_1"): Record<string, FakeReply> {

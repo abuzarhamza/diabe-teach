@@ -54,6 +54,8 @@ export interface CalibrationExample {
   keywordIds: string[];
   narrativeExplanation: string;
   isValid: boolean;
+  // Why the chain is invalid; null for a valid one.
+  invalidReason: string | null;
 }
 
 // docs/api/openapi.yaml AdjudicationRubric.

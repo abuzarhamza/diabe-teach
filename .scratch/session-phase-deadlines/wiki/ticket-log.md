@@ -328,3 +328,32 @@ The user asked for implementation after publishing the tickets ("chief-of-staff 
 - **Full verify run:** 12 of 16 features passed. Four were NOT RUN because the agent hit the usage limit: pack-editor, round-summary-standings-three-tabs, results-learner-report and results-teacher-class. round-summary-standings-three-tabs passed in the maintain pass above. No product bugs or skill drift found. Evidence: `.verification/full-web-2026-11-30-rs/`. Claude checked it for tokens and found none.
 - **2026-12-03:** PRs #9 and #10 were merged into their stack bases (`feat/api-completion`, `feat/react-login-screen`), not into `main`. They had never been retargeted after #8 merged, so `main` (`a8c9c61`) had no React web app. Claude pruned 4 merged local branches, fast-forwarded local `main`, and pushed the 5 unmerged stacked branches (game-setup, chain-mapping, adjudication, results, round-summary). A secret scan of the diff against `main` found nothing. **Lesson:** after a stacked PR merges, retarget the next one to `main` straight away.
 - **2026-12-03:** PRs #11–#15 were opened, **all with base `main`** so a merge can't land on a stack branch again: #11 game-setup (it also carries #9/#10's work), #12 chain-mapping, #13 adjudication, #14 results, #15 round-summary. Merge in that order.
+
+## 2026-12-03: Trial Orientation spec and tickets (react-web-ui 07)
+
+- **Research.** Agent `research-07` (Herdr `t2b`) wrote `.scratch/research/orientation-api-contract.md`, as of `3bf321a`. Findings:
+  - The built-in pack holds the paper's Figure 2 calibration board and 3 Calibration Examples (2 valid, 1 invalid).
+  - No session route carries them.
+  - There is no orientation write.
+  - The paper's trial round was hands-on practice, coached by the instructor.
+  - `invalidReason` is optional in the contract, required in the domain, and missing from the web type.
+- **Spec and tickets.** The spec `.scratch/react-orientation/spec.md` and tickets 01–03 were approved unchanged.
+
+## 2026-12-05: react-orientation 01–03 (TDD), a test-support fix, the maintain pass and a full verify run
+
+- **Branch:** `feat/react-orientation`, cut from `main` at `3bf321a`.
+
+| ticket | commit | tests | live result |
+|---|---|---|---|
+| 01 How to play, in the Lobby and the trial round | `083c26f` | 1489 | BDD `teacher-account-journey` 16/16 |
+| 02 Worked examples on the calibration board | `f922888` | 1502 | Chain C's broken step marked |
+| 03 Practice board | `69f4e22` | 1521 | the learner's practice chain passed; no practice request reached the server |
+
+- **Test-support fix, `aac4e4a`.** A shared `sessionScreenReplies(phase, role)` now supplies the fake replies each session screen needs. 15 test files were migrated; the count is now 1537. This ends the "a new request breaks dozens of tests" problem, which hit four features in a row. It also found one test whose state rendered the placeholder screen instead of the round summary its name says.
+- **Maintain pass, `7446c35`.** Outcome: "changed".
+  - Added `trial-orientation-two-tabs`.
+  - Fixed the two drifts found by the 2026-12-03 4-feature run: the pack-editor re-archive step, and the join order of unranked learners in round-summary.
+  - Stated the exact `vweb`/`vapi` invocation.
+- **Full verify run: 17/17 passed.** Evidence: `.verification/full-web-2026-12-05-or/`. Claude checked it for tokens and found none.
+  - The first attempt (2026-12-03/04) was cut off twice when the Mac went to sleep. Claude stopped it with the skill's `cleanup.sh`, which freed the ports and deleted `vars.json`, then reran it under `caffeinate -i`.
+  - **Lesson for long agent runs:** keep the Mac awake.

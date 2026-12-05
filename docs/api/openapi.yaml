@@ -1736,7 +1736,7 @@ components:
 
     CalibrationExample:
       type: object
-      required: [id, title, path, keywordIds, narrativeExplanation, isValid]
+      required: [id, title, path, keywordIds, narrativeExplanation, isValid, invalidReason]
       properties:
         id:
           type: string

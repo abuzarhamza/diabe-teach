@@ -2,9 +2,9 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
-import { ACCOUNT_KEY, storedAccount } from "../../support/pack-fixtures.ts";
+import { ACCOUNT_KEY, calibrationPackDetail, packDetailReply, storedAccount } from "../../support/pack-fixtures.ts";
 import { renderApp } from "../../support/render-app.tsx";
-import { asha, bilal, joinReply, SEATS_KEY, stateReply, storedSeats } from "../../support/session-fixtures.ts";
+import { asha, bilal, joinReply, pinnedPackReplies, SEATS_KEY, stateReply, storedSeats } from "../../support/session-fixtures.ts";
 
 async function joinAs(user: ReturnType<typeof userEvent.setup>, roomCode: string, displayName: string) {
   const form = await screen.findByRole("form", { name: "Join a game" });
@@ -20,6 +20,7 @@ afterEach(() => {
 describe("learner joins by room code and lands in the Lobby (react-web-ui 02)", () => {
   it("joins with the room code and name, stores the seat and shows the Lobby with the room code and roster", async () => {
     const requests = installFakeFetch({
+      ...pinnedPackReplies(),
       "POST /api/v1/sessions/join": joinReply("ses_1", "K7Q2MX", asha, "cap.asha"),
       "GET /api/v1/sessions/ses_1": stateReply("ses_1", "K7Q2MX", [asha]),
     });
@@ -52,6 +53,7 @@ describe("learner joins by room code and lands in the Lobby (react-web-ui 02)", 
 
   it("polls the session state with that seat's Capability Token", async () => {
     const requests = installFakeFetch({
+      ...pinnedPackReplies(),
       "POST /api/v1/sessions/join": joinReply("ses_1", "K7Q2MX", asha, "cap.asha"),
       "GET /api/v1/sessions/ses_1": stateReply("ses_1", "K7Q2MX", [asha]),
     });
@@ -67,6 +69,7 @@ describe("learner joins by room code and lands in the Lobby (react-web-ui 02)", 
 
   it("keeps the first session's seat when joining a second session", async () => {
     installFakeFetch({
+      ...pinnedPackReplies(),
       "POST /api/v1/sessions/join": joinReply("ses_1", "K7Q2MX", asha, "cap.asha"),
       "GET /api/v1/sessions/ses_1": stateReply("ses_1", "K7Q2MX", [asha]),
       "GET /api/v1/sessions/ses_2": stateReply("ses_2", "P3RT9W", [bilal]),
@@ -77,6 +80,7 @@ describe("learner joins by room code and lands in the Lobby (react-web-ui 02)", 
     await screen.findByRole("heading", { name: "You're in, Asha!" });
 
     installFakeFetch({
+      ...pinnedPackReplies(),
       "POST /api/v1/sessions/join": joinReply("ses_2", "P3RT9W", bilal, "cap.bilal"),
       "GET /api/v1/sessions/ses_2": stateReply("ses_2", "P3RT9W", [bilal]),
     });
@@ -89,6 +93,7 @@ describe("learner joins by room code and lands in the Lobby (react-web-ui 02)", 
     expect(storedSeats().ses_2).toMatchObject({ token: "cap.bilal", participantId: "par_bilal" });
 
     const reopened = installFakeFetch({
+      ...pinnedPackReplies(),
       "GET /api/v1/sessions/ses_1": stateReply("ses_1", "K7Q2MX", [asha]),
     });
     await router.navigate("/sessions/ses_1");
@@ -99,6 +104,7 @@ describe("learner joins by room code and lands in the Lobby (react-web-ui 02)", 
   it("leaves a signed-in teacher's Account Token untouched and never sends it", async () => {
     localStorage.setItem(ACCOUNT_KEY, JSON.stringify(storedAccount));
     const requests = installFakeFetch({
+      ...pinnedPackReplies(),
       "POST /api/v1/sessions/join": joinReply("ses_1", "K7Q2MX", asha, "cap.asha"),
       "GET /api/v1/sessions/ses_1": stateReply("ses_1", "K7Q2MX", [asha]),
     });
@@ -115,6 +121,7 @@ describe("learner joins by room code and lands in the Lobby (react-web-ui 02)", 
 
   it("shows the server's error code in the ErrorBanner for an unknown room code, and stores no seat", async () => {
     installFakeFetch({
+      ...pinnedPackReplies(),
       "POST /api/v1/sessions/join": {
         status: 404,
         body: {
@@ -168,6 +175,7 @@ describe("learner joins by room code and lands in the Lobby (react-web-ui 02)", 
   it("shows a classmate who joins in the roster at the next 2-second poll, and marks departed learners", async () => {
     let polls = 0;
     installFakeFetch({
+      ...pinnedPackReplies(),
       "POST /api/v1/sessions/join": joinReply("ses_1", "K7Q2MX", asha, "cap.asha"),
       "GET /api/v1/sessions/ses_1": async () => {
         polls += 1;
@@ -200,7 +208,7 @@ describe("learner joins by room code and lands in the Lobby (react-web-ui 02)", 
     expect(requests).toEqual([]);
   });
 
-  it("shows a coming-soon placeholder for a phase whose view is not built yet", async () => {
+  it("lands a learner who joins during the trial round on the trial round's How to play", async () => {
     sessionStorage.setItem(SEATS_KEY, JSON.stringify({
       ses_1: {
         sessionId: "ses_1",
@@ -212,12 +220,15 @@ describe("learner joins by room code and lands in the Lobby (react-web-ui 02)", 
       },
     }));
     installFakeFetch({
+      ...pinnedPackReplies(),
       "GET /api/v1/sessions/ses_1": stateReply("ses_1", "K7Q2MX", [asha], "trial-orientation"),
+      "GET /api/v1/packs/diabe-teach/versions/1.0.0": packDetailReply(calibrationPackDetail()),
     });
     renderApp("/sessions/ses_1");
 
-    expect(await screen.findByRole("heading", { name: "Trial round" })).toBeTruthy();
-    expect(screen.getByText(/coming soon/)).toBeTruthy();
+    const panel = await screen.findByRole("region", { name: "How to play" });
+    expect(within(panel).getByText("Trial round")).toBeTruthy();
+    expect(screen.queryByText(/coming soon/)).toBeNull();
   });
 
   it("shows the poll's refusal code in the ErrorBanner", async () => {
@@ -232,6 +243,7 @@ describe("learner joins by room code and lands in the Lobby (react-web-ui 02)", 
       },
     }));
     installFakeFetch({
+      ...pinnedPackReplies(),
       "GET /api/v1/sessions/ses_1": {
         status: 403,
         body: { code: "FORBIDDEN_ROLE", message: "The token belongs to another Game Session.", details: null },
