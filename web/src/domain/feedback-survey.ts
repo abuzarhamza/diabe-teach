@@ -128,3 +128,50 @@ export function isSurveyAlreadySubmitted(error: ChainRefusal): boolean {
 export function isCommentsTooLongError(error: ChainRefusal): boolean {
   return error.status === 422 && error.code === "SURVEY_COMMENTS_TOO_LONG";
 }
+
+export interface SurveyRosterLearner {
+  participantId: string;
+  displayName: string;
+  // null while the learner is still in the session.
+  leftAt: string | null;
+  surveySubmitted: boolean;
+}
+
+export interface SurveyAnsweredCount {
+  answered: number;
+  total: number;
+}
+
+export interface SurveyRosterEntry {
+  participantId: string;
+  // The display name, with " (left)" for a learner who left.
+  name: string;
+  left: boolean;
+  answered: boolean;
+}
+
+// Counts learners still in the game (`leftAt === null`) and how many have submitted the feedback survey.
+export function surveyAnsweredCount(participants: readonly SurveyRosterLearner[]): SurveyAnsweredCount {
+  const active = participants.filter(p => p.leftAt === null);
+  return {
+    answered: active.filter(p => p.surveySubmitted).length,
+    total: active.length,
+  };
+}
+
+export function surveyAnsweredSentence({ answered, total }: SurveyAnsweredCount): string {
+  return `${answered} of ${total} learners have answered.`;
+}
+
+// The teacher's roster during the feedback survey: every learner in state order, marked "(left)" if they
+// left and ticked once `surveySubmitted` is true.
+export function surveyRoster(participants: readonly SurveyRosterLearner[]): SurveyRosterEntry[] {
+  return participants.map(p => ({
+    participantId: p.participantId,
+    name: p.leftAt === null
+      ? p.displayName
+      : `${p.displayName} (left)`,
+    left: p.leftAt !== null,
+    answered: p.surveySubmitted,
+  }));
+}

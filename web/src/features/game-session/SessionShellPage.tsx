@@ -20,6 +20,7 @@ import { PostTestView } from "./views/PostTestView.tsx";
 import { RoundSummaryView } from "./views/RoundSummaryView.tsx";
 import { TeacherMappingView } from "./views/TeacherMappingView.tsx";
 import { TeacherResultsView } from "./views/TeacherResultsView.tsx";
+import { TeacherSurveyView } from "./views/TeacherSurveyView.tsx";
 
 interface PhaseViewProps {
   screen: PhaseScreen;
@@ -51,7 +52,7 @@ function PhaseView({ screen, state, seat }: PhaseViewProps) {
     case "survey":
       return seat.role === "participant"
         ? <LearnerSurveyView state={state} participantId={seat.participantId} />
-        : <ComingSoonView title={screen.title} />;
+        : <TeacherSurveyView state={state} />;
     case "results":
       return seat.role === "participant"
         ? <LearnerResultsView state={state} participantId={seat.participantId} />

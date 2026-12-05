@@ -16,8 +16,11 @@ import {
   remainingHint,
   remainingStatements,
   SURVEY_SCALE,
+  surveyAnsweredCount,
+  surveyAnsweredSentence,
   surveyItems,
   surveyRefusalSentence,
+  surveyRoster,
   surveySubmission,
 } from "../../src/domain/feedback-survey.ts";
 
@@ -172,5 +175,93 @@ describe("feedback survey refusals", () => {
       message: "Bad.",
       details: null,
     })).toBe(false);
+  });
+});
+
+describe("teacher survey progress and roster (react-survey 04)", () => {
+  const asha = {
+    participantId: "par_asha",
+    displayName: "Asha",
+    leftAt: null,
+    surveySubmitted: true,
+  };
+  const bilal = {
+    participantId: "par_bilal",
+    displayName: "Bilal",
+    leftAt: null,
+    surveySubmitted: false,
+  };
+  const chenLeft = {
+    participantId: "par_chen",
+    displayName: "Chen",
+    leftAt: "2026-12-05T10:05:00.000Z",
+    surveySubmitted: false,
+  };
+  const daraAnsweredThenLeft = {
+    participantId: "par_dara",
+    displayName: "Dara",
+    leftAt: "2026-12-05T10:06:00.000Z",
+    surveySubmitted: true,
+  };
+
+  it("counts answered and total learners still in the game, excluding learners who left", () => {
+    expect(surveyAnsweredCount([])).toEqual({ answered: 0, total: 0 });
+    expect(surveyAnsweredCount([bilal])).toEqual({ answered: 0, total: 1 });
+    expect(surveyAnsweredCount([asha, bilal])).toEqual({ answered: 1, total: 2 });
+    expect(surveyAnsweredCount([
+      asha,
+      bilal,
+      chenLeft,
+      daraAnsweredThenLeft,
+    ])).toEqual({
+      answered: 1,
+      total: 2,
+    });
+    expect(surveyAnsweredCount([chenLeft, daraAnsweredThenLeft])).toEqual({
+      answered: 0,
+      total: 0,
+    });
+  });
+
+  it("formats the answered count sentence", () => {
+    expect(surveyAnsweredSentence({ answered: 0, total: 2 })).toBe("0 of 2 learners have answered.");
+    expect(surveyAnsweredSentence({ answered: 1, total: 2 })).toBe("1 of 2 learners have answered.");
+    expect(surveyAnsweredSentence({ answered: 3, total: 5 })).toBe("3 of 5 learners have answered.");
+    expect(surveyAnsweredSentence({ answered: 0, total: 0 })).toBe("0 of 0 learners have answered.");
+  });
+
+  it("builds the roster in state order with (left) for departed learners and answered flags", () => {
+    expect(surveyRoster([
+      asha,
+      bilal,
+      chenLeft,
+      daraAnsweredThenLeft,
+    ])).toEqual([
+      {
+        participantId: "par_asha",
+        name: "Asha",
+        left: false,
+        answered: true,
+      },
+      {
+        participantId: "par_bilal",
+        name: "Bilal",
+        left: false,
+        answered: false,
+      },
+      {
+        participantId: "par_chen",
+        name: "Chen (left)",
+        left: true,
+        answered: false,
+      },
+      {
+        participantId: "par_dara",
+        name: "Dara (left)",
+        left: true,
+        answered: true,
+      },
+    ]);
+    expect(surveyRoster([])).toEqual([]);
   });
 });

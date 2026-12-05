@@ -101,7 +101,7 @@ describe("sessionScreenReplies: exactly the replies a session screen requests", 
     [
       "feedback-survey",
       "instructor",
-      [STATE],
+      [STATE, PINNED_PACK],
     ],
     [
       "completed",
