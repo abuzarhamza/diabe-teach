@@ -3,6 +3,7 @@
 // the Account Token (ADR-0007).
 
 import type { ChainSubmission, Cell as GridCoord } from "../domain/chain-path.ts";
+import type { SurveySubmission } from "../domain/feedback-survey.ts";
 import type { PhaseIdentifier } from "../domain/session-phase.ts";
 import type { ApiAuth } from "./http-client.ts";
 import type { KeywordCard } from "./packs-api.ts";
@@ -383,6 +384,22 @@ export type SessionAnalyticsResponse
 // It works in any phase; the numbers can still change at `completed` (late rulings, learners leaving).
 export async function getSessionAnalytics(sessionId: string): Promise<SessionAnalyticsResponse> {
   return apiRequest<SessionAnalyticsResponse>("GET", `/api/v1/sessions/${encodeURIComponent(sessionId)}/analytics`, {
+    auth: seatAuth(sessionId),
+  });
+}
+
+// docs/api/openapi.yaml submitPerceptionSurvey 201 receipt. No ratings or comments are echoed back.
+export interface SurveySubmissionReceipt {
+  participantId: string;
+  recordedItemCount: number;
+  submittedAt: string;
+}
+
+// POST /api/v1/sessions/{sessionId}/survey (201), submitPerceptionSurvey, with this tab's participant seat.
+// `comments` is trimmed and omitted when blank (feedback-survey.ts `surveySubmission`).
+export async function submitSurvey(sessionId: string, submission: SurveySubmission): Promise<SurveySubmissionReceipt> {
+  return apiRequest<SurveySubmissionReceipt>("POST", `/api/v1/sessions/${encodeURIComponent(sessionId)}/survey`, {
+    body: submission,
     auth: seatAuth(sessionId),
   });
 }

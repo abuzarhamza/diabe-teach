@@ -1,12 +1,14 @@
-import type { AdjudicationRequest, JoinedSession, PublicSessionState, RoundChains, RoundStandings, SessionAnalyticsResponse } from "../../api/sessions-api.ts";
+import type { AdjudicationRequest, JoinedSession, PublicSessionState, RoundChains, RoundStandings, SessionAnalyticsResponse, SurveySubmissionReceipt } from "../../api/sessions-api.ts";
 import type { ChainSubmission } from "../../domain/chain-path.ts";
+import type { SurveySubmission } from "../../domain/feedback-survey.ts";
 import type { RoundTimers } from "../../domain/game-setup.ts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { ApiHttpError } from "../../api/http-client.ts";
 import { clearSeat } from "../../api/session-seat-store.ts";
-import { adjudicateChain, advancePhase, createSession, endSession, extendPhase, getRoundStandings, getSessionAnalytics, getSessionState, joinSession, leaveSession, listRoundChains, submitChain } from "../../api/sessions-api.ts";
+import { adjudicateChain, advancePhase, createSession, endSession, extendPhase, getRoundStandings, getSessionAnalytics, getSessionState, joinSession, leaveSession, listRoundChains, submitChain, submitSurvey } from "../../api/sessions-api.ts";
 import { isSeatRefused } from "../../domain/chain-path.ts";
+import { isSurveyAlreadySubmitted } from "../../domain/feedback-survey.ts";
 import { classroomGameRequest } from "../../domain/game-setup.ts";
 import { phaseActionRefusal } from "../../domain/phase-actions.ts";
 import { useSessionSeat } from "./use-session-seat.ts";
@@ -324,5 +326,33 @@ export function useRoundStandings(sessionId: string, roundNumber: number) {
     },
     enabled: seat !== null,
     refetchInterval: SESSION_POLL_MS,
+  });
+}
+
+// Submit the learner's perception survey: POST /survey with the participant seat. On the 201 (or a 409
+// SURVEY_ALREADY_SUBMITTED, which means the answers are already in) the session state is asked for again,
+// so `surveySubmitted` catches up without waiting for the poll. A 403 FORBIDDEN_ROLE forgets the seat the
+// server no longer accepts, so the Session Shell shows its no-seat screen; every other refusal keeps the
+// seat (the view explains it).
+export function useSubmitSurvey(sessionId: string) {
+  const queryClient = useQueryClient();
+  const seat = useSessionSeat(sessionId);
+  const key = sessionStateKey(sessionId, seat?.token);
+  return useMutation<SurveySubmissionReceipt, ApiHttpError, SurveySubmission>({
+    // The call `mutate(submission)` makes.
+    mutationFn: submission => submitSurvey(sessionId, submission),
+    // Runs once the server has recorded the survey.
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: key });
+    },
+    // Runs when the server refuses the survey or cannot be reached.
+    onError: (error) => {
+      if (isSeatRefused(error)) {
+        clearSeat(sessionId);
+        return;
+      }
+      if (isSurveyAlreadySubmitted(error))
+        void queryClient.invalidateQueries({ queryKey: key });
+    },
   });
 }

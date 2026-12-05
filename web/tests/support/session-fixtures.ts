@@ -158,6 +158,18 @@ export function standingsReply(roundNumber: number, standings: ReturnType<typeof
   };
 }
 
+// A 201 submitPerceptionSurvey reply: `{ participantId, recordedItemCount, submittedAt }`.
+export function surveyReceiptReply(learner: Learner, recordedItemCount = 3, submittedAt = "2026-11-27T09:40:00.000Z"): FakeReply {
+  return {
+    status: 201,
+    body: {
+      participantId: learner.participantId,
+      recordedItemCount,
+      submittedAt,
+    },
+  };
+}
+
 // A docs/api/openapi.yaml PublicSessionState.
 export function sessionState(
   sessionId: string,
