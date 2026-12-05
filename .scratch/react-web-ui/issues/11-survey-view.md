@@ -1,6 +1,6 @@
 # 11: Feedback Survey
 
-**Status:** ready-for-agent
+**Status:** done (2026-12-05, delivered as react-survey 01–04, last commit `99a3a33`)
 **Blocked by:** 05
 **Detailed spec:** `.scratch/react-survey/spec.md` (2026-12-05; supersedes the "What to build" and acceptance criteria below: the teacher chooses the survey at Game Setup; the state gains `includeSurvey` and per-learner `surveySubmitted`; the web passes through Post-test; the paper's five labels; every statement required; a 409 "already submitted" shown as thanks, not as an error).
 

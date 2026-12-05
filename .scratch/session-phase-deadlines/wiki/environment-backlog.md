@@ -127,3 +127,8 @@ Observations to turn into pit-of-success fixes. Each item is dated; mark it done
 - **Resolved:** shared session screen replies (`aac4e4a`).
 - **Long verify runs die when the Mac sleeps.** Run them under `caffeinate -i`, or have the verify skill's `launch.sh` start `caffeinate -w <pid>` itself.
 - **Vitest doesn't typecheck.** Fixture type gaps show up only in `typecheck:web`. Type the fixtures as the API types (react-orientation 02).
+
+## 2026-12-05 (react-survey)
+
+- **Bruno `submit-survey` pre-request reads `stateRes.data.phase`** instead of `stateRes.data.state.currentPhase`, so it always advances 11 times (react-survey 01, `b5a1621`).
+- **Short-lived subshell calls reap `launch.sh` background servers** when the tool process group exits; driving `launch.sh` → `vweb doctor` → Chrome CDP → `cleanup.sh` inside a single process (under `caffeinate -i`) keeps both servers alive cleanly across all 18 features (react-survey 04 & full run).
