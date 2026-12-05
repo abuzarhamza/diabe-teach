@@ -14,7 +14,7 @@ import {
   thyroidPack,
 } from "../../support/pack-fixtures.ts";
 import { renderApp } from "../../support/render-app.tsx";
-import { createReply, storedSeats } from "../../support/session-fixtures.ts";
+import { createReply, pinnedPackReplies, storedSeats } from "../../support/session-fixtures.ts";
 
 const me = { status: 200, body: instructorAccountView };
 
@@ -40,6 +40,7 @@ function startButton(): HTMLButtonElement {
 
 async function openSetup(path: string, packs: unknown[], extra: Record<string, FakeAnswer> = {}) {
   const requests = installFakeFetch({
+    ...pinnedPackReplies(),
     "GET /api/v1/accounts/me": me,
     "GET /api/v1/packs": packListReply(packs),
     ...extra,
@@ -112,13 +113,13 @@ describe("teacher starts a Classroom Game from Game Setup (react-game-setup 01)"
     expect(building.selectedOptions[0]!.textContent).toBe("5 min");
     expect(reviewing.selectedOptions[0]!.textContent).toBe("4 min");
     expect(screen.getByText("Same times for both rounds.")).toBeTruthy();
-    expect(screen.getByText("Thyroid basics v1.1.0 · Building chains: 5 min · Reviewing chains: 4 min")).toBeTruthy();
+    expect(screen.getByText("Thyroid basics v1.1.0 · Building chains: 5 min · Reviewing chains: 4 min · Feedback survey: on")).toBeTruthy();
 
     await user.selectOptions(building, "No timer – I'll move them on");
     await user.selectOptions(reviewing, "10 min");
     await user.click(within(topics()).getByRole("radio", { name: "Diabe-teach" }));
 
-    expect(screen.getByText("Diabe-teach v1.0.0 · Building chains: no timer · Reviewing chains: 10 min")).toBeTruthy();
+    expect(screen.getByText("Diabe-teach v1.0.0 · Building chains: no timer · Reviewing chains: 10 min · Feedback survey: on")).toBeTruthy();
   });
 
   it("starts the game with exactly the decided body and the Account Token", async () => {
@@ -147,6 +148,7 @@ describe("teacher starts a Classroom Game from Game Setup (react-game-setup 01)"
         posttestSec: null,
         feedbackSurveySec: null,
       },
+      includeSurvey: true,
     });
   });
 
@@ -222,6 +224,7 @@ describe("game Setup refusals and edge cases are explained (react-game-setup 02)
 
   it("with no packs to pick, links to creating one", async () => {
     installFakeFetch({
+      ...pinnedPackReplies(),
       "GET /api/v1/accounts/me": me,
       "GET /api/v1/packs": packListReply([archivedPack]),
     });
@@ -303,5 +306,70 @@ describe("game Setup refusals and edge cases are explained (react-game-setup 02)
     await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
     expect((await screen.findByRole("alert")).textContent)
       .toBe("Your sign-in was not accepted (expired or signed out elsewhere). Sign in again.");
+  });
+});
+
+function surveyBox(): HTMLInputElement {
+  return screen.getByRole("checkbox", { name: "Include a feedback survey" });
+}
+
+function createBody(requests: { method: string; path: string; body: unknown }[]) {
+  return requests.find(r => r.method === "POST" && r.path === "/api/v1/sessions")?.body;
+}
+
+describe("teacher chooses whether the game ends with a feedback survey (react-survey 02)", () => {
+  const noSurveyPack = packListItem({ id: "renal-basics", title: "Renal basics", hasPerceptionSurvey: false });
+
+  it("ticks \"Include a feedback survey\" by default, says so in the summary, and sends includeSurvey true", async () => {
+    const { requests, user } = await openSetup("/setup?packId=thyroid-basics", [thyroidPack], {
+      "POST /api/v1/sessions": createReply("ses_9", "K7Q2MX", "cap.instructor"),
+      "GET /api/v1/sessions/ses_9": pending,
+    });
+
+    expect(surveyBox().checked).toBe(true);
+    expect(surveyBox().disabled).toBe(false);
+    expect(screen.getByText("Thyroid basics v1.1.0 · Building chains: 5 min · Reviewing chains: 4 min · Feedback survey: on")).toBeTruthy();
+
+    await user.click(startButton());
+
+    await waitFor(() => expect(createBody(requests)).toMatchObject({ includeSurvey: true }));
+  });
+
+  it("sends includeSurvey false when the teacher unticks it, and the summary says it is off", async () => {
+    const { requests, user } = await openSetup("/setup?packId=thyroid-basics", [thyroidPack], {
+      "POST /api/v1/sessions": createReply("ses_9", "K7Q2MX", "cap.instructor"),
+      "GET /api/v1/sessions/ses_9": pending,
+    });
+
+    await user.click(surveyBox());
+    expect(screen.getByText("Thyroid basics v1.1.0 · Building chains: 5 min · Reviewing chains: 4 min · Feedback survey: off")).toBeTruthy();
+    await user.click(startButton());
+
+    await waitFor(() => expect(createBody(requests)).toMatchObject({ includeSurvey: false }));
+  });
+
+  it("turns the choice off and disables it for a pack without a survey, says why, and sends includeSurvey false", async () => {
+    const { requests, user } = await openSetup("/setup?packId=renal-basics", [thyroidPack, noSurveyPack], {
+      "POST /api/v1/sessions": createReply("ses_9", "K7Q2MX", "cap.instructor"),
+      "GET /api/v1/sessions/ses_9": pending,
+    });
+
+    expect(surveyBox().checked).toBe(false);
+    expect(surveyBox().disabled).toBe(true);
+    expect(screen.getByText("This pack has no survey.")).toBeTruthy();
+    expect(screen.getByText(/· Feedback survey: off$/)).toBeTruthy();
+    await user.click(startButton());
+
+    await waitFor(() => expect(createBody(requests)).toMatchObject({ includeSurvey: false }));
+  });
+
+  it("keeps the teacher's choice when they switch to a pack with a survey", async () => {
+    const { user } = await openSetup("/setup?packId=renal-basics", [thyroidPack, noSurveyPack]);
+
+    await user.click(within(topics()).getByRole("radio", { name: "Thyroid basics" }));
+
+    expect(surveyBox().checked).toBe(true);
+    expect(surveyBox().disabled).toBe(false);
+    expect(screen.queryByText("This pack has no survey.")).toBeNull();
   });
 });

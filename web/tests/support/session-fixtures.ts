@@ -10,6 +10,7 @@ export interface Learner {
   participantId: string;
   displayName: string;
   leftAt?: string | null;
+  surveySubmitted?: boolean;
 }
 
 export const asha: Learner = { participantId: "par_asha", displayName: "Asha" };
@@ -23,6 +24,7 @@ export interface SessionStateOverrides {
   phaseStartedAt?: string;
   phaseEndsAt?: string | null;
   activeBoard?: ReturnType<typeof boardView> | null;
+  includeSurvey?: boolean;
 }
 
 export interface GridCell {
@@ -156,6 +158,18 @@ export function standingsReply(roundNumber: number, standings: ReturnType<typeof
   };
 }
 
+// A 201 submitPerceptionSurvey reply: `{ participantId, recordedItemCount, submittedAt }`.
+export function surveyReceiptReply(learner: Learner, recordedItemCount = 3, submittedAt = "2026-11-27T09:40:00.000Z"): FakeReply {
+  return {
+    status: 201,
+    body: {
+      participantId: learner.participantId,
+      recordedItemCount,
+      submittedAt,
+    },
+  };
+}
+
 // A docs/api/openapi.yaml PublicSessionState.
 export function sessionState(
   sessionId: string,
@@ -169,6 +183,7 @@ export function sessionState(
     displayName: learner.displayName,
     joinedAt: "2026-11-27T09:00:00.000Z",
     leftAt: learner.leftAt ?? null,
+    surveySubmitted: learner.surveySubmitted ?? false,
   }));
   return {
     sessionId,
@@ -184,6 +199,7 @@ export function sessionState(
     activeBoard: null,
     participantCount: participants.filter(p => p.leftAt === null).length,
     participants,
+    includeSurvey: true,
     ...overrides,
   };
 }
@@ -353,6 +369,14 @@ export function instructorAnalyticsReply(cohort = cohortSummary()): FakeReply {
   return {
     status: 200,
     body: { role: "instructor", cohortSummary: cohort },
+  };
+}
+
+// The reply the Lobby and the trial round need for How to play: the default state's pinned
+// diabe-teach 1.0.0.
+export function pinnedPackReplies(): Record<string, FakeReply> {
+  return {
+    "GET /api/v1/packs/diabe-teach/versions/1.0.0": packDetailReply(packDetail({ id: "diabe-teach", version: "1.0.0" })),
   };
 }
 

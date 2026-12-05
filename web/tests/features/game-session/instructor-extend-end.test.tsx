@@ -1,3 +1,4 @@
+import type { PhaseIdentifier } from "../../../src/domain/session-phase.ts";
 import type { FakeClock } from "../../support/fake-clock.ts";
 import type { FakeAnswer, FakeReply, RecordedRequest } from "../../support/fake-fetch.ts";
 import type { SessionStateOverrides } from "../../support/session-fixtures.ts";
@@ -6,7 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeClock } from "../../support/fake-clock.ts";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { renderApp } from "../../support/render-app.tsx";
-import { asha, chainsReply, instructorResultsReplies, seatIn, standingsReply, stateReply } from "../../support/session-fixtures.ts";
+import { asha, seatIn, stateReply } from "../../support/session-fixtures.ts";
+import { sessionScreenReplies } from "../../support/session-replies.ts";
 
 const STATE = "GET /api/v1/sessions/ses_1";
 const EXTEND = "POST /api/v1/sessions/ses_1/phase/extend";
@@ -31,17 +33,16 @@ function sent(requests: RecordedRequest[], key: string): RecordedRequest[] {
   return requests.filter(request => `${request.method} ${request.path}` === key);
 }
 
-function openGame(phase: string, overrides: SessionStateOverrides, actions: Record<string, FakeAnswer> = {}, now = "2026-11-27T09:03:00.000Z") {
+function openGame(phase: PhaseIdentifier, overrides: SessionStateOverrides, actions: Record<string, FakeAnswer> = {}, now = "2026-11-27T09:03:00.000Z") {
   clock = installFakeClock(now);
   seatIn("ses_1", "instructor");
   const requests = installFakeFetch({
-    [STATE]: stateReply("ses_1", "K7Q2MX", [asha], phase, overrides),
-    // Ending the game shows the class Results, which read the analytics and the pinned pack.
-    ...instructorResultsReplies(),
-    // The round summary shows the round's standings and, for the teacher, the round's chains.
-    "GET /api/v1/sessions/ses_1/rounds/1/standings": standingsReply(1),
-    "GET /api/v1/sessions/ses_1/rounds/1/chains": chainsReply(1),
-    ...actions,
+    // Ending the game shows the class Results.
+    ...sessionScreenReplies("completed", "instructor"),
+    ...sessionScreenReplies(phase, "instructor", {
+      [STATE]: stateReply("ses_1", "K7Q2MX", [asha], phase, overrides),
+      ...actions,
+    }),
   });
   renderApp("/sessions/ses_1");
   return requests;

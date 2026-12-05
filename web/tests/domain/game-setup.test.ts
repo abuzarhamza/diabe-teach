@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  includesSurvey,
+  NO_SURVEY_SENTENCE,
   REQUESTED_PACK_UNUSABLE,
   requestedPackUnusable,
   setupRefusalSentence,
@@ -13,6 +15,7 @@ const pack = {
   cardCount: 30,
   isArchived: false,
   isSystemPack: false,
+  hasPerceptionSurvey: true,
   boardConfig: { rows: 7, cols: 7, minChainLength: 4 },
 };
 
@@ -58,5 +61,17 @@ describe("requestedPackUnusable", () => {
     expect(requestedPackUnusable([pack], "thyroid-basics")).toBe(false);
     expect(requestedPackUnusable([pack], null)).toBe(false);
     expect(REQUESTED_PACK_UNUSABLE).toMatch(/can't be used/);
+  });
+});
+
+describe("the feedback survey choice", () => {
+  it("includes the survey when the teacher wants it and the pack has one", () => {
+    expect(includesSurvey(pack, true)).toBe(true);
+    expect(includesSurvey(pack, false)).toBe(false);
+  });
+
+  it("never includes it for a pack without a survey, and says why", () => {
+    expect(includesSurvey({ ...pack, hasPerceptionSurvey: false }, true)).toBe(false);
+    expect(NO_SURVEY_SENTENCE).toBe("This pack has no survey.");
   });
 });

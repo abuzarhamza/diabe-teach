@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { renderApp } from "../../support/render-app.tsx";
 import { asha, bilal, boardView, chainsReply, instructorVerdict, peerVote, roundStanding, seatIn, standingsReply, stateReply, submittedChain } from "../../support/session-fixtures.ts";
+import { sessionScreenReplies } from "../../support/session-replies.ts";
 
 const chen: Learner = { participantId: "par_chen", displayName: "Chen" };
 const dana: Learner = { participantId: "par_dana", displayName: "Dana" };
@@ -42,14 +43,13 @@ function openSummary({ role = "participant", learner = asha, learners = [asha, b
   seatIn("ses_1", role, role === "participant"
     ? learner
     : null);
-  const requests = installFakeFetch({
+  const requests = installFakeFetch(sessionScreenReplies(`round-${roundNumber}:round-summary`, role, {
     [STATE]: stateReply("ses_1", "K7Q2MX", learners, `round-${roundNumber}:round-summary`, {
       ...summaryOf(roundNumber),
       ...state,
     }),
-    [`GET /api/v1/sessions/ses_1/rounds/${roundNumber}/chains`]: chainsReply(roundNumber),
     ...replies,
-  });
+  }));
   renderApp("/sessions/ses_1");
   return requests;
 }
@@ -510,7 +510,7 @@ describe("the teacher's summary shows the chains and what was never checked (rea
 
   it.each([
     [1, "Start Round 2 · new board →"],
-    [2, "Start the post-test →"],
+    [2, "Start the feedback survey →"],
   ] as const)("offers no +1 min in Round %i's summary, and Next reads %s", async (roundNumber, next) => {
     openSummary({
       role: "instructor",

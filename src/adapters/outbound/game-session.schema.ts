@@ -228,6 +228,9 @@ export const gameSessionSchema = new Schema(
     // Round 1's board seed given at creation. Sessions stored before boards
     // have neither field and load with no seed and no boards.
     creationSeed: { type: String, default: null },
+    // Whether the game ends with the feedback survey. Sessions stored before
+    // the choice existed have no field and load as true.
+    includeSurvey: { type: Boolean, default: true },
     roundBoards: {
       type: [roundBoardSchema],
       default: [],

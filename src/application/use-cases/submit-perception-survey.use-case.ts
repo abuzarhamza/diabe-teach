@@ -113,7 +113,7 @@ export class SubmitPerceptionSurveyUseCase implements SubmitPerceptionSurveyUseC
 
   #validatePhase(session: GameSession): void {
     if (session.currentPhase !== "feedback-survey") {
-      throw new PhaseClosedForSubmissionsError(session.currentPhase);
+      throw new PhaseClosedForSubmissionsError(session.currentPhase, { submission: "perception-survey" });
     }
   }
 

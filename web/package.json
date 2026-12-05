@@ -18,7 +18,9 @@
     "@tanstack/react-query": "^5.69.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-router": "^7.4.0"
+    "react-router": "^7.4.0",
+    "seedrandom": "^3.0.5",
+    "word-count": "^0.3.1"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
@@ -29,6 +31,7 @@
     "@types/jsdom": "^30.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/seedrandom": "^3.0.8",
     "@vitejs/plugin-react": "^4.3.4",
     "eslint": "^10.13.0",
     "eslint-plugin-react-hooks": "^7.0.1",

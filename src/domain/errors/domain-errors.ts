@@ -120,7 +120,8 @@ export class PhaseClosedForSubmissionsError extends DomainError {
   // Without `reason`, the current phase does not accept submissions at all.
   // `phaseEndsAt` means the phase's deadline (plus the grace period) passed;
   // `requestedRoundNumber` means the chain was sent to a round that is not
-  // the active one.
+  // the active one; `submission: "perception-survey"` means a survey was sent
+  // outside the feedback-survey phase (same code, its own message).
   public constructor(currentPhase: string, reason?: PhaseClosedReason) {
     super(
       PhaseClosedForSubmissionsError.#message(currentPhase, reason),
@@ -132,6 +133,9 @@ export class PhaseClosedForSubmissionsError extends DomainError {
     if (reason === undefined) {
       return `Chain submissions are not allowed during phase '${currentPhase}'.`;
     }
+    if ("submission" in reason) {
+      return `The perception survey is not open during phase '${currentPhase}'.`;
+    }
     if ("phaseEndsAt" in reason) {
       return `Chain submissions for phase '${currentPhase}' are closed: the phase ended at ${reason.phaseEndsAt.toISOString()} (plus a ${reason.gracePeriodSec}s grace period).`;
     }
@@ -139,7 +143,7 @@ export class PhaseClosedForSubmissionsError extends DomainError {
   }
 
   static #details(currentPhase: string, reason?: PhaseClosedReason): Record<string, unknown> {
-    if (reason === undefined) {
+    if (reason === undefined || "submission" in reason) {
       return { currentPhase };
     }
     if ("phaseEndsAt" in reason) {

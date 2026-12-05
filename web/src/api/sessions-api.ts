@@ -3,6 +3,7 @@
 // the Account Token (ADR-0007).
 
 import type { ChainSubmission, Cell as GridCoord } from "../domain/chain-path.ts";
+import type { SurveySubmission } from "../domain/feedback-survey.ts";
 import type { PhaseIdentifier } from "../domain/session-phase.ts";
 import type { ApiAuth } from "./http-client.ts";
 import type { KeywordCard } from "./packs-api.ts";
@@ -17,6 +18,8 @@ export interface SessionParticipantView {
   joinedAt: string;
   // null while the learner is still in the session.
   leftAt: string | null;
+  // True once this learner's perception survey is recorded (the answers themselves are never readable).
+  surveySubmitted: boolean;
 }
 
 // docs/api/openapi.yaml BoardCellView: the Keyword Card at one cell of a round's board.
@@ -52,6 +55,9 @@ export interface PublicSessionState {
   activeBoard: BoardGridView | null;
   participantCount: number;
   participants: SessionParticipantView[];
+  // The teacher's Game Setup choice: whether the game ends with the feedback survey. The server does not
+  // enforce it; the web's Next follows it at Round 2's end (react-survey spec).
+  includeSurvey: boolean;
 }
 
 interface JoinSessionResponse {
@@ -274,6 +280,8 @@ export interface CreateSessionRequest {
   timerConfig?: SessionTimerConfig;
   seed?: string;
   creatorDisplayName?: string;
+  // Default true.
+  includeSurvey?: boolean;
 }
 
 // docs/api/openapi.yaml CreateSessionResponse. participantId and participantToken are set for solo only.
@@ -376,6 +384,22 @@ export type SessionAnalyticsResponse
 // It works in any phase; the numbers can still change at `completed` (late rulings, learners leaving).
 export async function getSessionAnalytics(sessionId: string): Promise<SessionAnalyticsResponse> {
   return apiRequest<SessionAnalyticsResponse>("GET", `/api/v1/sessions/${encodeURIComponent(sessionId)}/analytics`, {
+    auth: seatAuth(sessionId),
+  });
+}
+
+// docs/api/openapi.yaml submitPerceptionSurvey 201 receipt. No ratings or comments are echoed back.
+export interface SurveySubmissionReceipt {
+  participantId: string;
+  recordedItemCount: number;
+  submittedAt: string;
+}
+
+// POST /api/v1/sessions/{sessionId}/survey (201), submitPerceptionSurvey, with this tab's participant seat.
+// `comments` is trimmed and omitted when blank (feedback-survey.ts `surveySubmission`).
+export async function submitSurvey(sessionId: string, submission: SurveySubmission): Promise<SurveySubmissionReceipt> {
+  return apiRequest<SurveySubmissionReceipt>("POST", `/api/v1/sessions/${encodeURIComponent(sessionId)}/survey`, {
+    body: submission,
     auth: seatAuth(sessionId),
   });
 }

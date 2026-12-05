@@ -1,12 +1,14 @@
-import type { AdjudicationRequest, JoinedSession, PublicSessionState, RoundChains, RoundStandings, SessionAnalyticsResponse } from "../../api/sessions-api.ts";
+import type { AdjudicationRequest, JoinedSession, PublicSessionState, RoundChains, RoundStandings, SessionAnalyticsResponse, SurveySubmissionReceipt } from "../../api/sessions-api.ts";
 import type { ChainSubmission } from "../../domain/chain-path.ts";
+import type { SurveySubmission } from "../../domain/feedback-survey.ts";
 import type { RoundTimers } from "../../domain/game-setup.ts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { ApiHttpError } from "../../api/http-client.ts";
 import { clearSeat } from "../../api/session-seat-store.ts";
-import { adjudicateChain, advancePhase, createSession, endSession, extendPhase, getRoundStandings, getSessionAnalytics, getSessionState, joinSession, leaveSession, listRoundChains, submitChain } from "../../api/sessions-api.ts";
+import { adjudicateChain, advancePhase, createSession, endSession, extendPhase, getRoundStandings, getSessionAnalytics, getSessionState, joinSession, leaveSession, listRoundChains, submitChain, submitSurvey } from "../../api/sessions-api.ts";
 import { isSeatRefused } from "../../domain/chain-path.ts";
+import { isSurveyAlreadySubmitted } from "../../domain/feedback-survey.ts";
 import { classroomGameRequest } from "../../domain/game-setup.ts";
 import { phaseActionRefusal } from "../../domain/phase-actions.ts";
 import { useSessionSeat } from "./use-session-seat.ts";
@@ -64,6 +66,7 @@ export function useSessionState(sessionId: string) {
 export interface ClassroomGameChoices {
   packId: string;
   timers: RoundTimers;
+  includeSurvey: boolean;
 }
 
 export interface CreateGameCallbacks {
@@ -76,8 +79,8 @@ export interface CreateGameCallbacks {
 export function useCreateClassroomGame({ onSuccess }: CreateGameCallbacks) {
   const queryClient = useQueryClient();
   return useMutation<JoinedSession, ApiHttpError, ClassroomGameChoices>({
-    // The call `mutate({ packId, timers })` makes, with the fixed Classroom Game body.
-    mutationFn: ({ packId, timers }) => createSession(classroomGameRequest(packId, timers)),
+    // The call `mutate({ packId, timers, includeSurvey })` makes, with the fixed Classroom Game body.
+    mutationFn: ({ packId, timers, includeSurvey }) => createSession(classroomGameRequest(packId, timers, includeSurvey)),
     // Runs once the game exists and the seat is stored: cache its state, then hand over to the screen.
     onSuccess: (created) => {
       queryClient.setQueryData(sessionStateKey(created.seat.sessionId, created.seat.token), created.state);
@@ -89,14 +92,18 @@ export function useCreateClassroomGame({ onSuccess }: CreateGameCallbacks) {
 // An instructor phase action (advance, +1 min, end) that answers with the new state. The reply's state
 // goes straight into the cache, so this screen updates without waiting for the poll (learners follow on
 // theirs). A "moved on" 409 asks for the state again; a 403 forgets the seat the server no longer
-// accepts, so the Session Shell shows its no-seat screen.
-function usePhaseAction(sessionId: string, call: (sessionId: string) => Promise<PublicSessionState>) {
+// accepts, so the Session Shell shows its no-seat screen. `call` may `show` a state it passes through on
+// the way (advancing into the feedback survey shows Post-test first).
+function usePhaseAction(
+  sessionId: string,
+  call: (sessionId: string, show: (state: PublicSessionState) => void) => Promise<PublicSessionState>,
+) {
   const queryClient = useQueryClient();
   const seat = useSessionSeat(sessionId);
   const key = sessionStateKey(sessionId, seat?.token);
   return useMutation<PublicSessionState, ApiHttpError, void>({
     // The call `mutate()` makes.
-    mutationFn: () => call(sessionId),
+    mutationFn: () => call(sessionId, state => queryClient.setQueryData(key, state)),
     // Runs once the server has changed the game: show it at once.
     onSuccess: (state) => {
       queryClient.setQueryData(key, state);
@@ -115,6 +122,22 @@ function usePhaseAction(sessionId: string, call: (sessionId: string) => Promise<
 // Move the class to the next phase: POST /phase { action: "advance" }.
 export function useAdvancePhase(sessionId: string) {
   return usePhaseAction(sessionId, advancePhase);
+}
+
+// From Round 2's results into the feedback survey (react-survey spec): two advances in sequence, through
+// Post-test, so the class never sees a Post-test screen. Post-test's state is shown as soon as it arrives, so
+// if the second advance fails the game sits in Post-test, whose Next starts the survey. The second advance
+// is sent only if the first really landed in Post-test (someone else may have moved the game).
+async function advanceIntoSurvey(sessionId: string, show: (state: PublicSessionState) => void) {
+  const posttest = await advancePhase(sessionId);
+  if (posttest.currentPhase !== "posttest")
+    return posttest;
+  show(posttest);
+  return advancePhase(sessionId);
+}
+
+export function useAdvanceIntoSurvey(sessionId: string) {
+  return usePhaseAction(sessionId, advanceIntoSurvey);
 }
 
 // Give the current timed phase one more minute: POST /phase/extend { seconds: 60 }.
@@ -303,5 +326,33 @@ export function useRoundStandings(sessionId: string, roundNumber: number) {
     },
     enabled: seat !== null,
     refetchInterval: SESSION_POLL_MS,
+  });
+}
+
+// Submit the learner's perception survey: POST /survey with the participant seat. On the 201 (or a 409
+// SURVEY_ALREADY_SUBMITTED, which means the answers are already in) the session state is asked for again,
+// so `surveySubmitted` catches up without waiting for the poll. A 403 FORBIDDEN_ROLE forgets the seat the
+// server no longer accepts, so the Session Shell shows its no-seat screen; every other refusal keeps the
+// seat (the view explains it).
+export function useSubmitSurvey(sessionId: string) {
+  const queryClient = useQueryClient();
+  const seat = useSessionSeat(sessionId);
+  const key = sessionStateKey(sessionId, seat?.token);
+  return useMutation<SurveySubmissionReceipt, ApiHttpError, SurveySubmission>({
+    // The call `mutate(submission)` makes.
+    mutationFn: submission => submitSurvey(sessionId, submission),
+    // Runs once the server has recorded the survey.
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: key });
+    },
+    // Runs when the server refuses the survey or cannot be reached.
+    onError: (error) => {
+      if (isSeatRefused(error)) {
+        clearSeat(sessionId);
+        return;
+      }
+      if (isSurveyAlreadySubmitted(error))
+        void queryClient.invalidateQueries({ queryKey: key });
+    },
   });
 }

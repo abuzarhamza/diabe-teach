@@ -115,6 +115,7 @@ function fullyPopulatedSnapshot(sessionId: string, roomCode: string): GameSessio
     activeRoundNumber: 2,
     createdAt: new Date("2026-03-01T09:00:00.000Z"),
     creationSeed: "creation-seed",
+    includeSurvey: false,
     chains: [
       {
         chainId: "chain-1",
@@ -552,6 +553,7 @@ function defineGameSessionRepositoryContract(
       expect(loaded?.packId).toBe("diabe-teach");
       expect(loaded?.packVersion).toBeNull();
       expect(loaded?.ownerAccountId).toBeNull();
+      expect(loaded?.includeSurvey).toBe(true);
     });
 
     it("stores a session created without a seed with no creation seed and no boards", async () => {

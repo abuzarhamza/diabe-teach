@@ -328,3 +328,60 @@ The user asked for implementation after publishing the tickets ("chief-of-staff 
 - **Full verify run:** 12 of 16 features passed. Four were NOT RUN because the agent hit the usage limit: pack-editor, round-summary-standings-three-tabs, results-learner-report and results-teacher-class. round-summary-standings-three-tabs passed in the maintain pass above. No product bugs or skill drift found. Evidence: `.verification/full-web-2026-11-30-rs/`. Claude checked it for tokens and found none.
 - **2026-12-03:** PRs #9 and #10 were merged into their stack bases (`feat/api-completion`, `feat/react-login-screen`), not into `main`. They had never been retargeted after #8 merged, so `main` (`a8c9c61`) had no React web app. Claude pruned 4 merged local branches, fast-forwarded local `main`, and pushed the 5 unmerged stacked branches (game-setup, chain-mapping, adjudication, results, round-summary). A secret scan of the diff against `main` found nothing. **Lesson:** after a stacked PR merges, retarget the next one to `main` straight away.
 - **2026-12-03:** PRs #11–#15 were opened, **all with base `main`** so a merge can't land on a stack branch again: #11 game-setup (it also carries #9/#10's work), #12 chain-mapping, #13 adjudication, #14 results, #15 round-summary. Merge in that order.
+
+## 2026-12-03: Trial Orientation spec and tickets (react-web-ui 07)
+
+- **Research.** Agent `research-07` (Herdr `t2b`) wrote `.scratch/research/orientation-api-contract.md`, as of `3bf321a`. Findings:
+  - The built-in pack holds the paper's Figure 2 calibration board and 3 Calibration Examples (2 valid, 1 invalid).
+  - No session route carries them.
+  - There is no orientation write.
+  - The paper's trial round was hands-on practice, coached by the instructor.
+  - `invalidReason` is optional in the contract, required in the domain, and missing from the web type.
+- **Spec and tickets.** The spec `.scratch/react-orientation/spec.md` and tickets 01–03 were approved unchanged.
+
+## 2026-12-05: react-orientation 01–03 (TDD), a test-support fix, the maintain pass and a full verify run
+
+- **Branch:** `feat/react-orientation`, cut from `main` at `3bf321a`.
+
+| ticket | commit | tests | live result |
+|---|---|---|---|
+| 01 How to play, in the Lobby and the trial round | `083c26f` | 1489 | BDD `teacher-account-journey` 16/16 |
+| 02 Worked examples on the calibration board | `f922888` | 1502 | Chain C's broken step marked |
+| 03 Practice board | `69f4e22` | 1521 | the learner's practice chain passed; no practice request reached the server |
+
+- **Test-support fix, `aac4e4a`.** A shared `sessionScreenReplies(phase, role)` now supplies the fake replies each session screen needs. 15 test files were migrated; the count is now 1537. This ends the "a new request breaks dozens of tests" problem, which hit four features in a row. It also found one test whose state rendered the placeholder screen instead of the round summary its name says.
+- **Maintain pass, `7446c35`.** Outcome: "changed".
+  - Added `trial-orientation-two-tabs`.
+  - Fixed the two drifts found by the 2026-12-03 4-feature run: the pack-editor re-archive step, and the join order of unranked learners in round-summary.
+  - Stated the exact `vweb`/`vapi` invocation.
+- **Full verify run: 17/17 passed.** Evidence: `.verification/full-web-2026-12-05-or/`. Claude checked it for tokens and found none.
+  - The first attempt (2026-12-03/04) was cut off twice when the Mac went to sleep. Claude stopped it with the skill's `cleanup.sh`, which freed the ports and deleted `vars.json`, then reran it under `caffeinate -i`.
+  - **Lesson for long agent runs:** keep the Mac awake.
+
+## 2026-12-05: Feedback Survey spec and tickets (react-web-ui 11)
+
+- **Research.** Agent `research-11` (Herdr `t2m`) found:
+  - there is no read route for survey answers, and no "submitted" flag
+  - the server accepts partial and even empty `responses` (an empty one locks the learner out)
+  - unknown ids are dropped
+  - the survey ignores its timer
+  - `INVALID_SURVEY_RESPONSE` is not in the contract and can't be reached
+  - the `PHASE_CLOSED` message says "Chain submissions…"
+  - the built-in pack holds the paper's 9 items
+- **Outcome.** The spec `.scratch/react-survey/spec.md` and tickets 01–04 were approved. The open question from 2026-11-30 (skip or hide the Post-test) is settled by the teacher's Setup choice.
+
+## 2026-12-05: react-survey 01–04 (TDD), the maintain pass and a full verify run
+
+- **Branch:** `feat/react-survey`, stacked on `feat/react-orientation` (`cbb1f2e`).
+
+| ticket | commit | tests | live result |
+|---|---|---|---|
+| 01 Session knows survey choice and answers | `b5a1621` | — | BDD `survey-journey` 7/7 on `dev:local` |
+| 02 Teacher chooses survey at Setup, Round 2's end follows | `4aa2aea` | 1559 | `sv02-20261205T1944`: survey on skips Post-test into `feedback-survey`; survey off ends straight into Results |
+| 03 Learners answer the feedback survey | `d4707fd` | 1589 | `sv03-20261205T2045`: rated all 9 statements + 7-word comment, sent 201, reloaded and kept thanks |
+| 04 Teacher sees who has answered | `99a3a33` | 1598 | `sv04-20261205T2104` (3 tabs): live update to `1 of 2` with `Asha ✓` in ~1 s, no answers shown, finished into Results |
+
+- **Maintain pass, `ae33ead`.** Outcome: "changed".
+  - Added `feedback-survey-three-tabs` (Setup toggle & disabled no-survey pack, 3-tab survey game with reload & finish, no-survey game straight to Results, Post-test waiting card & no-survey pack notice), proven live in `.verification/maintain-web-2026-12-05-sv/`.
+  - Cleared stale `"coming soon"` and `"Start the post-test →"` references in `SKILL.md`, `features/README.md`, `game-setup.md`, `round-summary-standings-three-tabs.md`, and `learner-join-lobby.md`.
+- **Full verify run: 18/18 passed.** Evidence: `.verification/full-web-2026-12-05-sv/`. Checked for tokens (0 JWTs or raw tokens found) and zero console errors across all 18 features; `cleanup.sh` freed ports 5173 and 8888 and removed `vars.json`. No product bugs or skill drift observed.

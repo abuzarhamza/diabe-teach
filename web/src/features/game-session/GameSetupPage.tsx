@@ -5,7 +5,9 @@ import { useId, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import {
   DEFAULT_ROUND_TIMERS,
+  includesSurvey,
   NO_PACKS_SENTENCE,
+  NO_SURVEY_SENTENCE,
   NO_TIMER_LABEL,
   packSetupFacts,
   playablePacks,
@@ -89,6 +91,37 @@ function TimerField({ label, value, onChange }: TimerFieldProps) {
   );
 }
 
+interface SurveyFieldProps {
+  checked: boolean;
+  // The chosen pack has no perception survey: the box is off and says why.
+  disabled: boolean;
+  onChange: (checked: boolean) => void;
+}
+
+// "Include a feedback survey": whether the game ends with the feedback survey after Round 2, or goes
+// straight to Results.
+function SurveyField({ checked, disabled, onChange }: SurveyFieldProps) {
+  const noteId = useId();
+  return (
+    <div className="field">
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={checked}
+          disabled={disabled}
+          aria-describedby={disabled
+            ? noteId
+            : undefined}
+          onChange={event => onChange(event.target.checked)}
+        />
+        {" "}
+        Include a feedback survey
+      </label>
+      {disabled && <p className="note" id={noteId}>{NO_SURVEY_SENTENCE}</p>}
+    </div>
+  );
+}
+
 // Game Setup (/setup; look from claudPoc/concept-chain/setup.html): pick a topic, set the two round timers,
 // and start a Classroom Game. The other phases are always teacher-paced. On success the teacher lands on the
 // game screen, where the Lobby shows the Room Code.
@@ -99,6 +132,8 @@ export function GameSetupPage() {
   // The pack the teacher picked; until they pick, the preselected one (?packId, or the only pack).
   const [chosenPackId, setChosenPackId] = useState<string | null>(null);
   const [timers, setTimers] = useState<RoundTimers>(DEFAULT_ROUND_TIMERS);
+  // "Include a feedback survey" as the teacher left it; a pack without a survey overrides it (includesSurvey).
+  const [wantsSurvey, setWantsSurvey] = useState(true);
   const create = useCreateClassroomGame({
     onSuccess: ({ seat }) => navigate(`/sessions/${encodeURIComponent(seat.sessionId)}`),
   });
@@ -111,6 +146,10 @@ export function GameSetupPage() {
   const playable = playablePacks(packs.data ?? []);
   const selectedPackId = chosenPackId ?? preselectedPackId(playable, requestedPackId);
   const selectedPack = playable.find(pack => pack.id === selectedPackId) ?? null;
+  const packHasNoSurvey = selectedPack !== null && !selectedPack.hasPerceptionSurvey;
+  const includeSurvey = selectedPack
+    ? includesSurvey(selectedPack, wantsSurvey)
+    : wantsSurvey;
   const noPacks = Boolean(packs.data) && playable.length === 0;
   // Until the teacher picks a topic, say why the link's pack is not chosen.
   const showRequestedRefusal = Boolean(packs.data) && !noPacks && chosenPackId === null
@@ -121,7 +160,7 @@ export function GameSetupPage() {
     if (!selectedPack || create.isPending)
       return;
     setAttemptedPack(selectedPack);
-    create.mutate({ packId: selectedPack.id, timers }, {
+    create.mutate({ packId: selectedPack.id, timers, includeSurvey }, {
       // Every refusal takes focus, so a keyboard or screen-reader user lands on it (the banner is always
       // rendered). A missing pack also refetches the list, so it is no longer offered.
       onError: (error) => {
@@ -187,7 +226,12 @@ export function GameSetupPage() {
               <span className="step" aria-hidden="true">3</span>
               Start
             </h2>
-            <p className="sum">{setupSummary(selectedPack, timers)}</p>
+            <SurveyField
+              checked={includeSurvey}
+              disabled={packHasNoSurvey}
+              onChange={setWantsSurvey}
+            />
+            <p className="sum">{setupSummary(selectedPack, timers, includeSurvey)}</p>
             <button className="btn primary start" type="submit" disabled={!selectedPack || create.isPending}>Start game</button>
             <ErrorBanner
               ref={refusalRef}

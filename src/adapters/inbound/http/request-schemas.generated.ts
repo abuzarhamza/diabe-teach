@@ -210,7 +210,8 @@ export const requestBodySchemas = {
                       "path",
                       "keywordIds",
                       "narrativeExplanation",
-                      "isValid"
+                      "isValid",
+                      "invalidReason"
                     ],
                     "properties": {
                       "id": {
@@ -526,7 +527,8 @@ export const requestBodySchemas = {
                       "path",
                       "keywordIds",
                       "narrativeExplanation",
-                      "isValid"
+                      "isValid",
+                      "invalidReason"
                     ],
                     "properties": {
                       "id": {
@@ -774,6 +776,11 @@ export const requestBodySchemas = {
         },
         "creatorDisplayName": {
           "type": "string"
+        },
+        "includeSurvey": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether the game ends with the feedback survey. Defaults to `true`. The session stores it and reports it as `PublicSessionState.includeSurvey`.\n"
         }
       }
     }

@@ -1,6 +1,7 @@
 import type { APIGatewayProxyEvent } from "aws-lambda";
 import type { LikertRating } from "../../src/domain/game-session/game-session.types.js";
 import { describe, expect, it } from "vitest";
+import { createGetSessionHandler } from "../../netlify/functions/sessions/get-session.js";
 import { createSubmitSurveyHandler } from "../../netlify/functions/sessions/submit-survey.js";
 import { FakeCapabilityTokenAdapter } from "../../src/adapters/outbound/fake-capability-token-adapter.js";
 import { InMemoryCurriculumPackRepository } from "../../src/adapters/outbound/in-memory-curriculum-pack-repository.js";
@@ -533,6 +534,34 @@ describe("pOST /api/v1/sessions/{sessionId}/survey", () => {
       const body = JSON.parse(response.body);
       expect(body.code).toBe("PHASE_CLOSED_FOR_SUBMISSIONS");
     });
+
+    it("names the survey, not chains, in the refusal message (react-survey 01)", async () => {
+      const session = makePosttestSession();
+      const participant = session.addParticipant("Kate");
+      const tokenAdapter = new FakeCapabilityTokenAdapter();
+      const token = await tokenAdapter.signToken({
+        role: "participant",
+        sessionId: session.sessionId.value,
+        participantId: participant.participantId,
+      });
+      const handler = createSubmitSurveyHandler({
+        sessionRepo: new InMemoryGameSessionRepository([session]),
+        packRepo: new InMemoryCurriculumPackRepository(),
+        tokenVerifier: tokenAdapter,
+      });
+
+      const response = await handler(
+        makeEvent(session.sessionId.value, {
+          responses: makeAllResponses(),
+        }, { authorization: `Bearer ${token}` }),
+        {} as never,
+      );
+
+      const body = JSON.parse(response.body);
+      expect(body.code).toBe("PHASE_CLOSED_FOR_SUBMISSIONS");
+      expect(body.message).toBe("The perception survey is not open during phase 'posttest'.");
+      expect(body.details).toEqual({ currentPhase: "posttest" });
+    });
   });
 
   describe("duplicate submission prevention", () => {
@@ -600,8 +629,35 @@ describe("pOST /api/v1/sessions/{sessionId}/survey", () => {
       };
       const storedResponseOf = async (participantId: string) =>
         (await sessionRepo.findById(session.sessionId))?.getSurveyResponse(participantId);
-      return { alice, bob, submit, storedResponseOf };
+      const surveySubmittedByName = async (): Promise<Record<string, boolean>> => {
+        const token = await tokenAdapter.signToken({ role: "instructor", sessionId: session.sessionId.value });
+        const response = await createGetSessionHandler({ sessionRepo, tokenVerifier: tokenAdapter })({
+          ...makeEvent(session.sessionId.value, {}, { authorization: `Bearer ${token}` }),
+          httpMethod: "GET",
+          path: `/api/v1/sessions/${session.sessionId.value}`,
+          body: null,
+        }, {} as never);
+        const { state } = JSON.parse(response!.body) as {
+          state: { participants: { displayName: string; surveySubmitted: boolean }[] };
+        };
+        return Object.fromEntries(state.participants.map(p => [p.displayName, p.surveySubmitted]));
+      };
+      return {
+        alice,
+        bob,
+        submit,
+        storedResponseOf,
+        surveySubmittedByName,
+      };
     }
+
+    it("shows in the state which learner has submitted: nobody before, then only that learner (react-survey 01)", async () => {
+      const { alice, submit, surveySubmittedByName } = setUpTwoParticipants();
+
+      expect(await surveySubmittedByName()).toEqual({ Alice: false, Bob: false });
+      await submit(alice.participantId, makeAllResponses());
+      expect(await surveySubmittedByName()).toEqual({ Alice: true, Bob: false });
+    });
 
     it("accepts a survey from each of two participants", async () => {
       const { alice, bob, submit } = setUpTwoParticipants();

@@ -32,3 +32,18 @@
   - a small server fix: a 400 for a bad round number, and no extending a round summary
 
   The user also asked that the **OpenAPI contract be updated together with the spec**. Claude wrote only today's true behaviour into it then; the 400 and 409 wait for the server change, so the contract never runs ahead of the code.
+- **2026-12-03:** Trial Orientation spec (`.scratch/react-orientation/spec.md`), written with `research` (agent `research-07`, note `.scratch/research/orientation-api-contract.md`, as of `3bf321a`) and then `to-spec`. The user chose:
+  - the pack's Calibration Examples plus a **browser-only practice board** (the paper's trial round was hands-on)
+  - rules built from the pack for packs without examples
+  - the same screen for the teacher, so it can be projected
+  - How to play in the Lobby too
+
+  The user approved the 3 tickets and asked for them to be implemented in Herdr with TDD, the maintain pass and a full verify run. The work is on branch `feat/react-orientation`, off `main`.
+- **2026-12-05:** Feedback Survey spec (`.scratch/react-survey/spec.md`), written with `research` (agent `research-11`, note `.scratch/research/survey-api-contract.md`, as of `cbb1f2e`), then `to-spec` and `to-tickets`. The user said **"teacher may start a survey or skip it"** and chose:
+  - the choice is made **at Game Setup** (`includeSurvey`, stored on the session)
+  - a small server change adds `includeSurvey` and per-learner `surveySubmitted` to the state
+  - **no phase change on the server:** the web passes through Post-test, and "skip" ends into Results
+  - the paper's five scale labels
+  - every statement must be rated
+
+  The user approved 4 tickets and asked for them to be implemented in Herdr. Branch `feat/react-survey`, stacked on PR #16.

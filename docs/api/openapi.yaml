@@ -1332,6 +1332,18 @@ paths:
       operationId: submitPerceptionSurvey
       tags: [Assessments & Analytics]
       summary: Submit 5-point Likert perception survey ratings
+      description: >
+        Records one learner's perception survey. Only a participant may call
+        it: an instructor token gets 403 FORBIDDEN_ROLE. The item ids are those
+        of the session's pinned Pack Version (`perceptionSurvey.items`). Any
+        subset of known item ids is recorded; unknown ids are dropped, and
+        `recordedItemCount` counts only the kept ones. An empty `responses`
+        object is accepted and records 0 items. The survey is open for as long
+        as the session is in the `feedback-survey` phase: `phaseEndsAt` does
+        not close it, only leaving the phase does. Each learner submits once;
+        a second submission gets 409 SURVEY_ALREADY_SUBMITTED. Once recorded,
+        the learner's `surveySubmitted` in the session state turns true; the
+        ratings and comments are never readable through the API.
       security:
         - BearerAuth: []
       parameters:
@@ -1372,7 +1384,9 @@ paths:
           description: >-
             SURVEY_ALREADY_SUBMITTED. This participant has already submitted the perception survey.
 
-            PHASE_CLOSED_FOR_SUBMISSIONS. The session is not in the feedback-survey phase.
+            PHASE_CLOSED_FOR_SUBMISSIONS. The session is not in the
+            feedback-survey phase (`details.currentPhase` names the phase it
+            is in).
 
             CONCURRENT_UPDATE_CONFLICT. Other requests kept changing the Game
             Session while this one was being saved, and it still conflicted
@@ -1736,7 +1750,7 @@ components:
 
     CalibrationExample:
       type: object
-      required: [id, title, path, keywordIds, narrativeExplanation, isValid]
+      required: [id, title, path, keywordIds, narrativeExplanation, isValid, invalidReason]
       properties:
         id:
           type: string
@@ -2052,6 +2066,13 @@ components:
             random seed. Round 2 never uses this seed.
         creatorDisplayName:
           type: string
+        includeSurvey:
+          type: boolean
+          default: true
+          description: >
+            Whether the game ends with the feedback survey. Defaults to
+            `true`. The session stores it and reports it as
+            `PublicSessionState.includeSurvey`.
 
     CreateSessionResponse:
       type: object
@@ -2149,6 +2170,7 @@ components:
         - participantCount
         - participants
         - activeBoard
+        - includeSurvey
       properties:
         sessionId:
           type: string
@@ -2210,12 +2232,18 @@ components:
             state the screens already poll.
           items:
             $ref: "#/components/schemas/SessionParticipantView"
+        includeSurvey:
+          type: boolean
+          description: >
+            Whether the game ends with the feedback survey, as chosen when the
+            session was created. `true` for sessions stored before the choice
+            existed.
 
     SessionParticipantView:
       type: object
       description: >
         One learner in a Game Session. Carries no email or account id.
-      required: [participantId, displayName, joinedAt, leftAt]
+      required: [participantId, displayName, joinedAt, leftAt, surveySubmitted]
       properties:
         participantId:
           type: string
@@ -2230,6 +2258,11 @@ components:
           description: >
             When the learner left the session; `null` while they are still
             in it.
+        surveySubmitted:
+          type: boolean
+          description: >
+            `true` once this learner's perception survey is recorded. Their
+            ratings and comments are never part of the state.
 
     TransitionPhaseRequest:
       type: object

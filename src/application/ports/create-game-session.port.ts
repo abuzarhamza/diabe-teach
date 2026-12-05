@@ -26,6 +26,8 @@ export interface CreateGameSessionCommand {
   readonly timerConfig?: Partial<SessionTimerConfig>;
   /** Seeds Round 1's board (unless the transition into Round 1 sends its own). */
   readonly seed?: string;
+  /** Whether the game ends with the feedback survey; defaults to `true`. */
+  readonly includeSurvey?: boolean;
   readonly creatorDisplayName?: string;
   /**
    * The Instructor Account whose Account Token came with the request, or
@@ -54,6 +56,8 @@ export interface PublicSessionStateDto {
   readonly participants: readonly SessionParticipantViewDto[];
   /** The active Gameplay Round's board; `null` outside the rounds. */
   readonly activeBoard: BoardGridViewDto | null;
+  /** Whether the game ends with the feedback survey (chosen at create, default true). */
+  readonly includeSurvey: boolean;
 }
 
 export interface CreateGameSessionResult {
