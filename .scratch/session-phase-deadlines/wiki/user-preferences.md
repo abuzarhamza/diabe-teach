@@ -39,3 +39,11 @@
   - How to play in the Lobby too
 
   The user approved the 3 tickets and asked for them to be implemented in Herdr with TDD, the maintain pass and a full verify run. The work is on branch `feat/react-orientation`, off `main`.
+- **2026-12-05:** Feedback Survey spec (`.scratch/react-survey/spec.md`), written with `research` (agent `research-11`, note `.scratch/research/survey-api-contract.md`, as of `cbb1f2e`), then `to-spec` and `to-tickets`. The user said **"teacher may start a survey or skip it"** and chose:
+  - the choice is made **at Game Setup** (`includeSurvey`, stored on the session)
+  - a small server change adds `includeSurvey` and per-learner `surveySubmitted` to the state
+  - **no phase change on the server:** the web passes through Post-test, and "skip" ends into Results
+  - the paper's five scale labels
+  - every statement must be rated
+
+  The user approved 4 tickets and asked for them to be implemented in Herdr. Branch `feat/react-survey`, stacked on PR #16.

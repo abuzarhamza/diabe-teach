@@ -357,3 +357,15 @@ The user asked for implementation after publishing the tickets ("chief-of-staff 
 - **Full verify run: 17/17 passed.** Evidence: `.verification/full-web-2026-12-05-or/`. Claude checked it for tokens and found none.
   - The first attempt (2026-12-03/04) was cut off twice when the Mac went to sleep. Claude stopped it with the skill's `cleanup.sh`, which freed the ports and deleted `vars.json`, then reran it under `caffeinate -i`.
   - **Lesson for long agent runs:** keep the Mac awake.
+
+## 2026-12-05: Feedback Survey spec and tickets (react-web-ui 11)
+
+- **Research.** Agent `research-11` (Herdr `t2m`) found:
+  - there is no read route for survey answers, and no "submitted" flag
+  - the server accepts partial and even empty `responses` (an empty one locks the learner out)
+  - unknown ids are dropped
+  - the survey ignores its timer
+  - `INVALID_SURVEY_RESPONSE` is not in the contract and can't be reached
+  - the `PHASE_CLOSED` message says "Chain submissions…"
+  - the built-in pack holds the paper's 9 items
+- **Outcome.** The spec `.scratch/react-survey/spec.md` and tickets 01–04 were approved. The open question from 2026-11-30 (skip or hide the Post-test) is settled by the teacher's Setup choice.
