@@ -96,6 +96,8 @@ export interface GameSessionDocument {
   createdAt: Date;
   /** Round 1's board seed given at creation. Absent on sessions stored before boards. */
   creationSeed?: string | null;
+  /** Whether the game ends with the feedback survey. Absent on sessions stored before the choice; read as true. */
+  includeSurvey?: boolean;
   /** Each Gameplay Round's dealt board. Absent on sessions stored before boards. */
   roundBoards?: RoundBoardDocument[];
   /** Optimistic-concurrency version. Absent on sessions stored before versioning (read as 0). */

@@ -106,6 +106,11 @@ export interface GameSessionProps {
    */
   readonly creationSeed?: string | null;
   /**
+   * Whether the game ends with the feedback survey. Defaults to `true`, also
+   * for sessions stored before the choice existed.
+   */
+  readonly includeSurvey?: boolean;
+  /**
    * Stored version for optimistic concurrency. New sessions start at 0;
    * sessions stored before versioning have none and load as 0.
    */
@@ -141,6 +146,7 @@ export interface GameSessionSnapshot {
   readonly activeRoundNumber: 1 | 2 | null;
   readonly createdAt: Date;
   readonly creationSeed: string | null;
+  readonly includeSurvey: boolean;
   readonly chains: readonly ConceptChainSnapshot[];
   readonly assessments: readonly AssessmentAttempt[];
   readonly surveyResponses: readonly SurveyResponse[];

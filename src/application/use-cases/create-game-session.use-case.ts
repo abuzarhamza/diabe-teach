@@ -63,6 +63,7 @@ export class CreateGameSessionUseCase implements CreateGameSessionUseCasePort {
       adjudicationMode: command.adjudicationMode,
       timerConfig: command.timerConfig,
       creationSeed: command.seed ?? null,
+      includeSurvey: command.includeSurvey ?? true,
       phaseStartedAt: now,
       createdAt: now,
     });
