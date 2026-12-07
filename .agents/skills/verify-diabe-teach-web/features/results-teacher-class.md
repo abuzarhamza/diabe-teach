@@ -6,7 +6,7 @@ At `completed` the instructor seat sees the class Results (react-results 04) in 
 
 - `class-tests`: panel "The class before and after": "Covers N learners. Learners who left the game aren't counted."; regions "Pretest" (`dl.figures`: Mean correct) and "Posttest" (Mean correct, Mean wrong guesses, Mean "I don't know" answers), whole percents. A blank mean shows "No learner took the Pretest." / "No learner took the Posttest." instead.
 - `class-topics`: panel "Chain Diversity Index": "Class average N of 7 topics" (diabe-teach has 7 domains).
-- `heatmaps`: panel "Board Neglect Heatmap": `ul.heat-key` (aria-label "Key", five steps from "Every learner used it" to "More than three quarters never used it"), then one `table.heatmap` per round with caption "Round N", column headers "Column c", row headers "Row r", cells `td.tile[data-shade=0..4]` holding the card's label and "n of N". No buttons. With no board: "No board was dealt in this game."
+- `heatmaps`: panel "Board Neglect Heatmap": `ul.heat-key` (aria-label "Key", five steps from "Every learner used it" to "More than three quarters never used it"), then one `table.heatmap` per round with caption "Round N", column headers "Column c", row headers "Row r", cells `td.tile[data-shade=0..4]` holding the card's label and "n of N". No buttons. A round no counted learner made a chain in (every cell "N of N") shows "No learner made a chain in Round N." (`p.empty`) in place of its table; if every round is empty, the intro note and the key are hidden too (react-bug-batch 05). With no board: "No board was dealt in this game."
 - `start-new`: link "Start a new game" → `/setup`; no "Keywords you never used".
 
 ## How to get to it (user POV)
@@ -28,5 +28,5 @@ Preconditions: baseline; teacher made with `vapi` sign-up and signed in through 
 ## Gotchas
 
 - The tool blocks version-shaped values ("1.0.0"): space them when recording.
-- A round in which nobody submitted a chain still has a table: every cell reads "N of N" at shade 4 (seen after an early `End game` in [instructor controls](./instructor-controls-two-browsers.md)).
+- A round in which nobody submitted a chain has no table since react-bug-batch 05: it reads "No learner made a chain in Round N." (run `bb05-empty-round`: Asha built one Round 1 chain, the teacher advanced to Round 2 build and clicked `End game`; Round 1 table plus the Round 2 sentence and the key).
 - The two learners' chains share one tile only if their picks overlap (Asha columns 1–4, Bilal 4–7 here).

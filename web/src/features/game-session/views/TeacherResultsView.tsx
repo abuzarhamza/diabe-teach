@@ -7,6 +7,7 @@ import {
   HEATMAP_KEY,
   heatmapIntensity,
   heatmapShade,
+  isEmptyRound,
   learnersCountedSentence,
   missingClassMeanSentence,
   neglectCountPhrase,
@@ -112,9 +113,11 @@ function HeatmapTable({ heatmap, participantCount }: HeatmapTableProps) {
   );
 }
 
-// The Board Neglect Heatmap, one table per round with a board, and a key for the shading.
+// The Board Neglect Heatmap, one table per round with a board, and a key for the shading. A round no
+// learner made a chain in says so instead of showing a fully shaded table (react-bug-batch 05).
 function Heatmaps({ cohort }: { cohort: CohortAnalyticsReport }) {
   const heatmaps = cohort.roundNeglectHeatmaps;
+  const anyPlayed = heatmaps.some(h => !isEmptyRound(h, cohort.participantCount));
   return (
     <section className="panel">
       <h2>Board Neglect Heatmap</h2>
@@ -122,19 +125,25 @@ function Heatmaps({ cohort }: { cohort: CohortAnalyticsReport }) {
         ? <p className="empty">No board was dealt in this game.</p>
         : (
             <>
-              <p className="note">
-                Each cell shows the keyword dealt there and how many learners never used it in a chain that
-                round. The darker the cell, the more of the class left it out.
-              </p>
-              <ul className="heat-key" aria-label="Key">
-                {HEATMAP_KEY.map(entry => (
-                  <li key={entry.shade}>
-                    <span className="heat-swatch tile" data-shade={entry.shade} aria-hidden="true" />
-                    {entry.label}
-                  </li>
-                ))}
-              </ul>
-              {heatmaps.map(h => <HeatmapTable key={h.roundNumber} heatmap={h} participantCount={cohort.participantCount} />)}
+              {anyPlayed && (
+                <>
+                  <p className="note">
+                    Each cell shows the keyword dealt there and how many learners never used it in a chain that
+                    round. The darker the cell, the more of the class left it out.
+                  </p>
+                  <ul className="heat-key" aria-label="Key">
+                    {HEATMAP_KEY.map(entry => (
+                      <li key={entry.shade}>
+                        <span className="heat-swatch tile" data-shade={entry.shade} aria-hidden="true" />
+                        {entry.label}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {heatmaps.map(h => isEmptyRound(h, cohort.participantCount)
+                ? <p key={h.roundNumber} className="empty">{`No learner made a chain in Round ${h.roundNumber}.`}</p>
+                : <HeatmapTable key={h.roundNumber} heatmap={h} participantCount={cohort.participantCount} />)}
             </>
           )}
     </section>

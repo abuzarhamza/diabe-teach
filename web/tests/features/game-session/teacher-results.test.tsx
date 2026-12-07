@@ -165,3 +165,59 @@ describe("the teacher's class Results: the Board Neglect Heatmap per round (reac
     expect(screen.queryByRole("region", { name: "The change" })).toBeNull();
   });
 });
+
+describe("the teacher's class Results: a round no learner made a chain in (react-bug-batch 05)", () => {
+  // Round 1: nobody used any card (4 of 4 everywhere). Round 2: one learner used Insulin.
+  const EMPTY_ROUND_1 = roundHeatmap(1, [
+    ["Insulin", "GLUT4"],
+    ["Liver", "HbA1c"],
+  ], [
+    [4, 4],
+    [4, 4],
+  ]);
+  const PLAYED_ROUND_2 = roundHeatmap(2, [
+    ["Liver", "Insulin"],
+    ["HbA1c", "GLUT4"],
+  ], [
+    [4, 3],
+    [4, 4],
+  ]);
+
+  it("says so in place of the empty round's table, and keeps the played round's table and the key", async () => {
+    openResults(instructorAnalyticsReply(cohortSummary({
+      participantCount: 4,
+      roundNeglectHeatmaps: [EMPTY_ROUND_1, PLAYED_ROUND_2],
+    })));
+
+    const heatmaps = await panel("Board Neglect Heatmap");
+    expect(within(heatmaps).getByText("No learner made a chain in Round 1.")).toBeTruthy();
+    expect(within(heatmaps).queryByText("No learner made a chain in Round 2.")).toBeNull();
+    const tables = within(heatmaps).getAllByRole("table");
+    expect(tables.map(t => t.querySelector("caption")?.textContent)).toEqual(["Round 2"]);
+    expect(within(heatmaps).getByRole("list", { name: "Key" })).toBeTruthy();
+    expect(within(heatmaps).getByText(/Each cell shows the keyword dealt there/)).toBeTruthy();
+  });
+
+  it("shows only the sentences, with no intro note or key, when no learner made a chain in any round", async () => {
+    openResults(instructorAnalyticsReply(cohortSummary({
+      participantCount: 4,
+      roundNeglectHeatmaps: [
+        EMPTY_ROUND_1,
+        roundHeatmap(2, [
+          ["Liver", "Insulin"],
+          ["HbA1c", "GLUT4"],
+        ], [
+          [4, 4],
+          [4, 4],
+        ]),
+      ],
+    })));
+
+    const heatmaps = await panel("Board Neglect Heatmap");
+    expect(within(heatmaps).getByText("No learner made a chain in Round 1.")).toBeTruthy();
+    expect(within(heatmaps).getByText("No learner made a chain in Round 2.")).toBeTruthy();
+    expect(within(heatmaps).queryByRole("table")).toBeNull();
+    expect(within(heatmaps).queryByRole("list", { name: "Key" })).toBeNull();
+    expect(within(heatmaps).queryByText(/Each cell shows the keyword dealt there/)).toBeNull();
+  });
+});
