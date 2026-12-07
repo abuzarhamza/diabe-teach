@@ -385,3 +385,21 @@ The user asked for implementation after publishing the tickets ("chief-of-staff 
   - Added `feedback-survey-three-tabs` (Setup toggle & disabled no-survey pack, 3-tab survey game with reload & finish, no-survey game straight to Results, Post-test waiting card & no-survey pack notice), proven live in `.verification/maintain-web-2026-12-05-sv/`.
   - Cleared stale `"coming soon"` and `"Start the post-test →"` references in `SKILL.md`, `features/README.md`, `game-setup.md`, `round-summary-standings-three-tabs.md`, and `learner-join-lobby.md`.
 - **Full verify run: 18/18 passed.** Evidence: `.verification/full-web-2026-12-05-sv/`. Checked for tokens (0 JWTs or raw tokens found) and zero console errors across all 18 features; `cleanup.sh` freed ports 5173 and 8888 and removed `vars.json`. No product bugs or skill drift observed.
+
+## 2026-12-07: Bug batch spec, tickets, react-bug-batch 01–05 (TDD), the maintain pass and a full verify run
+
+- **Spec** `.scratch/react-bug-batch/spec.md` (`5a5b837`), seven gaps from earlier maintain passes plus teacher-login 09 (folded in). Seams confirmed with the user: existing screen and handler seams only, no new BDD; `isArchived` goes in the API. Tickets `eff4eea`.
+- **Branch:** `feat/react-bug-batch`, from `main` after #16 and #17 merged.
+
+| ticket | commit | tests | live result |
+|---|---|---|---|
+| 01 Pack Detail knows an archived pack | `6b74147` | 1602 | BDD `teacher-account-journey` 16/16; archived detail without Start, Unarchive brings it back |
+| 02 A teacher saves a new version of a pack with a quiz | `f8d30b8` | 1610 | BDD 16/16; 10/10 answer keys kept on 1.1.0, anonymous read 0 |
+| 03 Lobby and Chain Mapping speak to the right person | `130e76d` | 1618 | Lobby copy per role and count; hint gone after close |
+| 04 Peer review "1 chain", Vote recorded clears | `41f51ef` | 1623 | 1/2 chains; message cleared on ruling, replaced by a new vote |
+| 05 Results says when a round had no chains | `98f95e8` | 1629 | Round 1 table, Round 2 sentence |
+
+- **Ticket 02 was bigger than the spec said.** The spec assumed the pack reads already took either token; they took only Capability Tokens, and the web sent none. Fixed with a `BearerOrAccountAuth` scheme on the two pack reads (a token that verifies as neither is a 401) and `accountAuth()` on the teacher's pack screens. Reviewed by the chief of staff.
+- **Maintain pass `4b4a55a`**, "changed", live in real Chrome; no product gaps. Then `4a9d479`: the Results recipes expect the pinned pack to be read again on tab focus.
+- **Full verify run: 18/18 passed** in real Chrome (`.verification/full-web-2026-12-07-bb/`), split across a usage limit; no tokens in the evidence.
+- **Checks by the chief of staff** on the branch: typecheck and typecheck:web ok, vitest 111 files / 1629 tests, lint 29, lint:web ok, boundaries 6, build:web ok.
