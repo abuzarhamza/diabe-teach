@@ -23,8 +23,8 @@ export type PhaseIdentifier = typeof PHASE_IDENTIFIERS[number];
 // The Capability Token seat's role: the teacher running the game, or a learner in it.
 export type SessionRole = "instructor" | "participant";
 
-// The phase views of features/game-session/views/. `pretest` shows the Lobby until the Assessment
-// View exists (react-web-ui 06 decides how the Pre-test and the Lobby share that phase).
+// The phase views of features/game-session/views/. `pretest` is the Lobby: react-web-ui 06 (the
+// Pre-test and Post-test screens) was dropped, so no Assessment View shares that phase.
 export type SessionView
   = | "lobby"
     | "assessment"

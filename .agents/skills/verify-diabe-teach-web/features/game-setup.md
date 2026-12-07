@@ -20,7 +20,7 @@ A signed-in teacher opens `/setup` (where sign-in lands, or `Start Game with Pac
 
 Preconditions:
 
-- Baseline from [README](./README.md), and `vweb doctor` is healthy.
+- Baseline from [README](./README.md), and `vweb doctor` is healthy. `vapi` and `vweb` are not on PATH: run them from the repo root as `node --import tsx .agents/skills/verify-diabe-teach-api/scripts/vapi.ts …` and `node --import tsx .agents/skills/verify-diabe-teach-web/scripts/vweb.ts …` (see [README](./README.md#commands)).
 - A teacher account, and the non-system pack from [Pack Library](./pack-library.md) (`endocrine-intro`, registered with `vapi`), so there are two playable packs. To see `setup-unusable-packid` with an archived pack, archive it on `/packs` first (the Pack Library recipe does that in `library-archive`).
 
 Steps:

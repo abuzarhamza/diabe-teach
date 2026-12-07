@@ -20,7 +20,7 @@ In `round-N:peer-adjudication` the teacher's game screen (instructor seat) keeps
 
 Preconditions:
 
-- Baseline from [README](./README.md), and `vweb doctor` is healthy.
+- Baseline from [README](./README.md), and `vweb doctor` is healthy. `vapi` and `vweb` are not on PATH: run them from the repo root as `node --import tsx .agents/skills/verify-diabe-teach-api/scripts/vapi.ts …` and `node --import tsx .agents/skills/verify-diabe-teach-web/scripts/vweb.ts …` (see [README](./README.md#commands)).
 - The [three-tab setup](../SKILL.md#drive) in Round 1 peer review, and the votes from [peer-review-learner-votes](./peer-review-learner-votes.md): Asha challenged Bilal's chain, Bilal approved Asha's.
 
 Steps:

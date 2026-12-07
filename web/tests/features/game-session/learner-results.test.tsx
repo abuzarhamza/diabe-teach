@@ -5,6 +5,7 @@ import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { packDetail, packDetailReply } from "../../support/pack-fixtures.ts";
 import { renderApp } from "../../support/render-app.tsx";
 import { asha, bilal, cohortSummary, learnerAnalyticsReply, learnerReport, roundHeatmap, seatIn, stageSummary, stateReply } from "../../support/session-fixtures.ts";
+import { sessionScreenReplies } from "../../support/session-replies.ts";
 
 const STATE = "GET /api/v1/sessions/ses_1";
 const ANALYTICS = "GET /api/v1/sessions/ses_1/analytics";
@@ -77,12 +78,12 @@ afterEach(() => {
 
 function openResults(analytics: FakeAnswer, replies: Record<string, FakeAnswer> = {}) {
   seatIn("ses_1", "participant", asha);
-  const requests = installFakeFetch({
+  const requests = installFakeFetch(sessionScreenReplies("completed", "participant", {
     [STATE]: stateReply("ses_1", "K7Q2MX", [asha, bilal], "completed", { phaseEndsAt: null }),
     [ANALYTICS]: analytics,
     [PINNED_PACK]: packDetailReply(PINNED),
     ...replies,
-  });
+  }));
   renderApp("/sessions/ses_1");
   return requests;
 }

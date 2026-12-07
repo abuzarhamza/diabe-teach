@@ -8,14 +8,14 @@ import { CHAIN_NETWORK_ERROR_SENTENCE } from "../../../src/domain/chain-path.ts"
 import { installFakeClock } from "../../support/fake-clock.ts";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { renderApp } from "../../support/render-app.tsx";
-import { asha, boardView, chainsReply, seatIn, stateReply, storedSeats } from "../../support/session-fixtures.ts";
+import { asha, boardView, seatIn, stateReply, storedSeats } from "../../support/session-fixtures.ts";
+import { sessionScreenReplies } from "../../support/session-replies.ts";
 
 const STARTED = "2026-11-27T09:00:00.000Z";
 const DEADLINE = "2026-11-27T09:05:00.000Z";
 const CLOSED_TEXT = "Time's up. Wait for your teacher to start peer review.";
 
 const STATE = "GET /api/v1/sessions/ses_1";
-const CHAINS_1 = "GET /api/v1/sessions/ses_1/rounds/1/chains";
 const SUBMIT_1 = "POST /api/v1/sessions/ses_1/rounds/1/chains";
 
 let clock: FakeClock | undefined;
@@ -38,11 +38,10 @@ function round1(phaseEndsAt: string | null) {
 // Opens round 1 for Asha with the page clock standing at `nowIso`.
 function openRound(nowIso: string, replies: Record<string, FakeAnswer>) {
   seatIn("ses_1", "participant", asha);
-  installFakeFetch({
+  installFakeFetch(sessionScreenReplies("round-1:chain-mapping", "participant", {
     [STATE]: round1(DEADLINE),
-    [CHAINS_1]: chainsReply(1),
     ...replies,
-  });
+  }));
   clock = installFakeClock(nowIso);
   renderApp("/sessions/ses_1");
 }

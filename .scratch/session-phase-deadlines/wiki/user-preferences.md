@@ -32,3 +32,10 @@
   - a small server fix: a 400 for a bad round number, and no extending a round summary
 
   The user also asked that the **OpenAPI contract be updated together with the spec**. Claude wrote only today's true behaviour into it then; the 400 and 409 wait for the server change, so the contract never runs ahead of the code.
+- **2026-12-03:** Trial Orientation spec (`.scratch/react-orientation/spec.md`), written with `research` (agent `research-07`, note `.scratch/research/orientation-api-contract.md`, as of `3bf321a`) and then `to-spec`. The user chose:
+  - the pack's Calibration Examples plus a **browser-only practice board** (the paper's trial round was hands-on)
+  - rules built from the pack for packs without examples
+  - the same screen for the teacher, so it can be projected
+  - How to play in the Lobby too
+
+  The user approved the 3 tickets and asked for them to be implemented in Herdr with TDD, the maintain pass and a full verify run. The work is on branch `feat/react-orientation`, off `main`.

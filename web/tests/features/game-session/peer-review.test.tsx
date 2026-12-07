@@ -1,3 +1,4 @@
+import type { PhaseIdentifier } from "../../../src/domain/session-phase.ts";
 import type { FakeAnswer, FakeReply, RecordedRequest } from "../../support/fake-fetch.ts";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -5,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { renderApp } from "../../support/render-app.tsx";
 import { adjudicateReply, asha, bilal, boardView, chainsReply, peerVote, seatIn, standingsReply, stateReply, submittedChain } from "../../support/session-fixtures.ts";
+import { sessionScreenReplies } from "../../support/session-replies.ts";
 
 // Teacher-paced, so nothing here depends on the real clock.
 const ROUND_1 = {
@@ -13,7 +15,7 @@ const ROUND_1 = {
   phaseEndsAt: null,
 } as const;
 
-const REVIEW_1 = "round-1:peer-adjudication";
+const REVIEW_1: PhaseIdentifier = "round-1:peer-adjudication";
 const CHAINS_1 = "GET /api/v1/sessions/ses_1/rounds/1/chains";
 const VOTE_ON_2 = "POST /api/v1/sessions/ses_1/rounds/1/chains/chn_2/adjudicate";
 
@@ -39,12 +41,12 @@ afterEach(() => {
 
 function openReview(replies: Record<string, FakeAnswer> = {}, phase = REVIEW_1) {
   seatIn("ses_1", "participant", asha);
-  const requests = installFakeFetch({
+  const requests = installFakeFetch(sessionScreenReplies(phase, "participant", {
     "GET /api/v1/sessions/ses_1": stateReply("ses_1", "K7Q2MX", [asha, bilal], phase, ROUND_1),
     [CHAINS_1]: chainsReply(1, [ASHA_CHAIN, BILAL_CHAIN]),
     [VOTE_ON_2]: adjudicateReply(BILAL_CHAIN),
     ...replies,
-  });
+  }));
   renderApp("/sessions/ses_1");
   return requests;
 }

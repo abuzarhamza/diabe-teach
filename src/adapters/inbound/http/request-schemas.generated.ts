@@ -210,7 +210,8 @@ export const requestBodySchemas = {
                       "path",
                       "keywordIds",
                       "narrativeExplanation",
-                      "isValid"
+                      "isValid",
+                      "invalidReason"
                     ],
                     "properties": {
                       "id": {
@@ -526,7 +527,8 @@ export const requestBodySchemas = {
                       "path",
                       "keywordIds",
                       "narrativeExplanation",
-                      "isValid"
+                      "isValid",
+                      "invalidReason"
                     ],
                     "properties": {
                       "id": {
