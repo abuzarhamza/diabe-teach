@@ -124,7 +124,7 @@ How to act like the user, with stable handles:
   vapi req <feature> setup-sign-up POST /api/v1/accounts/sign-up --json '{"email":"<feature>-teacher@example.test","password":"correct-horse-battery","displayName":"Teacher"}' --expect 201 | sed -n 1p
   ```
 
-  Then type that email and password into `Teacher sign in`, click `Sign in`, and wait for `/setup` (the loop above). Use a new email per run. End with `Sign out` so the next run starts signed out.
+  Then type that email and password into `Teacher sign in`, click `Sign in`, and wait for `/setup` (the loop above). Use a new email per run. End with `Sign out` so the next run starts signed out. **Start signed out, too:** a run that aborted (usage limit, sleep, killed agent) never reached its `Sign out`, and the database it signed into is gone, yet its Account Token is still in Chrome's `localStorage`. So `/login` can open on the signed-in panel for a teacher from an earlier run ("Signed in as sv02-teacher@…", seen in `verify-sv-chrome-2026-12-05`). Before the first sign-in, if `/login` shows that panel, click `Sign out`, confirm the form `Teacher sign in` is back, and record a note in the evidence; never carry on as that teacher.
 - **A game advanced through the API while a learner is in the browser**: when only the learner's screen is under test, or the timer must be shorter than Setup's 3 min, create and advance the game with `vapi` (it holds the instructor token):
 
   ```bash
@@ -181,7 +181,7 @@ What counts as proof:
 .agents/skills/verify-diabe-teach-web/scripts/cleanup.sh
 ```
 
-First close every tab you created (`tabs_close_mcp`). The script then sends SIGTERM to the Vite PIDs that `launch.sh` recorded (never by name) and confirms `PORT 5173 FREE`. Next it runs the API skill's `cleanup.sh`: that copies `.netlify/dev-local.log` into the run dir, stops the recorded `dev:prototype` PID, runs `npm run dev:local:stop`, prints `PORT 8888 FREE`, deletes `<run-dir>/vars.json` (live tokens), and lists the evidence it kept. Run it after every run, including failed and aborted ones. The database disappears with the server, and closing the tabs drops the per-tab seats. An Account Token left in Chrome's `localStorage` for `localhost:5173` survives, though: if a teacher recipe signed in, end it with `Sign out` so the next run does not start on the signed-in panel.
+First close every tab you created (`tabs_close_mcp`). The script then sends SIGTERM to the Vite PIDs that `launch.sh` recorded (never by name) and confirms `PORT 5173 FREE`. Next it runs the API skill's `cleanup.sh`: that copies `.netlify/dev-local.log` into the run dir, stops the recorded `dev:prototype` PID, runs `npm run dev:local:stop`, prints `PORT 8888 FREE`, deletes `<run-dir>/vars.json` (live tokens), and lists the evidence it kept. Run it after every run, including failed and aborted ones. The database disappears with the server, and closing the tabs drops the per-tab seats. An Account Token left in Chrome's `localStorage` for `localhost:5173` survives, though: if a teacher recipe signed in, end it with `Sign out` so the next run does not start on the signed-in panel. An aborted run skips that, so every run also starts by signing out any leftover teacher (see Teacher account above).
 
 ## Helpers
 
