@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALREADY_MOVED_ON, offersExtend, phaseActionRefusal } from "../../src/domain/phase-actions.ts";
+import { ALREADY_MOVED_ON, nextAction, offersExtend, phaseActionRefusal } from "../../src/domain/phase-actions.ts";
 import { phaseScreen } from "../../src/domain/session-phase.ts";
 
 describe("phase-actions: what an instructor's refused phase action means", () => {
@@ -46,5 +46,26 @@ describe("phase-actions: whether \"+1 min\" is offered", () => {
 
   it("does not offer it to a learner", () => {
     expect(offersExtend(phaseScreen("round-1:chain-mapping", "participant"), timed)).toBe(false);
+  });
+});
+
+describe("phase-actions: what the teacher's Next does", () => {
+  it("advances twice from Round 2's results in a game with the survey, so the class lands on the feedback survey", () => {
+    expect(nextAction("round-2:round-summary", true)).toBe("advance-twice");
+  });
+
+  it("advances once from Post-test in a game with the survey", () => {
+    expect(nextAction("posttest", true)).toBe("advance");
+  });
+
+  it("ends the game from Round 2's results or Post-test in a game without the survey", () => {
+    expect(nextAction("round-2:round-summary", false)).toBe("end");
+    expect(nextAction("posttest", false)).toBe("end");
+  });
+
+  it("advances once from every other phase, survey or not", () => {
+    expect(nextAction("round-1:round-summary", false)).toBe("advance");
+    expect(nextAction("round-2:peer-adjudication", true)).toBe("advance");
+    expect(nextAction("feedback-survey", true)).toBe("advance");
   });
 });

@@ -17,15 +17,16 @@ auth:bearer {
 tests {
   test("returns the current Game Session state and participant roster", function() {
     expect(res.status).to.equal(200);
-    expect(res.body.sessionId).to.be.a("string");
-    expect(res.body.participants).to.be.an("array");
+    expect(res.body.state.sessionId).to.be.a("string");
+    expect(res.body.state.participants).to.be.an("array");
+    expect(res.body.state.includeSurvey).to.be.a("boolean");
   });
 }
 
 docs {
   # GET /api/v1/sessions/:sessionId (`getGameSessionState`)
 
-  Returns the public state projection of a **Game Session**, including `phase`, `activeRoundNumber`, `phaseStartedAt`, `phaseEndsAt`, `participantCount`, `participants` roster (`participantId`, `displayName`, `joinedAt`, `leftAt`), and `activeBoard` (dealt grid of Keyword Cards once a Gameplay Round begins).
+  Returns the public state projection of a **Game Session**, including `phase`, `activeRoundNumber`, `phaseStartedAt`, `phaseEndsAt`, `participantCount`, `participants` roster (`participantId`, `displayName`, `joinedAt`, `leftAt`, `surveySubmitted`), `activeBoard` (dealt grid of Keyword Cards once a Gameplay Round begins), and `includeSurvey` (whether the game ends with the feedback survey). `surveySubmitted` turns true once that learner's perception survey is recorded; the ratings and comments are never part of the state.
 
   ## Authentication
   - **`BearerAuth`**: `Authorization: Bearer {{instructorToken}}` or `{{participantToken}}` belonging to this `sessionId`.

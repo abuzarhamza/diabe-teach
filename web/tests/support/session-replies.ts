@@ -16,7 +16,7 @@ function roundOf(phase: PhaseIdentifier): 1 | 2 | null {
 // on a screen means changing this one helper rather than every screen test. Per phase:
 // - always the state (room K7Q2MX, Asha in the room, teacher-paced: phaseEndsAt null; in a round, the
 //   round number and the 3 × 3 test board);
-// - the Lobby and the trial round: the pinned diabe-teach 1.0.0 (How to play);
+// - the Lobby, the trial round, and the feedback survey: the pinned diabe-teach 1.0.0;
 // - each round phase: the round's chain list (empty); the round summary also its standings (finalized, empty);
 // - completed: the analytics for the seat's role (Asha's empty report, or the cohort summary) and the pinned pack.
 // `overrides` replace or add any route, e.g. a different state, a refusal, or an action's reply. Fake fetch
@@ -27,6 +27,9 @@ export function sessionScreenReplies(
   overrides: Record<string, FakeAnswer> = {},
 ): Record<string, FakeAnswer> {
   const round = roundOf(phase);
+  const needsPinnedPack = phase === "pretest"
+    || phase === "trial-orientation"
+    || phase === "feedback-survey";
   return {
     "GET /api/v1/sessions/ses_1": stateReply("ses_1", "K7Q2MX", [asha], phase, {
       phaseEndsAt: null,
@@ -35,7 +38,7 @@ export function sessionScreenReplies(
         activeBoard: boardView(),
       }),
     }),
-    ...((phase === "pretest" || phase === "trial-orientation") && pinnedPackReplies()),
+    ...(needsPinnedPack && pinnedPackReplies()),
     ...(round !== null && {
       [`GET /api/v1/sessions/ses_1/rounds/${round}/chains`]: chainsReply(round),
     }),

@@ -63,6 +63,7 @@ export class GameSession {
   /** Perception survey responses keyed by participant. */
   readonly #surveyResponses: Map<string, SurveyResponse>;
   readonly #creationSeed: string | null;
+  readonly #includeSurvey: boolean;
   /** Each Gameplay Round's dealt board, keyed by round number. */
   readonly #roundBoards: Map<1 | 2, RoundBoard>;
   readonly #version: number;
@@ -101,6 +102,7 @@ export class GameSession {
     this.#activeRoundNumber = props.activeRoundNumber ?? null;
     this.#createdAt = props.createdAt ?? new Date();
     this.#creationSeed = props.creationSeed ?? null;
+    this.#includeSurvey = props.includeSurvey ?? true;
     this.#roundBoards = new Map(
       (props._roundBoards ?? []).map(board => [board.roundNumber, board]),
     );
@@ -161,6 +163,7 @@ export class GameSession {
       activeRoundNumber: snapshot.activeRoundNumber,
       createdAt: snapshot.createdAt,
       creationSeed: snapshot.creationSeed,
+      includeSurvey: snapshot.includeSurvey,
       version: snapshot.version,
       _chains: snapshot.chains.map(chain => ConceptChain.fromSnapshot(chain)),
       _assessments: snapshot.assessments,
@@ -190,6 +193,7 @@ export class GameSession {
       activeRoundNumber: this.#activeRoundNumber,
       createdAt: this.#createdAt,
       creationSeed: this.#creationSeed,
+      includeSurvey: this.#includeSurvey,
       chains: this.#chains.map(chain => chain.toSnapshot()),
       assessments: this.assessmentAttempts,
       surveyResponses: this.surveyResponses,
@@ -314,6 +318,11 @@ export class GameSession {
   /** The seed given at creation for Round 1's board, or `null`. */
   public get creationSeed(): string | null {
     return this.#creationSeed;
+  }
+
+  /** Whether the game ends with the feedback survey (default true). */
+  public get includeSurvey(): boolean {
+    return this.#includeSurvey;
   }
 
   /**

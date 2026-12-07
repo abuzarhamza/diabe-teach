@@ -357,3 +357,31 @@ The user asked for implementation after publishing the tickets ("chief-of-staff 
 - **Full verify run: 17/17 passed.** Evidence: `.verification/full-web-2026-12-05-or/`. Claude checked it for tokens and found none.
   - The first attempt (2026-12-03/04) was cut off twice when the Mac went to sleep. Claude stopped it with the skill's `cleanup.sh`, which freed the ports and deleted `vars.json`, then reran it under `caffeinate -i`.
   - **Lesson for long agent runs:** keep the Mac awake.
+
+## 2026-12-05: Feedback Survey spec and tickets (react-web-ui 11)
+
+- **Research.** Agent `research-11` (Herdr `t2m`) found:
+  - there is no read route for survey answers, and no "submitted" flag
+  - the server accepts partial and even empty `responses` (an empty one locks the learner out)
+  - unknown ids are dropped
+  - the survey ignores its timer
+  - `INVALID_SURVEY_RESPONSE` is not in the contract and can't be reached
+  - the `PHASE_CLOSED` message says "Chain submissions…"
+  - the built-in pack holds the paper's 9 items
+- **Outcome.** The spec `.scratch/react-survey/spec.md` and tickets 01–04 were approved. The open question from 2026-11-30 (skip or hide the Post-test) is settled by the teacher's Setup choice.
+
+## 2026-12-05: react-survey 01–04 (TDD), the maintain pass and a full verify run
+
+- **Branch:** `feat/react-survey`, stacked on `feat/react-orientation` (`cbb1f2e`).
+
+| ticket | commit | tests | live result |
+|---|---|---|---|
+| 01 Session knows survey choice and answers | `b5a1621` | — | BDD `survey-journey` 7/7 on `dev:local` |
+| 02 Teacher chooses survey at Setup, Round 2's end follows | `4aa2aea` | 1559 | `sv02-20261205T1944`: survey on skips Post-test into `feedback-survey`; survey off ends straight into Results |
+| 03 Learners answer the feedback survey | `d4707fd` | 1589 | `sv03-20261205T2045`: rated all 9 statements + 7-word comment, sent 201, reloaded and kept thanks |
+| 04 Teacher sees who has answered | `99a3a33` | 1598 | `sv04-20261205T2104` (3 tabs): live update to `1 of 2` with `Asha ✓` in ~1 s, no answers shown, finished into Results |
+
+- **Maintain pass, `ae33ead`.** Outcome: "changed".
+  - Added `feedback-survey-three-tabs` (Setup toggle & disabled no-survey pack, 3-tab survey game with reload & finish, no-survey game straight to Results, Post-test waiting card & no-survey pack notice), proven live in `.verification/maintain-web-2026-12-05-sv/`.
+  - Cleared stale `"coming soon"` and `"Start the post-test →"` references in `SKILL.md`, `features/README.md`, `game-setup.md`, `round-summary-standings-three-tabs.md`, and `learner-join-lobby.md`.
+- **Full verify run: 18/18 passed.** Evidence: `.verification/full-web-2026-12-05-sv/`. Checked for tokens (0 JWTs or raw tokens found) and zero console errors across all 18 features; `cleanup.sh` freed ports 5173 and 8888 and removed `vars.json`. No product bugs or skill drift observed.

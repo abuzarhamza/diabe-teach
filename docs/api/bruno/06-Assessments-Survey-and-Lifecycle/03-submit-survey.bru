@@ -66,20 +66,25 @@ tests {
 docs {
   # POST /api/v1/sessions/:sessionId/survey (`submitPerceptionSurvey`)
 
-  Submits a learner's post-game Likert perception survey (`1..5` ratings across all 9 survey items plus optional free-text `comments` up to 1,000 words) during the `feedback-survey` phase.
+  Submits a learner's post-game Likert perception survey (`1..5` ratings for the 9 survey items of the pinned Pack Version, plus optional free-text `comments` up to 1,000 words) during the `feedback-survey` phase.
+
+  - Only a participant may call it.
+  - Any subset of known item ids is recorded; unknown ids are dropped, and `recordedItemCount` counts the kept ones. An empty `responses` is accepted (0 items).
+  - `phaseEndsAt` does not close the survey; only leaving the `feedback-survey` phase does.
+  - Each learner submits once; afterwards their `surveySubmitted` in the session state is `true`.
 
   ## Authentication
   - **`BearerAuth` (`role: "participant"`)**: `Authorization: Bearer {{participantToken}}`
 
   ## Responses & Error Codes (`ApiErrorCode`)
-  - **`201 Created`**: `{ sessionId, submittedAt, recordedItemCount }`
+  - **`201 Created`**: `{ participantId, recordedItemCount, submittedAt }`
   - **`400 INVALID_REQUEST_BODY`**: Missing `responses` or Likert rating outside `1..5` (`details.field: "responses.<itemId>"`).
   - **`401 UNAUTHORIZED_TOKEN`**: Missing or invalid Capability Token.
   - **`403 FORBIDDEN_ROLE`**: Caller is an `instructor` or holds a token for another session.
   - **`403 PARTICIPANT_HAS_LEFT`**: Learner has left the Game Session.
   - **`404 SESSION_NOT_FOUND`**: Unknown `sessionId`.
   - **`409 SURVEY_ALREADY_SUBMITTED`**: Learner already submitted the perception survey in this session.
-  - **`409 PHASE_CLOSED_FOR_SUBMISSIONS`**: Session is not in the `feedback-survey` phase.
+  - **`409 PHASE_CLOSED_FOR_SUBMISSIONS`**: Session is not in the `feedback-survey` phase (`details.currentPhase`).
   - **`413 PAYLOAD_TOO_LARGE`**: Request body exceeds 256 KB.
   - **`422 SURVEY_COMMENTS_TOO_LONG`**: Free-text `comments` exceed 1,000 words.
 }

@@ -166,6 +166,7 @@ export class MongoGameSessionRepository implements GameSessionRepositoryPort {
       activeRoundNumber: doc.activeRoundNumber,
       createdAt: doc.createdAt,
       creationSeed: doc.creationSeed ?? null,
+      includeSurvey: doc.includeSurvey ?? true,
       chains: doc.chains.map(chainDoc => ({
         ...chainDoc,
         stepRationales: chainDoc.stepRationales ?? [],

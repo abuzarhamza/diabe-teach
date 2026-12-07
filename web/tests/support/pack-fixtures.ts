@@ -37,6 +37,7 @@ interface ListItemOverrides {
   isArchived?: boolean;
   isSystemPack?: boolean;
   cardCount?: number;
+  hasPerceptionSurvey?: boolean;
 }
 
 // A CurriculumPackListItem.
@@ -159,6 +160,8 @@ export function packDetail(overrides: Record<string, unknown> = {}) {
     perceptionSurvey: {
       items: [
         { id: "s1", prompt: "The game helped me link concepts." },
+        { id: "s2", prompt: "The rules were easy to follow." },
+        { id: "s3", prompt: "I would play this game again in future classes." },
       ],
     },
     isSystemPack: false,

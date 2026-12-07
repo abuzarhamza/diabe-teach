@@ -196,3 +196,21 @@ Then(
     expect(body.recordedItemCount).to.be.greaterThan(0);
   },
 );
+
+Then(
+  "the session state should include the survey with only {string} having answered",
+  function (this: TestWorld, answeredName: string) {
+    const body = this.lastResponseBody as {
+      state: {
+        includeSurvey: boolean;
+        participants: { displayName: string; surveySubmitted: boolean }[];
+      };
+    };
+    expect(body.state.includeSurvey).to.equal(true);
+    for (const participant of body.state.participants) {
+      expect(participant.surveySubmitted, participant.displayName)
+        .to
+        .equal(participant.displayName === answeredName);
+    }
+  },
+);

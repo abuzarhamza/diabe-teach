@@ -118,12 +118,14 @@ describe("get /api/v1/sessions/{sessionId}", () => {
         displayName: "Alice",
         joinedAt: alice.joinedAt.toISOString(),
         leftAt: null,
+        surveySubmitted: false,
       },
       {
         participantId: bob.participantId,
         displayName: "Bob",
         joinedAt: bob.joinedAt.toISOString(),
         leftAt: null,
+        surveySubmitted: false,
       },
     ];
 
@@ -159,6 +161,7 @@ describe("get /api/v1/sessions/{sessionId}", () => {
         "joinedAt",
         "leftAt",
         "participantId",
+        "surveySubmitted",
       ]);
     }
   });

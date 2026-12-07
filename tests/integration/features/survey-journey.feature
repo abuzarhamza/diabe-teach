@@ -18,6 +18,15 @@ Feature: Perception Survey Submission Journey
     And the response should contain recordedItemCount
     And the response should contain submittedAt
 
+  @survey-submission @survey-state
+  Scenario: The session state says the survey is included and who has answered
+    When the instructor creates a classroom session with pack "diabe-teach"
+    And participants "Alice" and "Bob" join using the room code
+    And the instructor advances to the feedback-survey phase
+    And participant "Alice" submits a perception survey
+    And the instructor retrieves the session state
+    Then the session state should include the survey with only "Alice" having answered
+
   @survey-submission @with-comments
   Scenario: Participant submits perception survey with optional comments
     When the instructor creates a classroom session with pack "diabe-teach"

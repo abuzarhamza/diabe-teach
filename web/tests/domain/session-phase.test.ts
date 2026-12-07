@@ -80,8 +80,8 @@ describe("session-phase: currentPhase to screen and controls", () => {
     ]);
   });
 
-  it("labels the instructor's next-phase button with where it leads", () => {
-    expect(PHASE_IDENTIFIERS.map(nextPhaseLabel)).toEqual([
+  it("labels the instructor's next-phase button with where it leads, in a game with the feedback survey", () => {
+    expect(PHASE_IDENTIFIERS.map(phase => nextPhaseLabel(phase, true))).toEqual([
       "Start the trial round →",
       "Start Round 1 →",
       "Start Round 1 peer review →",
@@ -89,10 +89,16 @@ describe("session-phase: currentPhase to screen and controls", () => {
       "Start Round 2 · new board →",
       "Start Round 2 peer review →",
       "Show Round 2 results →",
-      "Start the post-test →",
+      "Start the feedback survey →",
       "Start the feedback survey →",
       "Finish the game →",
       null,
     ]);
+  });
+
+  it("leads from Round 2's results and from Post-test straight to Results when the game has no survey", () => {
+    expect(nextPhaseLabel("round-2:round-summary", false)).toBe("Show results →");
+    expect(nextPhaseLabel("posttest", false)).toBe("Show results →");
+    expect(nextPhaseLabel("round-2:peer-adjudication", false)).toBe("Show Round 2 results →");
   });
 });

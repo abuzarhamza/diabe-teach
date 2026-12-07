@@ -19,17 +19,22 @@ export class PublicSessionStateProjector {
       phaseStartedAt: session.phaseStartedAt.toISOString(),
       phaseEndsAt: session.phaseEndsAt?.toISOString() ?? null,
       participantCount: session.participantCount,
-      participants: session.participants.map(p => PublicSessionStateProjector.#toParticipantView(p)),
+      participants: session.participants.map(p => PublicSessionStateProjector.#toParticipantView(
+        p,
+        session.getSurveyResponse(p.participantId) !== undefined,
+      )),
       activeBoard: PublicSessionStateProjector.#toBoardView(session.activeBoard),
+      includeSurvey: session.includeSurvey,
     };
   }
 
-  static #toParticipantView(participant: Participant): SessionParticipantViewDto {
+  static #toParticipantView(participant: Participant, surveySubmitted: boolean): SessionParticipantViewDto {
     return {
       participantId: participant.participantId,
       displayName: participant.displayName,
       joinedAt: participant.joinedAt.toISOString(),
       leftAt: participant.leftAt?.toISOString() ?? null,
+      surveySubmitted,
     };
   }
 

@@ -145,6 +145,45 @@ describe("post /api/v1/sessions", () => {
     expect(saved?.packId).toBe("diabe-teach");
   });
 
+  describe("the feedback survey choice (react-survey 01)", () => {
+    async function createAndReadState(extraBody: object) {
+      const deps = makeDeps();
+      const response = await createSignedInCreateSessionHandler(deps)(makeEvent({
+        packId: "diabe-teach",
+        mode: "classroom",
+        adjudicationMode: "peer-instructor",
+        ...extraBody,
+      }), {} as any);
+      const created = JSON.parse(response.body);
+      const stateResponse = await createGetSessionHandler({
+        sessionRepo: deps.sessionRepo,
+        tokenVerifier: deps.tokenSigner,
+      })({
+        ...makeEvent({}),
+        httpMethod: "GET",
+        path: `/api/v1/sessions/${created.sessionId}`,
+        pathParameters: { sessionId: created.sessionId },
+        body: null,
+        headers: { authorization: `Bearer ${created.instructorToken}` },
+      }, {} as any);
+      return { created, state: JSON.parse(stateResponse.body).state };
+    }
+
+    it("includes the survey by default, stores it, and shows it in the state", async () => {
+      const { created, state } = await createAndReadState({});
+
+      expect(created.state.includeSurvey).toBe(true);
+      expect(state.includeSurvey).toBe(true);
+    });
+
+    it("leaves the survey out when includeSurvey is sent false, and the state shows false", async () => {
+      const { created, state } = await createAndReadState({ includeSurvey: false });
+
+      expect(created.state.includeSurvey).toBe(false);
+      expect(state.includeSurvey).toBe(false);
+    });
+  });
+
   describe("pack capacity: the pack must fill its board", () => {
     it("refuses a stored pack with fewer cards than rows × cols and stores no session", async () => {
       const deps = makeDeps();

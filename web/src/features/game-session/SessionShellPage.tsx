@@ -12,12 +12,15 @@ import { useSessionSeat } from "./use-session-seat.ts";
 import { ChainMappingView } from "./views/ChainMappingView.tsx";
 import { ComingSoonView } from "./views/ComingSoonView.tsx";
 import { LearnerResultsView } from "./views/LearnerResultsView.tsx";
+import { LearnerSurveyView } from "./views/LearnerSurveyView.tsx";
 import { LobbyView } from "./views/LobbyView.tsx";
 import { OrientationView } from "./views/OrientationView.tsx";
 import { PeerReviewView } from "./views/PeerReviewView.tsx";
+import { PostTestView } from "./views/PostTestView.tsx";
 import { RoundSummaryView } from "./views/RoundSummaryView.tsx";
 import { TeacherMappingView } from "./views/TeacherMappingView.tsx";
 import { TeacherResultsView } from "./views/TeacherResultsView.tsx";
+import { TeacherSurveyView } from "./views/TeacherSurveyView.tsx";
 
 interface PhaseViewProps {
   screen: PhaseScreen;
@@ -44,6 +47,12 @@ function PhaseView({ screen, state, seat }: PhaseViewProps) {
       return state.activeRoundNumber
         ? <RoundSummaryView state={state} roundNumber={state.activeRoundNumber} participantId={seat.participantId} />
         : <ComingSoonView title={screen.title} />;
+    case "assessment":
+      return <PostTestView />;
+    case "survey":
+      return seat.role === "participant"
+        ? <LearnerSurveyView state={state} participantId={seat.participantId} />
+        : <TeacherSurveyView state={state} />;
     case "results":
       return seat.role === "participant"
         ? <LearnerResultsView state={state} participantId={seat.participantId} />

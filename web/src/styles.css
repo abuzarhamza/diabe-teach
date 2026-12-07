@@ -114,6 +114,8 @@ table.lb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
 .login{max-width:440px;width:100%;margin:8vh auto 0}
 .field{display:flex;flex-direction:column;gap:4px}
 .field label{font-size:12px;font-weight:700;color:var(--muted)}
+.field label.check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
+.field label.check input{width:18px;height:18px;margin:0}
 .foot{font-size:13px;color:var(--muted)}
 .foot a{color:var(--accent)}
 
@@ -200,7 +202,9 @@ header.top nav a{font-weight:700;color:var(--accent)}
 .confirm{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:600}
 .roster{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
 .roster li{background:var(--sunk);border-radius:999px;padding:3px 10px;font-size:13px}
+.roster li.left{opacity:.55}
 .roster b{font-family:var(--font-mono);font-size:12px;margin-left:4px;color:var(--accent)}
+.roster .survey-tick{color:var(--good)}
 
 /* Results (react-results 03): a test's labelled figures, class averages beside them. */
 .stage{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px}
@@ -225,3 +229,14 @@ header.top nav a{font-weight:700;color:var(--accent)}
 .heat-key{list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;padding:0;margin:10px 0 0;font-size:13px}
 .heat-key li{display:flex;align-items:center;gap:6px}
 .heat-swatch.tile{display:inline-block;width:18px;height:18px;padding:0}
+
+/* Feedback survey (react-survey 03): each statement is a labelled fieldset with 5 paper-scale radios. */
+.survey-form{display:flex;flex-direction:column;gap:14px}
+.survey-item{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0;display:flex;flex-direction:column;gap:10px}
+.survey-item legend{font-weight:700;padding:0 4px;font-size:15px}
+.survey-scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+@media (max-width:720px){.survey-scale{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}}
+.survey-choice{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;font-size:14px;background:var(--surface)}
+.survey-choice:hover{border-color:var(--accent)}
+.survey-choice:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.survey-choice input{margin:0;accent-color:var(--accent)}
