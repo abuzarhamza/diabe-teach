@@ -11,7 +11,7 @@ See spec: `.scratch/teacher-login/spec.md`. Found in the ticket 07 report (2026-
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** ready-for-agent — folded into `.scratch/react-bug-batch/spec.md` (2026-12-07); build it there
 
 - [ ] Handler test: with an Account Token, `GET /api/v1/packs/{packId}` returns `correctIndex` and `explanation`; anonymous callers and participant Capability Tokens don't get them
 - [ ] Handler test: registering a new version built from that response, with the version bumped, succeeds for a pack that has a quiz
