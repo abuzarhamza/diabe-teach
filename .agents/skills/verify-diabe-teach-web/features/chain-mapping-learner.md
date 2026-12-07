@@ -9,8 +9,8 @@ In `round-N:chain-mapping` a learner's game screen shows the round's dealt board
 - `cm-takeback`: tapping the last pick removes it; `Undo` removes the last pick; `Clear` empties the chain, disables `Undo`/`Clear` and moves focus to the board.
 - `cm-submit`: `Submit chain` sends `POST …/rounds/1/chains -> 201` then `GET …/chains -> 200`; the builder empties, focus is on the board, `.toast.ok` reads "Chain submitted. Build another!", My chains shows "4 keywords", "To check", "A → B → C → D".
 - `cm-duplicate`: building the same chain again with a story shows "You've already submitted this chain." and keeps `Submit chain` disabled (nothing is sent).
-- `cm-closed`: past the deadline + 5 s the header timer reads "Time's up" (class `clock over`), 0 tiles are enabled, the story, link boxes, `Submit chain`, `Undo` and `Clear` are disabled, the note reads "Time's up. Wait for your teacher to start peer review.", and the draft is still there.
-- `cm-reopen`: `+1 min` (from the teacher) reopens the board and the builder on the learner's next poll, with the same draft.
+- `cm-closed`: past the deadline + 5 s the header timer reads "Time's up" (class `clock over`), 0 tiles are enabled, the story, link boxes, `Submit chain`, `Undo` and `Clear` are disabled, the note reads "Time's up. Wait for your teacher to start peer review.", the board's top note "Pick a keyword touching your last one (highlighted)." is gone (it shows only while the round is open and a chain is being built; react-bug-batch 03), and the draft is still there.
+- `cm-reopen`: `+1 min` (from the teacher) reopens the board and the builder on the learner's next poll, with the same draft (and, from source, the top note back while the draft is non-empty).
 
 ## How to get to it (user POV)
 
@@ -31,7 +31,7 @@ Steps:
 - **`cm-takeback`.** Click the last pick again, then `Undo`: the chain is the first two picks and the hint is back to "Pick at least 4 touching keywords.". Click `Clear`: 0 pressed, 49 enabled, `document.activeElement` is the "Board" group, `Undo` disabled.
 - **`cm-submit`.** Pick the same four again, click the story box and type a story. `read_console_messages` (`\[API\] POST`, `clear: true`), click `Submit chain`, then poll for `aside article.chain`. Read `.toast.ok` (not `.toast[role=status]`: two empty toasts come first), focus, the empty builder and My chains. Read the console: `POST …/rounds/1/chains -> 201` and a `GET …/chains -> 200`.
 - **`cm-duplicate`.** Pick the same four again and type any story: the hint is "You've already submitted this chain." and `Submit chain` is disabled. Leave this draft in place for the next step.
-- **`cm-closed`.** Wait in `javascript_tool` for the `aside .note` to start with "Time's up" (poll every 200 ms, cap the wait at 28 s, and call it again if needed). Read the timer and its class, enabled tiles, the draft, the story's length and `disabled`, and the disabled buttons. Screenshot.
+- **`cm-closed`.** Wait in `javascript_tool` for the `aside .note` to start with "Time's up" (poll every 200 ms, cap the wait at 28 s, and call it again if needed). Read the timer and its class, enabled tiles, the draft, the story's length and `disabled`, the disabled buttons, and the top note `.row.between span.note[aria-live=polite]` (read it before the close too: "Pick a keyword touching your last one (highlighted)."; after: empty, the span still present). Screenshot.
 - **`cm-reopen`.** `vapi req … POST '/api/v1/sessions/{{sessionId}}/phase/extend' --auth instructorToken --json '{"seconds":60}' --expect 200`, then poll the learner tab until `#chain-story` is enabled: the timer counts down again from about 01:00 (the server sets `max(phaseEndsAt, now) + 60 s`, so 01:00 or 01:01 is right), the draft and story are back, and the touching tiles are enabled (in run `maintain-web-2026-11-27-cm` it had already reopened when the read started).
 - **Finish.** Close the tab (the learner never signed in), run cleanup.
 

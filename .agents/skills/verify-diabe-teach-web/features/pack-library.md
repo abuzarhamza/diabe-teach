@@ -47,4 +47,5 @@ Steps:
 - The console tool keeps a tab's messages across navigations, so old lines show up: `read_console_messages` with `clear: true` right before the action you want to prove.
 - Two packs with the same title get controls with the same name (`Archive pack Diabetes basics` twice). Give recipe packs distinct titles, or pick the control by its list item.
 - After `Archive` with `Show archived` off the pack simply disappears: there is no success message. Tick `Show archived` to see it again.
-- Pack Detail fetches without a token, so the assessment answer keys stay redacted; that is intended.
+- Pack Detail (and the new-version editor and `Copy its words`) read the pack with the teacher's Account Token since react-bug-batch 02, so the reply carries the assessment answer keys (`correctIndex`, `explanation`); the page doesn't show them. Only the game screens' pinned read goes without a token (redacted). A 401 on these reads signs the teacher out. See [Pack Editor](./pack-editor.md) `version-quiz-keys` for the API check.
+- An archived pack's detail looks the same whether you reach it from `Show archived` or by URL; `isArchived` comes from the pack read itself (both the latest and the exact-version read; an older version of an archived pack also reads `true`).

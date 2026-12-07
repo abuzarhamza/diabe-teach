@@ -4,7 +4,7 @@ A signed-in teacher reaches the Pack Library from the TopBar's `Packs` link, cli
 
 `Check pack` runs the same local checks, then reads every pack id (`GET /api/v1/packs?includeArchived=true`, for a new pack) and dry-runs the server's validator (`POST /api/v1/packs/validate` with the Account Token; nothing is saved). Below the buttons, a "Pack check" section says either "N errors to fix before publishing." (`role="alert"`) or "No errors: the pack can be published." (`role="status"`), then lists `Errors` and `Warnings` apart, each line "<part> (<path>): <message>", for example "Perception survey (perceptionSurvey): …". A pack built by the editor always gets 3 warnings (no assessment, no survey, no calibration examples) and no errors. Warnings never block Publish. Any edit drops the check result. After a successful Publish, Pack Detail opens with a "Published with warnings" section listing them. `Check pack` and `Publish` are both disabled while either request runs. Publish refusals are a `role="alert"` `ErrorBanner` ending with the API code in development: 409 `PACK_ALREADY_EXISTS` "Someone released that version of this pack first. Reload the page and try again.", 403 `PACK_IS_SYSTEM_PACK` "Built-in System Packs can't be archived or given new versions.", 422 `PACK_VALIDATION_FAILED` "The server refused the pack: N errors to fix, listed below." plus the lists, 400 `INVALID_REQUEST_BODY` "The server refused <part> (<field>): <reason>.", and the network sentence. The words stay. A 401 signs the teacher out to `/login` with the reason.
 
-**Edit → save as new version.** Pack Detail of a pack that is not a System Pack has a `link "Edit → save as new version"` (none on a System Pack). It opens `/packs/<id>/new-version`, the same editor with the heading "Edit “<title>” → save as v<next>" (a minor bump, "1.0.0" → "1.1.0"; any version not `MAJOR.MINOR.PATCH` becomes 1.0.0), the chips prefilled with the pack's card labels and `Pack name` with its title. A reload of that route reads the pack again and gives the same prefill. `Publish` registers the new version under the same id (no id lookup, so no `GET /api/v1/packs?includeArchived=true`): cards for kept words are unchanged, new words get new cards in the first Semantic Domain, the board shrinks to fit (never below 3 × 3), and domains, rubric, assessment and survey are kept. The title and description change only if typed. It lands on Pack Detail already showing the new version, and the new version is unarchived even if the pack was archived.
+**Edit → save as new version.** Pack Detail of a pack that is not a System Pack has a `link "Edit → save as new version"` (none on a System Pack). It opens `/packs/<id>/new-version`, the same editor with the heading "Edit “<title>” → save as v<next>" (a minor bump, "1.0.0" → "1.1.0"; any version not `MAJOR.MINOR.PATCH` becomes 1.0.0), the chips prefilled with the pack's card labels and `Pack name` with its title. A reload of that route reads the pack again and gives the same prefill. `Publish` registers the new version under the same id (no id lookup, so no `GET /api/v1/packs?includeArchived=true`): cards for kept words are unchanged, new words get new cards in the first Semantic Domain, the board shrinks to fit (never below 3 × 3), and domains, rubric, assessment and survey are kept (the editor reads the pack with the teacher's Account Token, so a quiz's answer keys, `correctIndex` and `explanation`, are copied into the new version; react-bug-batch 02). The title and description change only if typed. It lands on Pack Detail already showing the new version, and the new version is unarchived even if the pack was archived.
 
 ## Sub-features
 
@@ -27,6 +27,7 @@ A signed-in teacher reaches the Pack Library from the TopBar's `Packs` link, cli
 - `version-publish`: after removing one word and adding one, `Publish` lands on `/packs/<id>` showing v1.1.0 with the new word's card; the API's detail shows `version` 1.1.0.
 - `version-unarchived`: releasing a new version of an archived pack lists it in the library (Show archived off) at v1.1.0 with an `Archive` button.
 - `version-system-pack-hidden`: `/packs/diabe-teach` has no `Edit → save as new version` link.
+- `version-quiz-keys`: `Edit → save as new version` and `Publish` on a pack with a quiz answers `POST /api/v1/packs -> 201`, and the new version keeps every question's answer key: the teacher's API read (Account Token) has `correctIndex` and `explanation` on all 10 questions, an anonymous read has none (react-bug-batch 02).
 - `editor-409`: two tabs publish the same name at once; the slower one gets the 409 sentence with `PACK_ALREADY_EXISTS`, keeps its words, and both buttons were disabled while its request was held.
 
 ## How to get to it (user POV)
@@ -68,6 +69,33 @@ Steps:
 - **`version-publish`.** Click `Remove Ketones`, type "Insulin resistance" into `Paste words`, click `Add pasted words`, then `Publish`. The path becomes `/packs/diabetes-basics`, the header shows `v1.1.0` (screenshot it: see Gotchas), Keyword Cards reads "General (10)" and ends with "Insulin resistance". Console: `POST /api/v1/packs -> 201`, then refetches of `GET /api/v1/packs/diabetes-basics` and `GET /api/v1/packs` (order varies), and no `GET /api/v1/packs?includeArchived=true` before the POST. Second view: `vapi req pack-editor api-sees-version GET /api/v1/packs/diabetes-basics --expect 200 --expect-field pack.version=1.1.0` (card ids end with `insulin-resistance`).
 - **`version-unarchived`.** `navigate` to `/packs` with `Show archived` off: "Diabetes basics … v1.1.0" is listed with `Archive`. Second view: `vapi req pack-editor api-lists-unarchived GET '/api/v1/packs?includeArchived=true' --expect 200` shows `diabetes-basics` 1.1.0 `isArchived: false`.
 - **`version-system-pack-hidden`.** `navigate` to `/packs/diabe-teach`: the header's links are only `Start Game with Pack` and `Back to the Pack Library`.
+- **`version-quiz-keys`.** Precondition: a teacher pack with a quiz. The editor can't make one (it never adds questions), so register a copy of the System Pack through the API. The teacher's read now carries the answer keys, so write the body to a file with a short script that reads `accountToken` from the run's `vars.json` and never prints it:
+
+  ```bash
+  cat > "$SCRATCH/quiz-body.mjs" <<'JS'
+  import fs from "node:fs";
+  const run = fs.readFileSync(".verification/CURRENT", "utf8").trim();
+  const vars = JSON.parse(fs.readFileSync(`.verification/${run}/vars.json`, "utf8"));
+  const r = await fetch("http://localhost:8888/api/v1/packs/diabe-teach", { headers: { authorization: `Bearer ${vars.accountToken}` } });
+  const { pack } = await r.json();
+  const { isSystemPack, isArchived, ...body } = pack;   // read-only fields the register body doesn't take
+  Object.assign(body, { id: "quiz-pack", title: "Quiz pack", version: "1.0.0" });
+  fs.writeFileSync(`.verification/${run}/pack-editor-quiz-pack.json`, JSON.stringify(body));
+  const q = body.assessmentInstrument.questions;
+  console.log(JSON.stringify({ status: r.status, questions: q.length, withKey: q.filter(x => "correctIndex" in x).length }));
+  JS
+  node "$SCRATCH/quiz-body.mjs"   # {"status":200,"questions":10,"withKey":10}
+  vapi req pack-editor setup-register-quiz-pack POST /api/v1/packs --auth accountToken --json "$(cat .verification/<run-id>/pack-editor-quiz-pack.json)" --expect 201 | sed -n 1p
+  ```
+
+  (`$SCRATCH` is any scratch folder outside the repo; the body file holds no token.) Then, signed in, `navigate` to `/packs/quiz-pack`, poll for `#pack-detail-heading`, `find` `link "Edit → save as new version"` and click it. The heading reads "Edit “Quiz pack” → save as v1.1.0" (spaced) with 49 chips. `read_console_messages` (`\[API\]`, `clear: true`), `scroll_to` and click `Publish`: the path becomes `/packs/quiz-pack` with `v1.1.0`, and the console shows `POST /api/v1/packs -> 201` (no 400 or 422). Second view, with the teacher and then anonymously:
+
+  ```bash
+  vapi req pack-editor api-teacher-reads-1.1.0 GET /api/v1/packs/quiz-pack/versions/1.1.0 --auth accountToken --expect 200 --expect-field pack.assessmentInstrument.questions.0.correctIndex=0 | sed -n 1p
+  vapi req pack-editor api-anonymous-reads-1.1.0 GET /api/v1/packs/quiz-pack/versions/1.1.0 --expect 200 | sed -n 1p
+  ```
+
+  Count the keys in each saved response (for example `node -e` over the JSON file): 10 of 10 questions with `correctIndex` and `explanation` for the teacher, 0 of 10 anonymously. The first question's key was 0 for the `diabe-teach` copy in run `maintain-web-2026-12-07-bb`; if the pack changes, read it from the teacher's response first.
 - **Finish.** Click `Sign out`, close the tabs, run cleanup.
 
 ## Typing multi-line text into a textarea
@@ -94,5 +122,7 @@ Check what landed with `javascript_tool`: `JSON.stringify(document.getElementByI
 - Sign in, then wait until the path is `/setup` before you `navigate` to a teacher route. Navigating straight after clicking `Sign in` lands on `/login` with "Sign in to continue.": the page load drops the sign-in reply before the token is saved. Harness timing, not a product bug (3 of 3 reproduced, 0 of 4 with the wait, run `maintain-web-2026-11-27`).
 - `file_upload` takes an absolute path to a file under the working directory: the run dir works (re-proven in run `maintain-web-2026-11-27`).
 - `Copy its words` is disabled until the pack list has loaded.
+- `vapi req --expect-field` needs `path=value`: a bare path (no `=`) is a FAIL even when the field is there (run `maintain-web-2026-12-07-bb`).
+- A 49-card pack is too long to type into `--json '…'`. `vapi` has no body-from-file flag (only `--json` and `--bru-body`), so write the JSON to a file and pass `--json "$(cat <file>)"` (see `version-quiz-keys`).
 - The console tool keeps a tab's messages across navigations, so call `read_console_messages` with `clear: true` right before `Check pack` or `Publish`, then read after it.
 - After `editor-unique-id` there are two packs titled "Diabetes basics", so the library has two `Archive pack Diabetes basics` buttons. Pick by list item (the one with "v1.1.0" or "v1.0.0").
