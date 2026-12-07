@@ -42,6 +42,6 @@ Steps:
 
 - The refusals ("You can't vote on your own chain.", "Your teacher has already ruled on this chain.", "You've left this game.", 400, network) can't be provoked in the browser: the screen hides the controls that would cause them. Screen tests cover them (`web/tests/features/game-session/rulings-and-refusals.test.tsx`).
 - The vote buttons use `aria-disabled` while sending, not `disabled`: don't read `disabled` to tell whether a vote is in flight.
-- Read the confirmation from `aside p.toast.ok[role=status]`; it can stay on screen after the teacher locks the chain (seen in run `maintain-web-2026-11-28-adj`).
-- The panel's count reads "1 CHAINS" for one chain (product nit, run `maintain-web-2026-11-28-adj`).
+- Read the confirmation from `aside p.toast.ok[role=status]`. It belongs to the chain last voted on: it empties once the polled list shows that chain ruled, and a vote on another chain replaces it (react-bug-batch 04, run `bb04-peer-review`).
+- The panel's count reads "1 CHAIN" for one chain and "N CHAINS" otherwise (CSS upper-cases it; react-bug-batch 04).
 - Don't read the seat tokens out of `sessionStorage` for the server's view: join a learner with `vapi` instead.

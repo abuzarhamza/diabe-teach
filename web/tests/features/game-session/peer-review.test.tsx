@@ -1,11 +1,12 @@
 import type { PhaseIdentifier } from "../../../src/domain/session-phase.ts";
 import type { FakeAnswer, FakeReply, RecordedRequest } from "../../support/fake-fetch.ts";
+import type { Learner } from "../../support/session-fixtures.ts";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
 import { renderApp } from "../../support/render-app.tsx";
-import { adjudicateReply, asha, bilal, boardView, chainsReply, peerVote, seatIn, standingsReply, stateReply, submittedChain } from "../../support/session-fixtures.ts";
+import { adjudicateReply, asha, bilal, boardView, chainsReply, instructorVerdict, peerVote, seatIn, standingsReply, stateReply, submittedChain } from "../../support/session-fixtures.ts";
 import { sessionScreenReplies } from "../../support/session-replies.ts";
 
 // Teacher-paced, so nothing here depends on the real clock.
@@ -34,6 +35,15 @@ const BILAL_CHAIN = submittedChain("chn_2", bilal, [
   stepRationales: ["", "the liver stores glucose as glycogen"],
   submittedAt: "2026-11-27T09:02:00.000Z",
 });
+
+const chen: Learner = { participantId: "par_chen", displayName: "Chen" };
+const VOTE_ON_3 = "POST /api/v1/sessions/ses_1/rounds/1/chains/chn_3/adjudicate";
+
+const CHEN_CHAIN = submittedChain("chn_3", chen, [
+  { row: 2, col: 2 },
+  { row: 2, col: 1 },
+  { row: 1, col: 1 },
+], { submittedAt: "2026-11-27T09:03:00.000Z" });
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -274,5 +284,73 @@ describe("learners review classmates' chains and vote (react-adjudication 02)", 
     await screen.findByRole("table", { name: "Round 1 results" });
     expect(screen.queryByRole("button", { name: /Approve|Challenge/ })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Review classmates" })).toBeNull();
+  });
+});
+
+describe("peer review's chain count and vote confirmation (react-bug-batch 04)", () => {
+  it("heads one classmate chain \"1 chain\"", async () => {
+    openReview();
+
+    await screen.findByText("Pancreas → Liver → Glycogen");
+    expect(within(reviewPanel()).getByText("1 chain")).toBeTruthy();
+  });
+
+  it("heads two classmate chains \"2 chains\"", async () => {
+    openReview({
+      [CHAINS_1]: chainsReply(1, [ASHA_CHAIN, BILAL_CHAIN, CHEN_CHAIN]),
+    });
+
+    await screen.findByText("Pancreas → Liver → Glycogen");
+    expect(within(reviewPanel()).getByText("2 chains")).toBeTruthy();
+  });
+
+  it("drops \"Vote recorded\" once the polled list shows that chain ruled, and shows the ruling", async () => {
+    const chains = chainList([ASHA_CHAIN, BILAL_CHAIN]);
+    openReview({ [CHAINS_1]: chains.answer });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Approve Bilal's chain" }));
+    expect(await screen.findByText("Vote recorded: approve.")).toBeTruthy();
+
+    chains.list.chains = [
+      ASHA_CHAIN,
+      {
+        ...BILAL_CHAIN,
+        status: "approved",
+        verdict: instructorVerdict(true, "Clear story."),
+      },
+    ];
+
+    expect(await screen.findByText("Teacher ruled: Approved — Clear story.", {}, { timeout: 4000 })).toBeTruthy();
+    expect(screen.queryByText(/Vote recorded/)).toBeNull();
+  });
+
+  it("a vote on a second chain replaces the confirmation, which stays when the first chain is ruled", async () => {
+    const chains = chainList([ASHA_CHAIN, BILAL_CHAIN, CHEN_CHAIN]);
+    openReview({
+      [CHAINS_1]: chains.answer,
+      [VOTE_ON_3]: adjudicateReply(CHEN_CHAIN),
+    });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Approve Bilal's chain" }));
+    expect(await screen.findByText("Vote recorded: approve.")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Challenge Chen's chain" }));
+    expect(await screen.findByText("Vote recorded: challenge.")).toBeTruthy();
+    expect(screen.queryByText("Vote recorded: approve.")).toBeNull();
+
+    chains.list.chains = [
+      ASHA_CHAIN,
+      {
+        ...BILAL_CHAIN,
+        status: "approved",
+        verdict: instructorVerdict(true, "Clear story."),
+      },
+      CHEN_CHAIN,
+    ];
+
+    expect(await screen.findByText("Teacher ruled: Approved — Clear story.", {}, { timeout: 4000 })).toBeTruthy();
+    expect(screen.getByText("Vote recorded: challenge.")).toBeTruthy();
   });
 });

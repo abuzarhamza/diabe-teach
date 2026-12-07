@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADJUDICATION_BAD_REQUEST_SENTENCE, adjudicationRefusalSentence, classmatesChains, isRuled, isToCheck, myLatestVote, peerVoteRequest, rulingRequest, uncheckedCount, voteTally } from "../../src/domain/adjudication.ts";
+import { ADJUDICATION_BAD_REQUEST_SENTENCE, adjudicationRefusalSentence, chainCountLabel, classmatesChains, isRuled, isToCheck, myLatestVote, peerVoteRequest, rulingRequest, uncheckedCount, voteTally } from "../../src/domain/adjudication.ts";
 import { CHAIN_NETWORK_ERROR_SENTENCE } from "../../src/domain/chain-path.ts";
 
 function vote(voterParticipantId: string, decision: "approve" | "challenge", votedAt: string, comment?: string) {
@@ -183,5 +183,13 @@ describe("adjudicationRefusalSentence (react-adjudication 04)", () => {
 
   it("gives any other refusal's own message", () => {
     expect(adjudicationRefusalSentence(refusal(500, "INTERNAL_ERROR"))).toBe("server says INTERNAL_ERROR");
+  });
+});
+
+describe("chainCountLabel", () => {
+  it("is singular for one chain and plural otherwise", () => {
+    expect(chainCountLabel(0)).toBe("0 chains");
+    expect(chainCountLabel(1)).toBe("1 chain");
+    expect(chainCountLabel(2)).toBe("2 chains");
   });
 });
