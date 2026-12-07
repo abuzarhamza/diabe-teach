@@ -42,7 +42,7 @@ Steps:
 - `+1 min` on an expired phase isn't reachable: Setup's shortest timer is 3 min.
 - A learner can follow up to one poll (2 s) plus the request time (about 1 s under netlify dev) after the teacher, so allow about 3 s. In this run every learner tab stayed `visible` while another tab was in front.
 - On a game tab, `read_console_messages` with pattern `\[API\]` returns every 2 s poll. Use `\[API\] POST` to see the actions.
-- The teacher's Lobby shows "Waiting for classmates to join…" while one learner is in the room, and the learner hint "Keep this tab open. The game screen opens by itself when your teacher starts." Both are product gaps seen in runs `gs01`/`gs06` and again in `maintain-web-2026-11-27-gs`, not harness faults.
+- The teacher's Lobby shows "Waiting for classmates to join…" only while no learner is in the room, and never the learner hint "Keep this tab open. The game screen opens by itself when your teacher starts." (react-bug-batch 03; before it, both showed with a learner in, seen in runs `gs01`/`gs06` and `maintain-web-2026-11-27-gs`).
 - After `Leave game`, the tab is a fresh learner: it can rejoin with the Room Code, and it shows the no-seat screen for the old session URL.
 - `Cancel` re-renders the bar: the `End game` ref from before the first click is dead afterwards ("No element found with reference"). `find` it again before arming it a second time.
 - `find` in a tab that is not in front can list refs as "(hidden)". Clicks on them still worked in this run.

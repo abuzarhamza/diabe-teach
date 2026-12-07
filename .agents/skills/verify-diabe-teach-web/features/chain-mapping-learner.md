@@ -40,5 +40,5 @@ Steps:
 - Each `vapi req` round trip takes 0.3 to 1.5 s and each Chrome tool call about 1 s, so a 90 s round has room for one build-and-submit cycle plus the duplicate check. Don't screenshot or record between steps; the reads' JSON is enough to record later.
 - The duplicate check is local: the server's 409 can't be reached in the browser. The other refusals (422, 409 closed, 403) can't either: the closed UI and the local checks stop the learner first. Screen tests cover them (`web/tests/features/game-session/round-closing.test.tsx`).
 - The grace window means a submit up to 5 s after "Time's up" is still accepted (seen in run `cm04-closing`). Don't call the builder closed when the timer first reads "Time's up": wait for the closed note.
-- The board's top note "Pick a keyword touching your last one (highlighted)." stays visible after the round has closed, while nothing can be picked. This is a product nit seen in run `maintain-web-2026-11-27-cm`, not a harness fault.
+- The board's top note "Pick a keyword touching your last one (highlighted)." shows only while the round is open and a chain is being built: once the closed note appears it is gone, the draft still drawn (react-bug-batch 03; before it, the note stayed, seen in run `maintain-web-2026-11-27-cm`).
 - The board is shuffled per game; refs and labels from one game don't carry over to the next.

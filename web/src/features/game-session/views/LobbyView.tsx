@@ -67,6 +67,9 @@ export function LobbyView({ state, seat }: LobbyViewProps) {
         ...state.participants.filter(p => p !== me),
       ]
     : state.participants;
+  // "Waiting for classmates" while no other learner is in the room: none at all for the teacher, only
+  // themselves for a learner.
+  const noClassmates = !state.participants.some(p => p !== me);
 
   return (
     <>
@@ -130,7 +133,7 @@ export function LobbyView({ state, seat }: LobbyViewProps) {
                 {rosterName(learner, seat)}
               </li>
             ))}
-            {roster.length <= 1 && <li className="note waiting">Waiting for classmates to join…</li>}
+            {noClassmates && <li className="note waiting">Waiting for classmates to join…</li>}
           </ul>
         </section>
 
@@ -154,7 +157,7 @@ export function LobbyView({ state, seat }: LobbyViewProps) {
       {pinned.error && <ErrorBanner error={pinned.error} sentence={PACK_READ_ERROR_SENTENCE} />}
       <HowToPlayPanel boardConfig={pinned.data?.boardConfig ?? null} tag="Read while you wait" />
 
-      <p className="note">Keep this tab open. The game screen opens by itself when your teacher starts.</p>
+      {seat.role === "participant" && <p className="note">Keep this tab open. The game screen opens by itself when your teacher starts.</p>}
     </>
   );
 }

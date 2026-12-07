@@ -177,7 +177,7 @@ function ChainBuilder({ screen, board, sessionId, roundNumber, timing }: ChainBu
         <div className="row between">
           <h2>{screen.title}</h2>
           <span className="note" aria-live="polite">
-            {path.length > 0 && "Pick a keyword touching your last one (highlighted)."}
+            {open && path.length > 0 && "Pick a keyword touching your last one (highlighted)."}
           </span>
         </div>
         <ChainBoard
