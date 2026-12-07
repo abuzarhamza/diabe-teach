@@ -92,6 +92,7 @@ Every `/api/v1` route uses this one middy chain. `before` steps run in this orde
 1. **`authMiddleware`** (`auth.middleware.ts`): checks `x-api-key` with a timing-safe compare when `apiKey` / `requireApiKey` is set. Then it checks the bearer token for the route's `bearerScheme`:
    - `BearerAuth` (the default) takes a **Capability Token** and sets `event.auth`;
    - `AccountAuth` takes an **Account Token** and sets `event.account`;
+   - `BearerOrAccountAuth` (only the two pack reads) takes either kind, sets whichever verified, and refuses a token that verifies as neither; the use case decides what each caller sees (answer keys for an instructor or an Account Token);
    - `none` (sign-up, sign-in) ignores the `Authorization` header.
 
    A token that is present but malformed, invalid, expired or of the wrong kind is a 401 (fail closed). With `tokenRequired: true`, a missing token is a 401 **before the body is read**.
@@ -124,7 +125,7 @@ Every `/api/v1` route uses this one middy chain. `before` steps run in this orde
 1. **Domain**: add the behaviour to the aggregate. Add any new error as a `DomainError` subclass in `domain-errors.ts`.
 2. **Application**: add the command/result contract in `src/application/ports/<name>.port.ts`, and the use case class in `src/application/use-cases/<name>.use-case.ts`. It depends only on ports.
 3. **Outbound**: if the use case needs a new port method, implement it in **both** the Mongo and the in-memory adapter, and extend the matching repository contract suite in `tests/adapters/`.
-4. **Handler**: create `netlify/functions/<area>/<route>.ts` following the handler shape above. Choose `bearerScheme` (`BearerAuth` / `AccountAuth` / `none`) and set `tokenRequired: true` if the route must refuse anonymous callers.
+4. **Handler**: create `netlify/functions/<area>/<route>.ts` following the handler shape above. Choose `bearerScheme` (`BearerAuth` / `AccountAuth` / `BearerOrAccountAuth` / `none`) and set `tokenRequired: true` if the route must refuse anonymous callers.
 5. **Entrypoint**: create `netlify/functions/<route>.ts` that re-exports `lambdaHandler` and `create<Route>Handler`, declares `config = { path, method }`, and ends with `export default wrapLambdaHandler(lambdaHandler, config);` (a test checks every route file does this). **Do not add a `netlify.toml` redirect** (a test refuses any `/api/v1` redirect).
 6. **Errors**: map any new `DomainError` in `domainErrorMiddleware`.
 7. **Contract**: add the operation, schemas and error codes to `docs/api/openapi.yaml`.

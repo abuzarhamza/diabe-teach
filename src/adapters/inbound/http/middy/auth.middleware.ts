@@ -24,11 +24,12 @@ export type AuthenticatedEvent = APIGatewayProxyEvent & {
 
 /**
  * Which OpenAPI bearer scheme a route uses: `BearerAuth` takes Capability
- * Tokens, `AccountAuth` takes Account Tokens. A route accepts exactly one
- * kind; the other kind is an invalid token there. `none` (sign-up and
- * sign-in) ignores any Authorization header.
+ * Tokens, `AccountAuth` takes Account Tokens. Most routes accept exactly one
+ * kind; the other kind is an invalid token there. `BearerOrAccountAuth` (the
+ * two pack reads) takes either kind: a token that verifies as neither is a
+ * 401. `none` (sign-up and sign-in) ignores any Authorization header.
  */
-export type BearerScheme = "BearerAuth" | "AccountAuth" | "none";
+export type BearerScheme = "BearerAuth" | "AccountAuth" | "BearerOrAccountAuth" | "none";
 
 export interface AuthMiddlewareOptions {
   readonly tokenVerifier?: CapabilityTokenPort;
@@ -188,6 +189,24 @@ export function authMiddleware(
         if (options.bearerScheme === "AccountAuth") {
           event.auth = null;
           event.account = await verifyAccountToken(options.accountTokenVerifier, token, logger);
+          return;
+        }
+
+        if (options.bearerScheme === "BearerOrAccountAuth") {
+          const capability = options.tokenVerifier
+            ? await options.tokenVerifier.verifyToken(token)
+            : null;
+          const account = capability || !options.accountTokenVerifier
+            ? null
+            : await options.accountTokenVerifier.verifyAccountToken(token);
+          if (!capability && !account) {
+            warnTokenRefused(logger, "BearerOrAccountAuth", token);
+            throw new UnauthorizedTokenError(
+              "Malformed, invalid, or expired capability or account token.",
+            );
+          }
+          event.auth = capability;
+          event.account = account;
           return;
         }
 

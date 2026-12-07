@@ -315,11 +315,11 @@ export const requestBodySchemas = {
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 3,
-                        "description": "Present only when requested with a valid instructorToken"
+                        "description": "Present only for an instructor Capability Token or an Account Token; never for a participant or an anonymous caller"
                       },
                       "explanation": {
                         "type": "string",
-                        "description": "Present only when requested with a valid instructorToken"
+                        "description": "Present only for an instructor Capability Token or an Account Token; never for a participant or an anonymous caller"
                       }
                     }
                   }
@@ -632,11 +632,11 @@ export const requestBodySchemas = {
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 3,
-                        "description": "Present only when requested with a valid instructorToken"
+                        "description": "Present only for an instructor Capability Token or an Account Token; never for a participant or an anonymous caller"
                       },
                       "explanation": {
                         "type": "string",
-                        "description": "Present only when requested with a valid instructorToken"
+                        "description": "Present only for an instructor Capability Token or an Account Token; never for a participant or an anonymous caller"
                       }
                     }
                   }

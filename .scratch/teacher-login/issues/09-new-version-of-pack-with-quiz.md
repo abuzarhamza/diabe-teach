@@ -11,10 +11,10 @@ See spec: `.scratch/teacher-login/spec.md`. Found in the ticket 07 report (2026-
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent — folded into `.scratch/react-bug-batch/spec.md` (2026-12-07); build it there
+**Status:** done — built in `.scratch/react-bug-batch/issues/02-teacher-saves-new-version-of-quiz-pack.md` (2026-12-07)
 
-- [ ] Handler test: with an Account Token, `GET /api/v1/packs/{packId}` returns `correctIndex` and `explanation`; anonymous callers and participant Capability Tokens don't get them
-- [ ] Handler test: registering a new version built from that response, with the version bumped, succeeds for a pack that has a quiz
-- [ ] Prototype: "save as new version" on Diabe-teach-like content with a quiz succeeds (checked over HTTP or in the browser)
-- [ ] OpenAPI documents which callers see the answers
-- [ ] Typecheck, vitest, BDD, lint (96) and boundaries (6) are no worse
+- [x] Handler test: with an Account Token, `GET /api/v1/packs/{packId}` returns `correctIndex` and `explanation`; anonymous callers and participant Capability Tokens don't get them
+- [x] Handler test: registering a new version built from that response, with the version bumped, succeeds for a pack that has a quiz
+- [x] Prototype: "save as new version" on Diabe-teach-like content with a quiz succeeds (checked over HTTP or in the browser)
+- [x] OpenAPI documents which callers see the answers
+- [x] Typecheck, vitest, BDD, lint (96) and boundaries (6) are no worse

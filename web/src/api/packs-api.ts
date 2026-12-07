@@ -1,6 +1,7 @@
 // Curriculum Pack calls (docs/api/openapi.yaml, tag Packs). Reading the library needs no token; archive
 // and unarchive send the teacher's Account Token (AccountAuth), never a Capability Token (ADR-0007).
 
+import type { ApiAuth } from "./http-client.ts";
 import { accountAuth, apiRequest } from "./http-client.ts";
 
 // docs/api/openapi.yaml BoardConfig.
@@ -67,7 +68,8 @@ export interface AdjudicationRubric {
   calibrationExamples: CalibrationExample[];
 }
 
-// docs/api/openapi.yaml PublicAssessmentQuestion (answer keys are redacted without an instructor token).
+// docs/api/openapi.yaml PublicAssessmentQuestion (answer keys only for an instructor Capability Token or an
+// Account Token; redacted for learners and anonymous callers).
 export interface PublicAssessmentQuestion {
   id: string;
   bloomLevel: 2 | 3;
@@ -120,9 +122,11 @@ export async function listPacks({ includeArchived }: ListPacksOptions): Promise<
   return response.packs;
 }
 
-// GET /api/v1/packs/{packId} (200): no token, so assessment answer keys stay redacted.
-export async function getPackById(packId: string): Promise<CurriculumPackDetail> {
-  const response = await apiRequest<{ pack: CurriculumPackDetail }>("GET", packPath(packId));
+// GET /api/v1/packs/{packId} (200). With the teacher's Account Token (`accountAuth()`, the teacher-only pack
+// screens) the assessment's answer keys are included, so "save as new version" can send them back; without a
+// token (a game screen's pinned pack) they stay redacted.
+export async function getPackById(packId: string, auth?: ApiAuth): Promise<CurriculumPackDetail> {
+  const response = await apiRequest<{ pack: CurriculumPackDetail }>("GET", packPath(packId), { auth });
   return response.pack;
 }
 

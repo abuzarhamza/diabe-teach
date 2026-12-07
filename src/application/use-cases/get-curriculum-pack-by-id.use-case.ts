@@ -32,7 +32,7 @@ implements GetCurriculumPackByIdUseCasePort {
 
     return {
       pack: CurriculumPackProjector.toPublicDto(pack, {
-        includeAnswerKeys: callerRole === "instructor",
+        includeAnswerKeys: callerRole === "instructor" || callerRole === "teacher",
         isArchived: query.version === undefined
           ? pack.isArchived
           : await this.#isArchived(pack),
@@ -42,7 +42,10 @@ implements GetCurriculumPackByIdUseCasePort {
 
   async #resolveCallerRole(
     query: GetCurriculumPackByIdQuery,
-  ): Promise<"anonymous" | "participant" | "instructor"> {
+  ): Promise<"anonymous" | "participant" | "instructor" | "teacher"> {
+    if (query.verifiedAccount) {
+      return "teacher";
+    }
     if (query.verifiedCapability) {
       return query.verifiedCapability.role;
     }

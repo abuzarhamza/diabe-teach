@@ -1,7 +1,7 @@
 // The single HTTP client of the web app (ADR-0008): every API call goes through apiRequest.
 // It sends JSON, adds the optional x-api-key from build-time config (VITE_API_KEY, absent when the
 // server runs with the key check off), adds `Authorization: Bearer <token>` only when the caller names
-// the token kind (ADR-0007: an Account Token is never sent where a Capability Token is expected), and
+// the token kind (ADR-0007: an Account Token is never sent where only a Capability Token is expected), and
 // turns every refusal into an ApiHttpError carrying the server's { code, message, details }.
 // A 401 on an Account-Token request signs the teacher out: the token is cleared and the Login screen is
 // told why ("not accepted"); the teacher route guard, which watches the token, then sends them to /login.

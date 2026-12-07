@@ -4,11 +4,13 @@ import { createGetCurrentAccountHandler } from "../../netlify/functions/accounts
 import { createSignInHandler } from "../../netlify/functions/accounts/sign-in.js";
 import { createSignUpHandler } from "../../netlify/functions/accounts/sign-up.js";
 import { createGetPackByIdHandler } from "../../netlify/functions/packs/get-pack-by-id.js";
+import { createGetSessionHandler } from "../../netlify/functions/sessions/get-session.js";
 import { Argon2PasswordHasher } from "../../src/adapters/outbound/argon2-password-hasher.js";
 import { FakeClock } from "../../src/adapters/outbound/fake-clock.js";
 import { HmacAccountTokenAdapter } from "../../src/adapters/outbound/hmac-account-token-adapter.js";
 import { HmacCapabilityTokenAdapter } from "../../src/adapters/outbound/hmac-capability-token-adapter.js";
 import { InMemoryCurriculumPackRepository } from "../../src/adapters/outbound/in-memory-curriculum-pack-repository.js";
+import { InMemoryGameSessionRepository } from "../../src/adapters/outbound/in-memory-game-session-repository.js";
 import { InMemoryInstructorAccountRepository } from "../../src/adapters/outbound/in-memory-instructor-account-repository.js";
 import { DIABE_TEACH_PACK } from "../../src/domain/curriculum-pack/diabe-teach-pack.js";
 
@@ -48,6 +50,10 @@ function makeWorld() {
     signIn: createSignInHandler(deps) as unknown as Handler,
     me: createGetCurrentAccountHandler(deps) as unknown as Handler,
     getPack: createGetPackByIdHandler(deps) as unknown as Handler,
+    getSession: createGetSessionHandler({
+      ...deps,
+      sessionRepo: new InMemoryGameSessionRepository(),
+    }) as unknown as Handler,
   };
 }
 
@@ -436,25 +442,39 @@ describe("accountAuth security scheme (GET /api/v1/accounts/me)", () => {
 });
 
 describe("bearerAuth security scheme refuses Account Tokens", () => {
+  // The pack reads take either kind (react-bug-batch 02), so a session read stands for the
+  // Capability-Token-only routes. Both kinds share one secret here: only the `kind` claim tells them apart.
   it("returns 401 when an Account Token is sent where a Capability Token is required", async () => {
     const world = makeWorld();
     const signedUp = await call(world.signUp, signUpEvent({ email: "rahman.s@aku.edu", password: PASSWORD }));
 
-    const res = await call(world.getPack, makeEvent("GET", "/api/v1/packs/diabe-teach", {
+    const res = await call(world.getSession, makeEvent("GET", "/api/v1/sessions/session-1", {
       token: String(signedUp.body.accountToken),
-      pathParameters: { packId: "diabe-teach" },
+      pathParameters: { sessionId: "session-1" },
     }));
 
     expect(res.status).toBe(401);
     expect(res.body.code).toBe("UNAUTHORIZED_TOKEN");
   });
 
-  it("still accepts a Capability Token there", async () => {
+  it("still accepts a Capability Token there (an unknown session is then 404, not 401)", async () => {
     const world = makeWorld();
     const capabilityToken = await world.capabilityTokens.signToken({ role: "instructor", sessionId: "session-1" });
 
-    const res = await call(world.getPack, makeEvent("GET", "/api/v1/packs/diabe-teach", {
+    const res = await call(world.getSession, makeEvent("GET", "/api/v1/sessions/session-1", {
       token: capabilityToken,
+      pathParameters: { sessionId: "session-1" },
+    }));
+
+    expect(res.status).toBe(404);
+  });
+
+  it("on the pack read, which takes either kind, accepts the Account Token as an Account Token", async () => {
+    const world = makeWorld();
+    const signedUp = await call(world.signUp, signUpEvent({ email: "rahman.s@aku.edu", password: PASSWORD }));
+
+    const res = await call(world.getPack, makeEvent("GET", "/api/v1/packs/diabe-teach", {
+      token: String(signedUp.body.accountToken),
       pathParameters: { packId: "diabe-teach" },
     }));
 

@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 describe("pack Detail at /packs/:packId (react-web-ui 03)", () => {
-  it("shows the board, Semantic Domains, Keyword Cards, rubric, questions and survey items, without sending the Account Token", async () => {
+  it("shows the board, Semantic Domains, Keyword Cards, rubric, questions and survey items, reading the pack with the Account Token (react-bug-batch 02)", async () => {
     const requests = installFakeFetch({
       "GET /api/v1/accounts/me": me,
       "GET /api/v1/packs/thyroid-basics": packDetailReply(packDetail()),
@@ -59,7 +59,8 @@ describe("pack Detail at /packs/:packId (react-web-ui 03)", () => {
 
     const detail = requests.find(r => r.path === "/api/v1/packs/thyroid-basics")!;
     expect(detail.method).toBe("GET");
-    expect(detail.headers.authorization).toBeUndefined();
+    // The teacher's read carries the Account Token, so the quiz's answer keys come with it (for a new version).
+    expect(detail.headers.authorization).toBe("Bearer account.header.signature");
   });
 
   it("says so when the pack has no assessment questions or no survey (null)", async () => {
