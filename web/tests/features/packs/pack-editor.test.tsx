@@ -693,7 +693,7 @@ function versionApi(detail = thyroidDetail()) {
     "GET /api/v1/packs/thyroid-basics": async () => packDetailReply(current),
     "POST /api/v1/packs": async (request) => {
       const body = request.body as typeof current;
-      current = { ...body, isSystemPack: false };
+      current = { ...body, isSystemPack: false, isArchived: false };
       listed = {
         ...listed,
         version: body.version,

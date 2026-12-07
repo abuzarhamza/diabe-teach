@@ -1940,15 +1940,25 @@ components:
 
     CurriculumPackDetail:
       description: >-
-        A pack as `GET /api/v1/packs/{packId}` returns it: the pack's content
-        plus whether it is a System Pack. Not accepted as a request body.
+        A pack as `GET /api/v1/packs/{packId}` and
+        `GET /api/v1/packs/{packId}/versions/{version}` return it: the pack's
+        content plus whether it is a System Pack and whether it is archived.
+        Not accepted as a request body.
       allOf:
         - $ref: "#/components/schemas/PublicCurriculumPack"
         - type: object
-          required: [isSystemPack]
+          required: [isSystemPack, isArchived]
           properties:
             isSystemPack:
               $ref: "#/components/schemas/IsSystemPack"
+            isArchived:
+              type: boolean
+              description: >-
+                Whether the pack is archived, exactly as the pack list reports
+                it: the state of the pack's latest Pack Version, whichever
+                version this read returns. An archived pack cannot start a
+                Game Session until it is unarchived or a new version is
+                registered.
 
     CurriculumPackInput:
       allOf:

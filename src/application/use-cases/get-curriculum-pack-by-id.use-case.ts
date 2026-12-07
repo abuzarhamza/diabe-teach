@@ -1,3 +1,4 @@
+import type { CurriculumPack } from "../../domain/curriculum-pack/curriculum-pack.js";
 import type { CapabilityTokenPort } from "../ports/capability-token.port.js";
 import type { CurriculumPackRepositoryPort } from "../ports/curriculum-pack-repository.port.js";
 import type {
@@ -32,6 +33,9 @@ implements GetCurriculumPackByIdUseCasePort {
     return {
       pack: CurriculumPackProjector.toPublicDto(pack, {
         includeAnswerKeys: callerRole === "instructor",
+        isArchived: query.version === undefined
+          ? pack.isArchived
+          : await this.#isArchived(pack),
       }),
     };
   }
@@ -57,6 +61,15 @@ implements GetCurriculumPackByIdUseCasePort {
       );
     }
     return verified.role;
+  }
+
+  /**
+   * Archiving marks only the latest Pack Version, so an older version's own
+   * flag says nothing: the pack's state is its latest version's, as the list reports it.
+   */
+  async #isArchived(pack: CurriculumPack): Promise<boolean> {
+    const latest = await this.#packRepo.findById(pack.id);
+    return (latest ?? pack).isArchived;
   }
 
   /** The latest Pack Version, or with `version` that exact one (the version a session is pinned to). */

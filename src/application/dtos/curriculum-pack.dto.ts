@@ -62,8 +62,15 @@ export interface PublicCurriculumPackDto {
   readonly perceptionSurvey: PerceptionSurvey | null;
   /** Same meaning as `CurriculumPackListItemDto.isSystemPack`. */
   readonly isSystemPack: boolean;
+  /**
+   * Whether the pack is archived, as the pack list reports it: the state of
+   * its latest Pack Version, whichever version this read returns.
+   */
+  readonly isArchived: boolean;
 }
 
 export interface CurriculumPackProjectionOptions {
   readonly includeAnswerKeys: boolean;
+  /** The pack's archived state, taken from its latest Pack Version. */
+  readonly isArchived: boolean;
 }

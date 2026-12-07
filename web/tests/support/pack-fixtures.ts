@@ -165,6 +165,7 @@ export function packDetail(overrides: Record<string, unknown> = {}) {
       ],
     },
     isSystemPack: false,
+    isArchived: false,
     ...overrides,
   };
 }

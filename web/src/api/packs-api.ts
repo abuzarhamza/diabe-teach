@@ -84,7 +84,8 @@ export interface PerceptionSurveyItem {
   prompt: string;
 }
 
-// docs/api/openapi.yaml CurriculumPackDetail: a pack's content plus whether it is a System Pack.
+// docs/api/openapi.yaml CurriculumPackDetail: a pack's content plus whether it is a System Pack and
+// whether it is archived (both pack reads carry it).
 export interface CurriculumPackDetail {
   id: string;
   title: string;
@@ -97,6 +98,8 @@ export interface CurriculumPackDetail {
   assessmentInstrument?: { questions: PublicAssessmentQuestion[] } | null;
   perceptionSurvey?: { items: PerceptionSurveyItem[] } | null;
   isSystemPack: boolean;
+  // Game Setup refuses an archived pack.
+  isArchived: boolean;
 }
 
 export interface ListPacksOptions {

@@ -284,6 +284,16 @@ describe("bruno manual testing collection and standalone HTML documentation (bru
     expect(detailDocs).toContain("`isSystemPack`");
   });
 
+  it("both pack read docs name isArchived, which CurriculumPackDetail carries (react-bug-batch 01)", () => {
+    const byFile = new Map(bruRequests.map(req => [req.filePath, req]));
+    const detailDocs = byFile.get("03-Curriculum-Packs/02-get-pack-by-id.bru")?.docs ?? "";
+    const versionDocs = byFile.get("03-Curriculum-Packs/07-get-pack-version.bru")?.docs ?? "";
+
+    expect(openApiSchemaPropertyNames("CurriculumPackDetail")).toContain("isArchived");
+    expect(detailDocs).toContain("`isArchived`");
+    expect(versionDocs).toContain("`isArchived`");
+  });
+
   it("generates standalone interactive HTML documentation at docs/api/api-docs.html containing all endpoints and environments", () => {
     expect(existsSync(HTML_DOCS_PATH)).toBe(true);
     const html = readFileSync(HTML_DOCS_PATH, "utf8");

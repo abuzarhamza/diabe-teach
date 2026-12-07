@@ -16,15 +16,17 @@ tests {
     expect(res.body.pack.id).to.be.a("string");
     expect(res.body.pack.cards).to.be.an("array");
     expect(res.body.pack.isSystemPack).to.be.a("boolean");
+    expect(res.body.pack.isArchived).to.be.a("boolean");
   });
 }
 
 docs {
   # GET /api/v1/packs/:packId (`getCurriculumPackById`)
 
-  Retrieves the latest **Pack Version** of a **Curriculum Pack** by its `packId` (defaults to `{{packId}}` = `diabe-teach`), including its `boardConfig`, **Semantic Domains**, **Keyword Cards**, **Adjudication Rubric**, assessment instrument, and perception survey, plus `isSystemPack`.
+  Retrieves the latest **Pack Version** of a **Curriculum Pack** by its `packId` (defaults to `{{packId}}` = `diabe-teach`), including its `boardConfig`, **Semantic Domains**, **Keyword Cards**, **Adjudication Rubric**, assessment instrument, and perception survey, plus `isSystemPack` and `isArchived`.
 
   - `isSystemPack` is `true` for a built-in **System Pack** (`diabe-teach`), which cannot be archived or given a new version (`403 PACK_IS_SYSTEM_PACK`).
+  - `isArchived` says whether the pack is archived, exactly as the pack list reports it. An archived pack cannot start a **Game Session** until it is unarchived or a new version is registered.
 
   - Without an instructor **Capability Token**, MCQ `correctOptionIndex` and `explanation` fields are redacted (`null`) so learners cannot inspect the answer key.
   - With `Authorization: Bearer {{instructorToken}}`, the unredacted answer key is included.
