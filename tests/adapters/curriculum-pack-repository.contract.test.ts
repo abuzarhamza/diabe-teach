@@ -3,10 +3,16 @@ import mongoose from "mongoose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { InMemoryCurriculumPackRepository } from "../../src/adapters/outbound/in-memory-curriculum-pack-repository.js";
 import { MongoCurriculumPackRepository } from "../../src/adapters/outbound/mongo-curriculum-pack-repository.js";
+import { PostgresCurriculumPackRepository } from "../../src/adapters/outbound/postgres/postgres-curriculum-pack-repository.js";
 import { CurriculumPack } from "../../src/domain/curriculum-pack/curriculum-pack.js";
 import { DIABE_TEACH_PACK } from "../../src/domain/curriculum-pack/diabe-teach-pack.js";
 import { PackId } from "../../src/domain/curriculum-pack/pack-id.js";
 import { startMongoTestServer, stopMongoTestServer } from "../integration/support/mongo-test-server.js";
+import {
+  clearPostgresTestDatabase,
+  getPostgresTestDatabase,
+  stopPostgresTestServer,
+} from "../integration/support/postgres-test-server.js";
 
 /** A non-system pack with Diabe-teach's content, at the given id and version. */
 function packVersion(id: string, version: string, title = `${id} ${version}`): CurriculumPack {
@@ -148,6 +154,16 @@ defineCurriculumPackRepositoryContract(
     return MongoCurriculumPackRepository.fromConfig({ mongoUri, mongoDbName: MONGO_DB_NAME });
   },
   // The server is stopped once, after the legacy-document suite below.
+);
+
+defineCurriculumPackRepositoryContract(
+  "postgresCurriculumPackRepository",
+  async () => {
+    const db = await getPostgresTestDatabase();
+    await clearPostgresTestDatabase();
+    return new PostgresCurriculumPackRepository(db);
+  },
+  stopPostgresTestServer,
 );
 
 describe("mongoCurriculumPackRepository with documents stored before version lookup", () => {
