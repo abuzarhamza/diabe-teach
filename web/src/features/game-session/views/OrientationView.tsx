@@ -17,7 +17,7 @@ export function OrientationView({ state }: OrientationViewProps) {
   return (
     <>
       {pinned.error && <ErrorBanner error={pinned.error} sentence={PACK_READ_ERROR_SENTENCE} />}
-      <HowToPlayPanel boardConfig={pinned.data?.boardConfig ?? null} tag="Trial round" />
+      <HowToPlayPanel boardConfig={pinned.data?.boardConfig ?? null} tag="Trial round" solo={state.mode === "solo"} />
       {pinned.data && <WorkedExamples pack={pinned.data} />}
       {pinned.data && <PracticeBoard pack={pinned.data} sessionId={state.sessionId} />}
     </>

@@ -36,7 +36,7 @@ Steps:
 - The lock is counted per account and lasts 15 minutes in the in-memory database. Use a separate account for `sign-in-locked`, or later steps on the same account will fail.
 - The fifth wrong attempt is already the locked one. Don't expect a sixth "wrong" answer.
 - The lock time is the browser's local time in HH:MM (24-hour), not the prototype's locale format.
-- `/login` has two `role="status"` regions. Scope to `form[aria-label="Teacher sign in"]`.
+- `/login` has three `role="status"` regions (`Teacher sign in`, `Join a game`, `Solo Practice`). Scope to `form[aria-label="Teacher sign in"]`.
 - A teacher signed in from an earlier run sees the panel instead of the form. Sign out first.
 - `innerText` of the status joins the sentence and the code with no space ("Wrong email or password.INVALID_CREDENTIALS").
 - Opening a teacher route with `navigate` straight after clicking `Sign in` lands on `/login` with "Sign in to continue.": the full page load drops the sign-in reply before the token is saved. It is the harness, not the app (run `maintain-web-2026-11-27`, `login-landing-investigation/`). Wait for `/setup` first.

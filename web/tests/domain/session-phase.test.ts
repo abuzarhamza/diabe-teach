@@ -102,3 +102,87 @@ describe("session-phase: currentPhase to screen and controls", () => {
     expect(nextPhaseLabel("round-2:peer-adjudication", false)).toBe("Show Round 2 results →");
   });
 });
+
+describe("session-phase: the Solo Practice seat (react-solo 02)", () => {
+  it("shows the solo player a short start screen in Pre-test, with Next and End game but no timer, +1 min or Leave", () => {
+    expect(phaseScreen("pretest", "solo")).toStrictEqual({
+      title: "Solo Practice · Getting started",
+      step: 1,
+      view: "solo-start",
+      canAdvance: true,
+      canExtend: false,
+      canEnd: true,
+      canLeave: false,
+      canStartNewGame: false,
+      showsTimer: false,
+    });
+  });
+
+  it("shows the solo player the trial round's orientation, with Next and End game but no timer, +1 min or Leave", () => {
+    expect(phaseScreen("trial-orientation", "solo")).toStrictEqual({
+      title: "Solo Practice · Trial round",
+      step: 2,
+      view: "orientation",
+      canAdvance: true,
+      canExtend: false,
+      canEnd: true,
+      canLeave: false,
+      canStartNewGame: false,
+      showsTimer: false,
+    });
+  });
+
+  it.each<SessionRole>(["instructor", "participant"])("still shows the %s's timer", (role) => {
+    expect(phaseScreen("trial-orientation", role).showsTimer).toBe(true);
+  });
+});
+
+describe("session-phase: the solo player's rounds (react-solo 03)", () => {
+  it("builds chains on the learner's board in each round", () => {
+    expect(phaseScreen("round-1:chain-mapping", "solo")).toMatchObject({
+      title: "Solo Practice · Round 1: build chains",
+      view: "chain-mapping",
+    });
+  });
+
+  it("reviews their own chains in a solo review, not peer review", () => {
+    expect(phaseScreen("round-1:peer-adjudication", "solo")).toMatchObject({
+      title: "Solo Practice · Round 1: review",
+      view: "solo-review",
+    });
+    expect(phaseScreen("round-2:peer-adjudication", "solo")).toMatchObject({
+      title: "Solo Practice · Round 2: review",
+      view: "solo-review",
+    });
+  });
+
+  it("names Next into the review \"Start Round N review →\"; every other label is the teacher's", () => {
+    expect(nextPhaseLabel("round-1:chain-mapping", false, "solo")).toBe("Start Round 1 review →");
+    expect(nextPhaseLabel("round-2:chain-mapping", false, "solo")).toBe("Start Round 2 review →");
+    expect(nextPhaseLabel("round-1:peer-adjudication", false, "solo")).toBe("Show Round 1 results →");
+    expect(nextPhaseLabel("round-1:round-summary", false, "solo")).toBe("Start Round 2 · new board →");
+    expect(nextPhaseLabel("round-1:chain-mapping", true, "instructor")).toBe("Start Round 1 peer review →");
+  });
+});
+
+describe("session-phase: the end of a solo game (react-solo 04)", () => {
+  it("names Next from Round 2's results \"Show results →\", since a solo game never has the survey", () => {
+    expect(nextPhaseLabel("round-2:round-summary", true, "solo")).toBe("Show results →");
+    expect(nextPhaseLabel("posttest", true, "solo")).toBe("Show results →");
+    expect(nextPhaseLabel("feedback-survey", true, "solo")).toBe("Finish the game →");
+  });
+
+  it("shows the solo player their Results at the end, with a way to play again but no Next or End game", () => {
+    expect(phaseScreen("completed", "solo")).toStrictEqual({
+      title: "Solo Practice · Results",
+      step: 11,
+      view: "results",
+      canAdvance: false,
+      canExtend: false,
+      canEnd: false,
+      canLeave: false,
+      canStartNewGame: true,
+      showsTimer: false,
+    });
+  });
+});

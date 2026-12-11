@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADJUDICATION_BAD_REQUEST_SENTENCE, adjudicationRefusalSentence, chainCountLabel, classmatesChains, isRuled, isToCheck, myLatestVote, peerVoteRequest, rulingRequest, uncheckedCount, voteTally } from "../../src/domain/adjudication.ts";
+import { ADJUDICATION_BAD_REQUEST_SENTENCE, adjudicationRefusalSentence, chainCountLabel, classmatesChains, isRuled, isToCheck, myLatestVote, peerVoteRequest, rulingRequest, shownRulingFeedback, soloRulingRequest, uncheckedCount, voteTally } from "../../src/domain/adjudication.ts";
 import { CHAIN_NETWORK_ERROR_SENTENCE } from "../../src/domain/chain-path.ts";
 
 function vote(voterParticipantId: string, decision: "approve" | "challenge", votedAt: string, comment?: string) {
@@ -191,5 +191,22 @@ describe("chainCountLabel", () => {
     expect(chainCountLabel(0)).toBe("0 chains");
     expect(chainCountLabel(1)).toBe("1 chain");
     expect(chainCountLabel(2)).toBe("2 chains");
+  });
+});
+
+describe("the Solo Practice player's ruling on their own chain (react-solo 03)", () => {
+  it("sends the trimmed feedback when there is some", () => {
+    expect(soloRulingRequest("approve", "  every link holds  ")).toEqual({ action: "instructor-approve", feedback: "every link holds" });
+  });
+
+  it("sends a stand-in for blank feedback (the server needs some), which the screens never show", () => {
+    const request = soloRulingRequest("reject", "   ");
+    expect(request).toEqual({ action: "instructor-reject", feedback: "No feedback written (Solo Practice)." });
+    expect(shownRulingFeedback(request.feedback)).toBeNull();
+  });
+
+  it("shows any feedback actually written", () => {
+    expect(shownRulingFeedback("Link 2 does not follow.")).toBe("Link 2 does not follow.");
+    expect(shownRulingFeedback("")).toBeNull();
   });
 });

@@ -121,6 +121,7 @@ Then(
       "joinedAt",
       "leftAt",
       "participantId",
+      "surveySubmitted",
     ]);
   },
 );

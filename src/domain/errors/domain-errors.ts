@@ -106,6 +106,15 @@ export class RoomCodeNotFoundError extends DomainError {
   }
 }
 
+/** A Solo Practice Game Session belongs to its one player: nobody else joins it. */
+export class SoloSessionNotJoinableError extends DomainError {
+  public readonly code = "SOLO_SESSION_NOT_JOINABLE" as const;
+
+  public constructor(roomCode: string) {
+    super(`The Game Session with room code '${roomCode}' is a Solo Practice game; nobody else can join it.`, { roomCode });
+  }
+}
+
 export class ForbiddenRoleError extends DomainError {
   public readonly code = "FORBIDDEN_ROLE" as const;
 

@@ -205,7 +205,7 @@ function ReviewRound({ screen, sessionId, board, roundNumber, participantId }: R
             {confirmation}
           </p>
         </section>
-        <MyChains board={board} chains={mine} roundNumber={roundNumber} emptyText="You didn't submit a chain this round." reviewed />
+        <MyChains board={board} chains={mine} roundNumber={roundNumber} emptyText="You didn't submit a chain this round." reviewed="class" />
       </aside>
     </div>
   );

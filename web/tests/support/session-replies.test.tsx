@@ -49,6 +49,16 @@ describe("sessionScreenReplies: exactly the replies a session screen requests", 
       [STATE, PINNED_PACK],
     ],
     [
+      "pretest",
+      "solo",
+      [STATE],
+    ],
+    [
+      "trial-orientation",
+      "solo",
+      [STATE, PINNED_PACK],
+    ],
+    [
       "round-1:chain-mapping",
       "participant",
       [STATE, `${STATE}/rounds/1/chains`],
@@ -111,6 +121,11 @@ describe("sessionScreenReplies: exactly the replies a session screen requests", 
     [
       "completed",
       "instructor",
+      [STATE, `${STATE}/analytics`, PINNED_PACK],
+    ],
+    [
+      "completed",
+      "solo",
       [STATE, `${STATE}/analytics`, PINNED_PACK],
     ],
   ])("in %s for a %s seat", async (phase, role, routes) => {

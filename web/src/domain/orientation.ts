@@ -14,8 +14,9 @@ export interface RulesBoardConfig {
 
 // The How to play lines, in the order a round goes: the board, picking, explaining, submitting,
 // peer review and ranking. With no boardConfig (the pack is not read yet, or could not be read), the
-// two lines that need the pack's numbers are left out.
-export function howToPlayRules(boardConfig: RulesBoardConfig | null): string[] {
+// two lines that need the pack's numbers are left out. In Solo Practice (`solo`) there are no classmates and
+// no teacher: the player rules on their own chains in review.
+export function howToPlayRules(boardConfig: RulesBoardConfig | null, solo = false): string[] {
   const boardLine = boardConfig
     ? [`Each round you get a ${boardConfig.rows}×${boardConfig.cols} board of keywords, shuffled fresh.`]
     : [];
@@ -29,7 +30,9 @@ export function howToPlayRules(boardConfig: RulesBoardConfig | null): string[] {
     ...minimumLine,
     "Explain each link in your own words, then tell the story of the whole chain.",
     "Submit as many chains as you like before time runs out.",
-    "In peer review, approve or challenge classmates' chains. Your teacher has the final say.",
+    solo
+      ? "In review, you rule on your own chains: approve them or not. Only chains you approve score."
+      : "In peer review, approve or challenge classmates' chains. Your teacher has the final say.",
     "Your longest approved chain ranks you, then how many chains were approved.",
   ];
 }

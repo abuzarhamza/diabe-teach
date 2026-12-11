@@ -3,7 +3,7 @@ import type { Cell, SubmitBlocker } from "../../../domain/chain-path.ts";
 import type { PhaseTiming } from "../../../domain/phase-timer.ts";
 import type { PhaseScreen } from "../../../domain/session-phase.ts";
 import { useRef, useState } from "react";
-import { isRuled, latestVotes, voteTally } from "../../../domain/adjudication.ts";
+import { isRuled, latestVotes, shownRulingFeedback, voteTally } from "../../../domain/adjudication.ts";
 import { chainRefusalSentence, chainSubmission, clearPath, missingForSubmit, pathLabels, pressCell, undoPath } from "../../../domain/chain-path.ts";
 import { submissionsOpen } from "../../../domain/phase-timer.ts";
 import { ErrorBanner } from "../../shared/ErrorBanner.tsx";
@@ -43,8 +43,9 @@ interface MyChainsProps {
   roundNumber: number;
   // What shows when the learner has no chain this round.
   emptyText?: string;
-  // In peer review: each chain also shows the class tally, the vote comments and the teacher's feedback.
-  reviewed?: boolean;
+  // Once reviewed, each chain also shows its review: "class", the class tally, the vote comments and the
+  // teacher's feedback; "self", the Solo Practice player's own ruling.
+  reviewed?: "class" | "self";
   // In the round summary: the chain traced on the board, and the toggle that traces a chain or clears it.
   // Without onTrace the chains have no trace button.
   tracedId?: string | null;
@@ -76,9 +77,24 @@ function MyChainReview({ chain }: { chain: SubmittedChainListItem }) {
   );
 }
 
+// The Solo Practice player's ruling on their own chain, once made: "You ruled: Approved — feedback" (no
+// class: there are no votes).
+function MyOwnRuling({ chain }: { chain: SubmittedChainListItem }) {
+  if (!isRuled(chain) || !chain.verdict)
+    return null;
+  const feedback = shownRulingFeedback(chain.verdict.feedback);
+  return (
+    <p className="ruling">
+      {`You ruled: ${chain.verdict.isApproved ? "Approved" : "Not approved"}${feedback
+        ? ` — ${feedback}`
+        : ""}`}
+    </p>
+  );
+}
+
 // The learner's chains this round, as the server lists them (only their own during mapping; the caller
 // passes only theirs once peer review lists everyone's).
-export function MyChains({ board, chains, roundNumber, emptyText = "Chains you submit appear here.", reviewed = false, tracedId = null, onTrace }: MyChainsProps) {
+export function MyChains({ board, chains, roundNumber, emptyText = "Chains you submit appear here.", reviewed, tracedId = null, onTrace }: MyChainsProps) {
   return (
     <section className="panel">
       <div className="row between">
@@ -91,7 +107,12 @@ export function MyChains({ board, chains, roundNumber, emptyText = "Chains you s
               <article key={chain.chainId} className={["chain", CHAIN_STATUS[chain.status].className, chain.chainId === tracedId && "sel"].filter(Boolean).join(" ")}>
                 <div className="row between">
                   <span className="by">{`${chain.path.length} keywords`}</span>
-                  <ChainStatus chain={chain} />
+                  <ChainStatus
+                    chain={chain}
+                    ruler={reviewed === "self"
+                      ? "you"
+                      : "teacher"}
+                  />
                 </div>
                 <div className="text">{pathLabels(board, chain.path).join(" → ")}</div>
                 {onTrace && (
@@ -103,7 +124,8 @@ export function MyChains({ board, chains, roundNumber, emptyText = "Chains you s
                     </button>
                   </div>
                 )}
-                {reviewed && <MyChainReview chain={chain} />}
+                {reviewed === "class" && <MyChainReview chain={chain} />}
+                {reviewed === "self" && <MyOwnRuling chain={chain} />}
               </article>
             ))
           : <p className="empty">{emptyText}</p>}

@@ -99,3 +99,13 @@ Feature: Solo Game Session Journey
     Then the response status should be 200
     And the session phase should be "pretest"
     And the session should have 1 participant
+
+  @error-handling @join
+  Scenario: Nobody else can join a solo session by its room code
+    When the instructor creates a solo session with pack "diabe-teach" as "Alice"
+    And participant "Eve" joins using the room code
+    Then the response status should be 409
+    And the response error code should be "SOLO_SESSION_NOT_JOINABLE"
+    When the instructor retrieves the session state
+    Then the participant count should be 1
+    And the session state should list participant "Alice" who has not left

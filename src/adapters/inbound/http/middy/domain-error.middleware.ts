@@ -37,6 +37,7 @@ import {
   RoomCodeNotFoundError,
   SessionAlreadyCompletedError,
   SessionNotFoundError,
+  SoloSessionNotJoinableError,
   SurveyAlreadySubmittedError,
   SurveyCommentsTooLongError,
   UnauthorizedTokenError,
@@ -97,6 +98,7 @@ export function domainErrorMiddleware(): MiddlewareObj<any, any> {
           || error instanceof EmailAlreadyRegisteredError
           || error instanceof SessionAlreadyCompletedError
           || error instanceof PhaseHasNoTimerError
+          || error instanceof SoloSessionNotJoinableError
         ) {
           statusCode = 409;
         }

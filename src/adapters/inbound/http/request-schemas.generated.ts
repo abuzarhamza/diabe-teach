@@ -775,7 +775,8 @@ export const requestBodySchemas = {
           "description": "Seeds Round 1's board, which the server deals when the session enters `round-1:chain-mapping`. The same Curriculum Pack, board size and seed always give the same board. A `seed` sent with that transition overrides it. Without either, the server generates a random seed. Round 2 never uses this seed.\n"
         },
         "creatorDisplayName": {
-          "type": "string"
+          "type": "string",
+          "description": "Names the creator only when `mode` is `solo` (the auto-joined participant). Omitted, the solo player is called \"Player\"."
         },
         "includeSurvey": {
           "type": "boolean",

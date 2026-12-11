@@ -25,7 +25,7 @@ Preconditions:
 Steps:
 
 - **`topbar-shown`.** After signing in, tab 1 is at `/setup`. The `header.top` reads "Packs Signed in as panel.teacher@example.edu Sign out" (`link "Packs"` in `navigation "Teacher screens"`, `button "Sign out"`), and the Game setup form is shown. Wait for `/setup` after `Sign in` before you `navigate` anywhere.
-- **`panel-shown`.** `navigate` tab 1 to `/login`. The form `Teacher sign in` is absent, and the page shows "Signed in as panel.teacher@example.edu", `link "Continue to Game setup →"` and `button "Sign out"`. The `Join a game` form is still below.
+- **`panel-shown`.** `navigate` tab 1 to `/login`. The form `Teacher sign in` is absent, and the page shows "Signed in as panel.teacher@example.edu", `link "Continue to Game setup →"` and `button "Sign out"`. The `Join a game` and `Solo Practice` forms are still below.
 - **`panel-continue`.** Click `Continue to Game setup →`. The path becomes `/setup`.
 - **`second-tab-sync` (prepare).** `tabs_create_mcp` (tab 2) and `navigate` to `/login`. It shows the panel.
 - **`topbar-sign-out`.** In tab 1 (`/setup`), click the TopBar's `Sign out`. The path becomes `/login`, the form is shown, and there is **no** `role="alert"` paragraph. `cc-account-token-v1` is absent.

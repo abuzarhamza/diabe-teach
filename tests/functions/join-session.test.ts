@@ -103,6 +103,33 @@ describe("post /api/v1/sessions/join", () => {
     expect(body.code).toBe("ROOM_CODE_NOT_FOUND");
   });
 
+  it("refuses a Solo Practice game's room code with 409 SOLO_SESSION_NOT_JOINABLE and adds nobody", async () => {
+    const session = GameSession.create({
+      packId: "diabe-teach",
+      mode: "solo",
+      adjudicationMode: "peer-instructor",
+    });
+    session.addParticipant("Player");
+    const sessionRepo = new InMemoryGameSessionRepository([session]);
+    const tokenAdapter = new FakeCapabilityTokenAdapter();
+
+    const handler = createJoinSessionHandler({
+      sessionRepo,
+      tokenSigner: tokenAdapter,
+      tokenVerifier: tokenAdapter,
+    });
+
+    const response = await handler(
+      makeEvent({ roomCode: session.roomCode.value, displayName: "Eve" }),
+      {} as any,
+    );
+
+    expect(response.statusCode).toBe(409);
+    expect(JSON.parse(response.body).code).toBe("SOLO_SESSION_NOT_JOINABLE");
+    const stored = await sessionRepo.findById(session.sessionId);
+    expect(stored?.participants.map(p => p.displayName)).toEqual(["Player"]);
+  });
+
   it("persists the new participant to the session", async () => {
     const session = makeSession();
     const sessionRepo = new InMemoryGameSessionRepository([session]);

@@ -2,7 +2,7 @@
 // (react-game-setup spec, "Instructor control bar"). Pure rules: no React, no fetch, no storage.
 
 import type { PhaseTiming } from "./phase-timer.ts";
-import type { PhaseIdentifier, PhaseScreen } from "./session-phase.ts";
+import type { PhaseIdentifier, PhaseScreen, SessionRole } from "./session-phase.ts";
 import { hasCountdown } from "./phase-timer.ts";
 import { leadsToSurveyOrResults } from "./session-phase.ts";
 
@@ -40,12 +40,14 @@ export function offersExtend(screen: PhaseScreen, timing: PhaseTiming): boolean 
 // What the teacher's Next does (react-survey spec): "advance" moves to the next phase; "advance-twice" moves
 // from Round 2's results through Post-test into the feedback survey, so the class never sees Post-test;
 // "end" ends the game into Results (the End game call, with no confirm) when the teacher left the survey out.
+// A Solo Practice game never has the survey (react-solo spec), whatever its state says: the solo player's
+// Next from Round 2's results (or Post-test, should the game ever be there) ends it.
 export type NextAction = "advance" | "advance-twice" | "end";
 
-export function nextAction(phase: PhaseIdentifier, includeSurvey: boolean): NextAction {
+export function nextAction(phase: PhaseIdentifier, includeSurvey: boolean, role: SessionRole = "instructor"): NextAction {
   if (!leadsToSurveyOrResults(phase))
     return "advance";
-  if (!includeSurvey)
+  if (!includeSurvey || role === "solo")
     return "end";
   return phase === "round-2:round-summary"
     ? "advance-twice"

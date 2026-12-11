@@ -18,6 +18,9 @@ import { OrientationView } from "./views/OrientationView.tsx";
 import { PeerReviewView } from "./views/PeerReviewView.tsx";
 import { PostTestView } from "./views/PostTestView.tsx";
 import { RoundSummaryView } from "./views/RoundSummaryView.tsx";
+import { SoloReviewView } from "./views/SoloReviewView.tsx";
+import { SoloSkippedView } from "./views/SoloSkippedView.tsx";
+import { SoloStartView } from "./views/SoloStartView.tsx";
 import { TeacherMappingView } from "./views/TeacherMappingView.tsx";
 import { TeacherResultsView } from "./views/TeacherResultsView.tsx";
 import { TeacherSurveyView } from "./views/TeacherSurveyView.tsx";
@@ -28,8 +31,43 @@ interface PhaseViewProps {
   seat: SessionSeat;
 }
 
+interface SoloPhaseViewProps {
+  screen: PhaseScreen;
+  state: PublicSessionState;
+  participantId: string;
+}
+
+// The Solo Practice player's views: the start screen, the trial round, then in each round the learner's
+// board, a solo review of their own chains and the learner's round summary, and at the end their own Results.
+// Post-test and the feedback survey are not played solo: if the game is ever there, Next moves on.
+function SoloPhaseView({ screen, state, participantId }: SoloPhaseViewProps) {
+  switch (screen.view) {
+    case "solo-start":
+      return <SoloStartView />;
+    case "orientation":
+      return <OrientationView state={state} />;
+    case "chain-mapping":
+      return <ChainMappingView screen={screen} state={state} />;
+    case "solo-review":
+      return <SoloReviewView screen={screen} state={state} participantId={participantId} />;
+    case "round-summary":
+      return state.activeRoundNumber
+        ? <RoundSummaryView state={state} roundNumber={state.activeRoundNumber} participantId={participantId} solo />
+        : <ComingSoonView title={screen.title} />;
+    case "assessment":
+    case "survey":
+      return <SoloSkippedView title={screen.title} />;
+    case "results":
+      return <LearnerResultsView state={state} participantId={participantId} />;
+    default:
+      return <ComingSoonView title={screen.title} />;
+  }
+}
+
 // The view session-phase.ts picks for the phase. Views not built yet show a placeholder.
 function PhaseView({ screen, state, seat }: PhaseViewProps) {
+  if (seat.role === "solo")
+    return <SoloPhaseView screen={screen} state={state} participantId={seat.participantId} />;
   switch (screen.view) {
     case "lobby":
       return <LobbyView state={state} seat={seat} />;
@@ -111,7 +149,7 @@ export function SessionShellPage() {
         </div>
         <div className="timer">
           <span className="phase-pill" title={`Step ${screen.step} of ${PHASE_STEP_COUNT}`}>{screen.title}</span>
-          {!hasControlBar && <PhaseTimer timing={state} />}
+          {!hasControlBar && screen.showsTimer && <PhaseTimer timing={state} />}
         </div>
       </header>
       {(hasControlBar || screen.canStartNewGame) && <InstructorControls screen={screen} state={state} />}

@@ -61,7 +61,7 @@ docs {
   Starts a new **Game Session** pinned to the latest **Pack Version** of `packId` (`{{packId}}`), starting in the `pretest` phase and generating a 6-character alphanumeric `roomCode`.
 
   - When `mode` is `"classroom"` or `"study-rct"`, an **Account Token** (`{{accountToken}}`) is required and the response returns an `instructorToken` (**Capability Token**).
-  - When `mode` is `"solo"`, no Account Token is needed and the caller receives a `participantToken` (plus `instructorToken` for phase transitions).
+  - When `mode` is `"solo"`, no Account Token is needed and the caller receives a `participantToken` (plus `instructorToken` for phase transitions). `creatorDisplayName` names that auto-joined player; omitted, the player is called "Player". Nobody else can join a solo session (`409 SOLO_SESSION_NOT_JOINABLE` on join).
   - Setting any `timerConfig` duration to `null` makes that phase instructor-driven (`phaseEndsAt: null`).
   - `includeSurvey` (optional, default `true`) says whether the game ends with the feedback survey; the state reports it as `includeSurvey`.
 

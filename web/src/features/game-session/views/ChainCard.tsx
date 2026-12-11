@@ -14,18 +14,25 @@ interface ChainCardProps {
   traceLabel?: string;
   // What the phase adds under the chain: the learner's vote controls, the teacher's ruling form.
   children?: ReactNode;
+  // Who rules: "teacher", or "you" for the Solo Practice player ruling on their own chain.
+  ruler?: Ruler;
 }
 
+export type Ruler = "teacher" | "you";
+
+const RULING_WORDS: Record<Ruler, string> = { teacher: "teacher ruling", you: "your ruling" };
+
 // A chain's status words ("To check", "Approved", "Not approved"), with "· teacher ruling" and a lock once
-// the teacher has ruled (a locked verdict), for both roles. The status word keeps its own span.
-export function ChainStatus({ chain }: { chain: Pick<SubmittedChainListItem, "status" | "verdict"> }) {
+// the teacher has ruled (a locked verdict), for both roles; "· your ruling" once the Solo Practice player has
+// ruled on their own chain. The status word keeps its own span.
+export function ChainStatus({ chain, ruler = "teacher" }: { chain: Pick<SubmittedChainListItem, "status" | "verdict">; ruler?: Ruler }) {
   const status = CHAIN_STATUS[chain.status];
   return (
     <span className={`status ${status.className}`}>
       <span>{status.text}</span>
       {isRuled(chain) && (
         <>
-          {" · teacher ruling "}
+          {` · ${RULING_WORDS[ruler]} `}
           <span role="img" aria-label="Locked">🔒</span>
         </>
       )}
@@ -37,7 +44,7 @@ export function ChainStatus({ chain }: { chain: Pick<SubmittedChainListItem, "st
 // participant.html reviewCard): the author and length, the status, the labels, the story, the non-blank link
 // reasons, and a toggle that traces it on the board. Shared by the teacher's views and the learner's peer
 // review.
-export function ChainCard({ board, chain, traced, onTrace, traceLabel = "Trace on board", children }: ChainCardProps) {
+export function ChainCard({ board, chain, traced, onTrace, traceLabel = "Trace on board", children, ruler = "teacher" }: ChainCardProps) {
   const status = CHAIN_STATUS[chain.status];
   const labels = pathLabels(board, chain.path);
   const rationales = chain.stepRationales ?? [];
@@ -45,7 +52,7 @@ export function ChainCard({ board, chain, traced, onTrace, traceLabel = "Trace o
     <article className={["chain", status.className, traced && "sel"].filter(Boolean).join(" ")}>
       <div className="row between">
         <span className="by">{`${chain.participantDisplayName} · ${chain.path.length} keywords`}</span>
-        <ChainStatus chain={chain} />
+        <ChainStatus chain={chain} ruler={ruler} />
       </div>
       <div className="text">{labels.join(" → ")}</div>
       <p className="story">{chain.narrativeExplanation}</p>

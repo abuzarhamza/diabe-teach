@@ -141,3 +141,11 @@ Observations to turn into pit-of-success fixes. Each item is dated; mark it done
 - **A long `javascript_tool` wait inside `browser_batch` drops the extension connection** and reloads the tab (bb-03; now in the skill).
 - **A failed `toBeNull` prints the element with empty text,** hiding what it held; assert on `textContent` (bb-04).
 - **No check that recipe gotchas quoting screen sentences still match `web/src`** (bb-05 found one describing the old behaviour as expected).
+
+## 2026-12-11 (react-solo)
+
+- **Ruling feedback is required by the server** (`InstructorRulingActionRequest.feedback` minLength 1) though every screen treats it as optional; solo sends a stand-in. Making it optional on the server would remove the stand-in.
+- **BDD step field lists drift silently** (01): check them against the OpenAPI participant schema.
+- **A shared seat test helper** would have caught the seat role widening that broke 4 test files at once (02); `sessionScreenReplies` had no solo `completed` case (04).
+- **Chrome uppercases text with CSS text-transform in `innerText`**: compare case-insensitively in polls (03).
+- **Auto mode blocks a token scan that prints token field prefixes**; scan by counting matching files only.

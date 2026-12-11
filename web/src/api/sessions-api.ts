@@ -4,10 +4,12 @@
 
 import type { ChainSubmission, Cell as GridCoord } from "../domain/chain-path.ts";
 import type { SurveySubmission } from "../domain/feedback-survey.ts";
+import type { SeatAction } from "../domain/seat-token.ts";
 import type { PhaseIdentifier } from "../domain/session-phase.ts";
 import type { ApiAuth } from "./http-client.ts";
 import type { KeywordCard } from "./packs-api.ts";
 import type { SessionSeat } from "./session-seat-store.ts";
+import { seatToken } from "../domain/seat-token.ts";
 import { accountAuth, ApiHttpError, apiRequest } from "./http-client.ts";
 import { readSeat, saveSeat } from "./session-seat-store.ts";
 
@@ -96,17 +98,21 @@ export async function joinSession(roomCode: string, displayName: string): Promis
 // GET /api/v1/sessions/{sessionId} (200) with this tab's seat for that session (instructor or participant).
 export async function getSessionState(sessionId: string): Promise<PublicSessionState> {
   const response = await apiRequest<{ state: PublicSessionState }>("GET", `/api/v1/sessions/${encodeURIComponent(sessionId)}`, {
-    auth: seatAuth(sessionId),
+    auth: seatAuth(sessionId, "read"),
   });
   return response.state;
 }
 
-// The Capability Token of this tab's seat for `sessionId`, or the 401 the server would give without one.
-function seatAuth(sessionId: string): ApiAuth {
+// The Capability Token of this tab's seat for `sessionId` that `action` takes (a Solo Practice seat holds
+// two, domain/seat-token.ts), or the 401 the server would give without a seat.
+function seatAuth(sessionId: string, action: SeatAction): ApiAuth {
   const seat = readSeat(sessionId);
   if (!seat)
     throw new ApiHttpError(401, "UNAUTHORIZED_TOKEN", "Join this game with its room code first.");
-  return { kind: "capability", token: seat.token };
+  return {
+    kind: "capability",
+    token: seatToken(seat, action),
+  };
 }
 
 // POST /api/v1/sessions/{sessionId}/phase (200), transitionSessionPhase, with `{ action: "advance" }` and
@@ -114,7 +120,7 @@ function seatAuth(sessionId: string): ApiAuth {
 export async function advancePhase(sessionId: string): Promise<PublicSessionState> {
   const response = await apiRequest<{ state: PublicSessionState }>("POST", `/api/v1/sessions/${encodeURIComponent(sessionId)}/phase`, {
     body: { action: "advance" },
-    auth: seatAuth(sessionId),
+    auth: seatAuth(sessionId, "advance"),
   });
   return response.state;
 }
@@ -125,7 +131,7 @@ export async function advancePhase(sessionId: string): Promise<PublicSessionStat
 export async function extendPhase(sessionId: string): Promise<PublicSessionState> {
   const response = await apiRequest<{ state: PublicSessionState }>("POST", `/api/v1/sessions/${encodeURIComponent(sessionId)}/phase/extend`, {
     body: { seconds: 60 },
-    auth: seatAuth(sessionId),
+    auth: seatAuth(sessionId, "extend"),
   });
   return response.state;
 }
@@ -134,7 +140,7 @@ export async function extendPhase(sessionId: string): Promise<PublicSessionState
 // moves the game straight to `completed`.
 export async function endSession(sessionId: string): Promise<PublicSessionState> {
   const response = await apiRequest<{ state: PublicSessionState }>("POST", `/api/v1/sessions/${encodeURIComponent(sessionId)}/end`, {
-    auth: seatAuth(sessionId),
+    auth: seatAuth(sessionId, "end"),
   });
   return response.state;
 }
@@ -143,7 +149,7 @@ export async function endSession(sessionId: string): Promise<PublicSessionState>
 // seat: marks the learner as left (`leftAt`) and lowers the head count. Leaving again is a 200 no-op.
 export async function leaveSession(sessionId: string): Promise<PublicSessionState> {
   const response = await apiRequest<{ state: PublicSessionState }>("POST", `/api/v1/sessions/${encodeURIComponent(sessionId)}/leave`, {
-    auth: seatAuth(sessionId),
+    auth: seatAuth(sessionId, "leave"),
   });
   return response.state;
 }
@@ -199,7 +205,7 @@ export interface RoundChains {
 export async function submitChain(sessionId: string, roundNumber: number, submission: ChainSubmission): Promise<unknown> {
   const response = await apiRequest<{ chain: unknown }>("POST", roundChainsPath(sessionId, roundNumber), {
     body: submission,
-    auth: seatAuth(sessionId),
+    auth: seatAuth(sessionId, "submit-chain"),
   });
   return response.chain;
 }
@@ -208,7 +214,7 @@ export async function submitChain(sessionId: string, roundNumber: number, submis
 // (either role). A learner gets only their own chains until that round's peer review; the teacher gets all.
 export async function listRoundChains(sessionId: string, roundNumber: number): Promise<RoundChains> {
   return apiRequest<RoundChains>("GET", roundChainsPath(sessionId, roundNumber), {
-    auth: seatAuth(sessionId),
+    auth: seatAuth(sessionId, "read"),
   });
 }
 
@@ -236,7 +242,7 @@ export interface RoundStandings {
 // seat (either role).
 export async function getRoundStandings(sessionId: string, roundNumber: number): Promise<RoundStandings> {
   return apiRequest<RoundStandings>("GET", `/api/v1/sessions/${encodeURIComponent(sessionId)}/rounds/${roundNumber}/standings`, {
-    auth: seatAuth(sessionId),
+    auth: seatAuth(sessionId, "read"),
   });
 }
 
@@ -252,9 +258,16 @@ export type AdjudicationRequest
 export async function adjudicateChain(sessionId: string, roundNumber: number, chainId: string, request: AdjudicationRequest): Promise<unknown> {
   const response = await apiRequest<{ chain: unknown }>("POST", `${roundChainsPath(sessionId, roundNumber)}/${encodeURIComponent(chainId)}/adjudicate`, {
     body: request,
-    auth: seatAuth(sessionId),
+    auth: seatAuth(sessionId, adjudicationSeatAction(request)),
   });
   return response.chain;
+}
+
+// An Instructor Final Ruling goes with the instructor token; a peer vote as the learner.
+function adjudicationSeatAction(request: AdjudicationRequest): SeatAction {
+  return request.action === "instructor-approve" || request.action === "instructor-reject"
+    ? "instructor-ruling"
+    : "peer-vote";
 }
 
 function roundChainsPath(sessionId: string, roundNumber: number): string {
@@ -308,6 +321,31 @@ export async function createSession(request: CreateSessionRequest): Promise<Join
     participantId: null,
     displayName: null,
     roomCode: response.roomCode,
+  });
+  return { seat, state: response.state };
+}
+
+// POST /api/v1/sessions (201), createGameSession, for a Solo Practice game: with no Account Token, even when
+// a teacher is signed in in this browser (solo is anonymous, ADR-0007, and a stale Account Token would 401
+// and sign the teacher out). The creator is auto-joined: both Capability Tokens are saved as this tab's solo
+// seat, named as the server named the player ("Player" when no name was sent).
+export async function createSoloSession(request: CreateSessionRequest & { mode: "solo" }): Promise<JoinedSession> {
+  const response = await apiRequest<CreateSessionResponse>("POST", "/api/v1/sessions", {
+    body: request,
+  });
+  if (response.participantId === null || response.participantToken === null)
+    throw new ApiHttpError(502, "SOLO_SEAT_MISSING", "The server started the game without a player seat.");
+  const participantId = response.participantId;
+  const player = response.state.participants.find(p => p.participantId === participantId);
+  const seat = saveSeat({
+    sessionId: response.sessionId,
+    role: "solo",
+    token: response.participantToken,
+    participantId,
+    displayName: player?.displayName ?? null,
+    roomCode: response.roomCode,
+    instructorToken: response.instructorToken,
+    participantToken: response.participantToken,
   });
   return { seat, state: response.state };
 }
@@ -384,7 +422,7 @@ export type SessionAnalyticsResponse
 // It works in any phase; the numbers can still change at `completed` (late rulings, learners leaving).
 export async function getSessionAnalytics(sessionId: string): Promise<SessionAnalyticsResponse> {
   return apiRequest<SessionAnalyticsResponse>("GET", `/api/v1/sessions/${encodeURIComponent(sessionId)}/analytics`, {
-    auth: seatAuth(sessionId),
+    auth: seatAuth(sessionId, "read"),
   });
 }
 
@@ -400,6 +438,6 @@ export interface SurveySubmissionReceipt {
 export async function submitSurvey(sessionId: string, submission: SurveySubmission): Promise<SurveySubmissionReceipt> {
   return apiRequest<SurveySubmissionReceipt>("POST", `/api/v1/sessions/${encodeURIComponent(sessionId)}/survey`, {
     body: submission,
-    auth: seatAuth(sessionId),
+    auth: seatAuth(sessionId, "survey"),
   });
 }

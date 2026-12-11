@@ -20,17 +20,20 @@ export const PHASE_IDENTIFIERS = [
 
 export type PhaseIdentifier = typeof PHASE_IDENTIFIERS[number];
 
-// The Capability Token seat's role: the teacher running the game, or a learner in it.
-export type SessionRole = "instructor" | "participant";
+// The Capability Token seat's role: the teacher running the game, a learner in it, or the one player of a
+// Solo Practice game, who is both (react-solo spec).
+export type SessionRole = "instructor" | "participant" | "solo";
 
 // The phase views of features/game-session/views/. `pretest` is the Lobby: react-web-ui 06 (the
 // Pre-test and Post-test screens) was dropped, so no Assessment View shares that phase.
 export type SessionView
   = | "lobby"
+    | "solo-start"
     | "assessment"
     | "orientation"
     | "chain-mapping"
     | "adjudication"
+    | "solo-review"
     | "round-summary"
     | "survey"
     | "results";
@@ -46,8 +49,11 @@ export interface PhaseScreen {
   canEnd: boolean;
   // Learner control: Leave Session.
   canLeave: boolean;
-  // Instructor link to Game Setup, in place of the controls once the game has ended.
+  // Once the game has ended, a link to play again in place of the controls: the instructor's "Start a new
+  // game" (Game Setup), the solo player's "Practise again" (Solo Practice on /login).
   canStartNewGame: boolean;
+  // The phase timer (a countdown, or "Teacher-paced"): never in Solo Practice, which is self-paced.
+  showsTimer: boolean;
 }
 
 export const PHASE_STEP_COUNT = PHASE_IDENTIFIERS.length;
@@ -81,6 +87,8 @@ export function isPhaseIdentifier(value: unknown): value is PhaseIdentifier {
 // What the Session Shell shows in `phase` to someone holding a `role` seat. Whether a timed phase
 // actually has a deadline (`phaseEndsAt` is null when instructor-driven) is phase-timer.ts's question.
 export function phaseScreen(phase: PhaseIdentifier, role: SessionRole): PhaseScreen {
+  if (role === "solo")
+    return soloPhaseScreen(phase);
   const facts = PHASE_FACTS[phase];
   const open = phase !== "completed";
   const instructor = role === "instructor";
@@ -93,6 +101,43 @@ export function phaseScreen(phase: PhaseIdentifier, role: SessionRole): PhaseScr
     canEnd: instructor && open,
     canLeave: !instructor && open,
     canStartNewGame: instructor && !open,
+    showsTimer: true,
+  };
+}
+
+// The solo player's own view and title where they differ from the class's: Pre-test is a short start
+// screen, and peer review is a solo review, where the player rules on their own chains (no peers).
+function soloFacts(phase: PhaseIdentifier): Pick<PhaseFacts, "title" | "view"> {
+  if (phase === "pretest")
+    return { title: "Getting started", view: "solo-start" };
+  const facts = PHASE_FACTS[phase];
+  if (facts.view === "adjudication")
+    return { title: `Round ${roundNumberOf(phase)}: review`, view: "solo-review" };
+  return facts;
+}
+
+// The round of a "round-N:…" phase.
+function roundNumberOf(phase: PhaseIdentifier): string {
+  return phase.slice("round-".length, phase.indexOf(":"));
+}
+
+// The Solo Practice player moves their own game on (Next, End game) at their own pace: no timer, no
+// "+1 min", and no Leave (leaving would empty their own game). Pre-test is a short start screen, not the
+// Lobby: there is no Room Code to share and no class to wait for. At Results they may play again. The pill
+// names the mode.
+function soloPhaseScreen(phase: PhaseIdentifier): PhaseScreen {
+  const facts = soloFacts(phase);
+  const open = phase !== "completed";
+  return {
+    title: `Solo Practice · ${facts.title}`,
+    step: PHASE_IDENTIFIERS.indexOf(phase) + 1,
+    view: facts.view,
+    canAdvance: open,
+    canExtend: false,
+    canEnd: open,
+    canLeave: false,
+    canStartNewGame: !open,
+    showsTimer: false,
   };
 }
 
@@ -125,14 +170,17 @@ export function leadsToSurveyOrResults(phase: PhaseIdentifier): boolean {
 }
 
 // The label of the button that moves on from `phase`, or null when there is nowhere to go. `includeSurvey`
-// is the teacher's Setup choice (state.includeSurvey).
-export function nextPhaseLabel(phase: PhaseIdentifier, includeSurvey: boolean): string | null {
+// is the teacher's Setup choice (state.includeSurvey). The solo player's review has no peers, so Next into
+// it reads "Start Round N review →", and a solo game never has the survey, so its end reads "Show results →".
+export function nextPhaseLabel(phase: PhaseIdentifier, includeSurvey: boolean, role: SessionRole = "instructor"): string | null {
+  const next = nextPhase(phase);
+  if (role === "solo" && next !== null && PHASE_FACTS[next].view === "adjudication")
+    return `Start Round ${roundNumberOf(next)} review →`;
   if (leadsToSurveyOrResults(phase)) {
-    return includeSurvey
+    return includeSurvey && role !== "solo"
       ? ENTER_LABELS["feedback-survey"]
       : SHOW_RESULTS_LABEL;
   }
-  const next = nextPhase(phase);
   return next === null || next === "pretest" || next === "posttest"
     ? null
     : ENTER_LABELS[next];

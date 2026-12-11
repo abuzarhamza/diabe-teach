@@ -33,7 +33,8 @@ function UncheckedNote({ sessionId, roundNumber }: { sessionId: string; roundNum
 // where it leads; at Round 2's end and in Post-test it follows the Setup survey choice, and without the
 // survey it ends the game with no confirm, since the game is genuinely over), "+1 min" while the phase has a deadline, and "End game" with an in-page confirm. Every
 // control is disabled while any action is in flight, and the banner shows the latest action's refusal.
-// Once the game has ended, the bar gives way to "Start a new game". What shows comes only from
+// Once the game has ended, the bar gives way to "Start a new game" (the solo player's "Practise again", back
+// to Solo Practice on /login). What shows comes only from
 // `phaseScreen` and the phase timer rules.
 export function InstructorControls({ screen, state }: InstructorControlsProps) {
   const advance = useAdvancePhase(state.sessionId);
@@ -46,17 +47,23 @@ export function InstructorControls({ screen, state }: InstructorControlsProps) {
     extend,
     end,
   ];
-  const label = nextPhaseLabel(state.currentPhase, state.includeSurvey);
+  // Only the solo player holds the controls of a Solo Practice game.
+  const role = state.mode === "solo"
+    ? "solo"
+    : "instructor";
+  const label = nextPhaseLabel(state.currentPhase, state.includeSurvey, role);
   const next = {
     "advance": advance,
     "advance-twice": advanceIntoSurvey,
     "end": end,
-  }[nextAction(state.currentPhase, state.includeSurvey)];
+  }[nextAction(state.currentPhase, state.includeSurvey, role)];
 
   if (screen.canStartNewGame) {
     return (
       <div>
-        <Link className="btn primary" to="/setup">Start a new game</Link>
+        {role === "solo"
+          ? <Link className="btn primary" to="/login">Practise again</Link>
+          : <Link className="btn primary" to="/setup">Start a new game</Link>}
       </div>
     );
   }
@@ -74,7 +81,7 @@ export function InstructorControls({ screen, state }: InstructorControlsProps) {
   const refusal = error && phaseActionRefusal(error);
   return (
     <section className="bar" aria-label="Game controls">
-      <PhaseTimer timing={state} />
+      {screen.showsTimer && <PhaseTimer timing={state} />}
       {offersExtend(screen, state) && (
         <button className="btn" type="button" disabled={busy} onClick={() => run(extend)}>+1 min</button>
       )}
@@ -89,8 +96,12 @@ export function InstructorControls({ screen, state }: InstructorControlsProps) {
       {screen.canEnd && (
         <ConfirmButton
           label="End game"
-          question="End the game for everyone?"
-          confirmLabel="Yes, end the game"
+          question={role === "solo"
+            ? "End your practice game?"
+            : "End the game for everyone?"}
+          confirmLabel={role === "solo"
+            ? "Yes, end it"
+            : "Yes, end the game"}
           disabled={busy}
           onConfirm={() => run(end)}
         />

@@ -10,20 +10,34 @@
 // turn the snapshot into the seat with seatFromSnapshot during render. The snapshot is that seat's JSON
 // string, or null, so it stays the same value between changes, as useSyncExternalStore requires.
 
-import type { SessionRole } from "../domain/session-phase.ts";
-
 export const SESSION_SEATS_KEY = "cc-session-seats-v1";
 
-export interface SessionSeat {
+interface SeatBase {
   sessionId: string;
-  role: SessionRole;
-  // The Capability Token for this Game Session (instructorToken or participantToken).
+  // The Capability Token the state is read with, and part of the state's cache name. A Solo Practice seat
+  // keeps its participant token here.
   token: string;
-  // null for the instructor seat of a classroom game.
-  participantId: string | null;
   displayName: string | null;
   roomCode: string;
 }
+
+// A Classroom Game seat: the teacher's (instructorToken) or a learner's (participantToken).
+export interface ClassroomSeat extends SeatBase {
+  role: "instructor" | "participant";
+  // null for the instructor seat of a classroom game.
+  participantId: string | null;
+}
+
+// A Solo Practice seat (react-solo spec): the one player holds both Capability Tokens of their game, and
+// each call picks one (domain/seat-token.ts).
+export interface SoloSeat extends SeatBase {
+  role: "solo";
+  participantId: string;
+  instructorToken: string;
+  participantToken: string;
+}
+
+export type SessionSeat = ClassroomSeat | SoloSeat;
 
 // sessionStorage raises no `storage` event in its own tab, so changes notify these listeners directly.
 const listeners = new Set<() => void>();
@@ -46,15 +60,31 @@ function readSeats(): Record<string, unknown> {
     : {};
 }
 
-export function saveSeat(seat: SessionSeat): SessionSeat {
-  const stored: SessionSeat = {
+// Only the seat's own fields are kept.
+function storedSeat(seat: SessionSeat): SessionSeat {
+  const base = {
     sessionId: seat.sessionId,
-    role: seat.role,
     token: seat.token,
-    participantId: seat.participantId,
     displayName: seat.displayName,
     roomCode: seat.roomCode,
   };
+  return seat.role === "solo"
+    ? {
+        ...base,
+        role: seat.role,
+        participantId: seat.participantId,
+        instructorToken: seat.instructorToken,
+        participantToken: seat.participantToken,
+      }
+    : {
+        ...base,
+        role: seat.role,
+        participantId: seat.participantId,
+      };
+}
+
+export function saveSeat(seat: SessionSeat): SessionSeat {
+  const stored = storedSeat(seat);
   sessionStorage.setItem(SESSION_SEATS_KEY, JSON.stringify({
     ...readSeats(),
     [seat.sessionId]: stored,
@@ -98,12 +128,26 @@ export function seatFromSnapshot(snapshot: string | null): SessionSeat | null {
   const value = parseJson(snapshot);
   if (!value || typeof value !== "object")
     return null;
-  const { sessionId, role, token, participantId, displayName, roomCode } = value as Record<string, unknown>;
+  const { sessionId, role, token, participantId, displayName, roomCode, instructorToken, participantToken } = value as Record<string, unknown>;
   if (typeof sessionId !== "string" || typeof token !== "string" || !token || typeof roomCode !== "string")
     return null;
-  if (role !== "instructor" && role !== "participant")
-    return null;
   if (!isStringOrNull(participantId) || !isStringOrNull(displayName))
+    return null;
+  if (role === "solo") {
+    if (typeof participantId !== "string" || !isToken(instructorToken) || !isToken(participantToken))
+      return null;
+    return {
+      sessionId,
+      role,
+      token,
+      participantId,
+      displayName,
+      roomCode,
+      instructorToken,
+      participantToken,
+    };
+  }
+  if (role !== "instructor" && role !== "participant")
     return null;
   return {
     sessionId,
@@ -113,4 +157,8 @@ export function seatFromSnapshot(snapshot: string | null): SessionSeat | null {
     displayName,
     roomCode,
   };
+}
+
+function isToken(value: unknown): value is string {
+  return typeof value === "string" && value !== "";
 }

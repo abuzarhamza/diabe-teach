@@ -6,11 +6,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { ApiHttpError } from "../../api/http-client.ts";
 import { clearSeat } from "../../api/session-seat-store.ts";
-import { adjudicateChain, advancePhase, createSession, endSession, extendPhase, getRoundStandings, getSessionAnalytics, getSessionState, joinSession, leaveSession, listRoundChains, submitChain, submitSurvey } from "../../api/sessions-api.ts";
+import { adjudicateChain, advancePhase, createSession, createSoloSession, endSession, extendPhase, getRoundStandings, getSessionAnalytics, getSessionState, joinSession, leaveSession, listRoundChains, submitChain, submitSurvey } from "../../api/sessions-api.ts";
 import { isSeatRefused } from "../../domain/chain-path.ts";
 import { isSurveyAlreadySubmitted } from "../../domain/feedback-survey.ts";
 import { classroomGameRequest } from "../../domain/game-setup.ts";
 import { phaseActionRefusal } from "../../domain/phase-actions.ts";
+import { soloPracticeRequest } from "../../domain/solo-practice.ts";
 import { useSessionSeat } from "./use-session-seat.ts";
 
 // The only game-session file that uses TanStack Query. Screens call these hooks by what they do;
@@ -85,6 +86,34 @@ export function useCreateClassroomGame({ onSuccess }: CreateGameCallbacks) {
     onSuccess: (created) => {
       queryClient.setQueryData(sessionStateKey(created.seat.sessionId, created.seat.token), created.state);
       onSuccess(created);
+    },
+  });
+}
+
+// Creates the Solo Practice game, then moves it from Pre-test into the trial round (one advance with the
+// instructor token), so the player lands where How to play is. A failed advance keeps the game in Pre-test,
+// whose solo start screen offers the same advance: the game itself was created.
+async function startSoloPractice(displayName: string): Promise<JoinedSession> {
+  const created = await createSoloSession(soloPracticeRequest(displayName));
+  try {
+    return { ...created, state: await advancePhase(created.seat.sessionId) };
+  }
+  catch {
+    return created;
+  }
+}
+
+// Start Solo Practice from /login: POST /api/v1/sessions with no Account Token, then one advance. On success
+// the solo seat is stored and the game's state is cached, so the Session Shell opens without a loading flash.
+export function useStartSoloPractice({ onSuccess }: CreateGameCallbacks) {
+  const queryClient = useQueryClient();
+  return useMutation<JoinedSession, ApiHttpError, string>({
+    // The call `mutate(displayName)` makes; a blank name is left out.
+    mutationFn: startSoloPractice,
+    // Runs once the game exists and the seat is stored: cache its state, then hand over to the screen.
+    onSuccess: (started) => {
+      queryClient.setQueryData(sessionStateKey(started.seat.sessionId, started.seat.token), started.state);
+      onSuccess(started);
     },
   });
 }

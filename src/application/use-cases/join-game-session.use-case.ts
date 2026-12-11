@@ -7,7 +7,7 @@ import type {
   JoinGameSessionUseCasePort,
 } from "../ports/join-game-session.port.js";
 import type { LoggerPort } from "../ports/logger.port.js";
-import { RoomCodeNotFoundError } from "../../domain/errors/domain-errors.js";
+import { RoomCodeNotFoundError, SoloSessionNotJoinableError } from "../../domain/errors/domain-errors.js";
 import { RoomCode } from "../../domain/game-session/room-code.js";
 import { PublicSessionStateProjector } from "../dtos/public-session-state-projector.js";
 import { GameSessionUpdateRetrier } from "../services/game-session-update-retrier.js";
@@ -33,6 +33,9 @@ export class JoinGameSessionUseCase implements JoinGameSessionUseCasePort {
 
     if (!found) {
       throw new RoomCodeNotFoundError(command.roomCode);
+    }
+    if (found.mode === "solo") {
+      throw new SoloSessionNotJoinableError(roomCode.value);
     }
 
     const { session, participant } = await this.#sessionUpdates.run(
