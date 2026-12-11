@@ -44,12 +44,15 @@ import {
 } from "../src/adapters/outbound/curriculum-pack.schema.js";
 import { DIABE_TEACH_PACK } from "../src/domain/curriculum-pack/diabe-teach-pack.js";
 
-const DEV_URL = "http://localhost:8888";
+const DEV_PORT = Number(process.env.DEV_LOCAL_PORT || 8888);
+const DEV_URL = `http://localhost:${DEV_PORT}`;
 const READY_PROBE_PATH = "/api/v1/packs";
 const READY_TIMEOUT_MS = 180_000;
 const STOP_GRACE_MS = 5_000;
 const FUNCTIONS_DIR = "netlify/functions";
-const LOG_FILE = ".netlify/dev-local.log";
+const LOG_FILE = DEV_PORT === 8888
+  ? ".netlify/dev-local.log"
+  : `.netlify/dev-local-${DEV_PORT}.log`;
 const NO_API_KEY = process.argv.includes("--no-api-key");
 const PROTOTYPE_URL = `${DEV_URL}/claudPoc/concept-chain/login.html`;
 // eslint-disable-next-line no-control-regex
@@ -160,7 +163,17 @@ function startNetlifyDev(mongoUri: string): void {
 
   // `detached` puts npx and everything it starts into one process group,
   // so shutdown can signal the whole tree with `process.kill(-pid)`.
-  netlifyProcess = spawn("npx", ["netlify", "dev"], {
+  const netlifyArgs = DEV_PORT === 8888
+    ? ["netlify", "dev"]
+    : [
+        "netlify",
+        "dev",
+        "--port",
+        String(DEV_PORT),
+        "--staticServerPort",
+        String(DEV_PORT + 1),
+      ];
+  netlifyProcess = spawn("npx", netlifyArgs, {
     stdio: ["inherit", "pipe", "pipe"],
     detached: true,
     env: {

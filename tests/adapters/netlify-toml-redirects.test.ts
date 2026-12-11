@@ -27,6 +27,11 @@ describe("netlify.toml has no /api/v1 redirects (api-completion 10)", () => {
         const source = readFileSync(join(functionsDir, entry.name), "utf8");
         const path = /path:\s*"([^"]+)"/.exec(source)?.[1];
         const method = /method:\s*"([^"]+)"/.exec(source)?.[1];
+        if (entry.name === "mcp.ts") {
+          expect(path, entry.name).toBe("/mcp");
+          expect(method, entry.name).toBeUndefined();
+          return { file: entry.name, route: `ANY ${path ?? "?"}` };
+        }
         return { file: entry.name, route: `${method ?? "?"} ${path ?? "?"}` };
       });
 

@@ -21,6 +21,7 @@ import { GameSession } from "../../domain/game-session/game-session.js";
 import { PHASE_TRANSITIONS } from "../../domain/game-session/game-session.types.js";
 import { SessionId } from "../../domain/game-session/session-id.js";
 import { PublicSessionStateProjector } from "../dtos/public-session-state-projector.js";
+import { CapabilitySessionGuard } from "../services/capability-session-guard.js";
 import { GameSessionUpdateRetrier } from "../services/game-session-update-retrier.js";
 import { SessionPackLoader } from "../services/session-pack-loader.js";
 import { SilentLogger } from "../services/silent-logger.js";
@@ -48,6 +49,7 @@ implements TransitionSessionPhaseUseCasePort {
     command: TransitionSessionPhaseCommand,
     logger: LoggerPort = new SilentLogger(),
   ): Promise<TransitionSessionPhaseResult> {
+    CapabilitySessionGuard.assertMatchesSession(command.verifiedCapability, command.sessionId);
     if (command.verifiedCapability.role !== "instructor") {
       throw new ForbiddenRoleError(
         "Only instructors can transition session phases.",

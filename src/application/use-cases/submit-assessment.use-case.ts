@@ -23,6 +23,7 @@ import {
   SessionNotFoundError,
 } from "../../domain/errors/domain-errors.js";
 import { SessionId } from "../../domain/game-session/session-id.js";
+import { CapabilitySessionGuard } from "../services/capability-session-guard.js";
 import { GameSessionUpdateRetrier } from "../services/game-session-update-retrier.js";
 import { LearnerAnalyticsService } from "../services/learner-analytics-service.js";
 import { SessionPackLoader } from "../services/session-pack-loader.js";
@@ -45,6 +46,8 @@ export class SubmitAssessmentUseCase implements SubmitAssessmentUseCasePort {
     command: SubmitAssessmentCommand,
     logger: LoggerPort = new SilentLogger(),
   ): Promise<SubmitAssessmentResult> {
+    CapabilitySessionGuard.assertMatchesSession(command.verifiedCapability, command.sessionId);
+
     // Validate participant role
     if (command.verifiedCapability.role !== "participant") {
       throw new ForbiddenRoleError("Only participants can submit assessments.");

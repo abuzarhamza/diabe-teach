@@ -135,7 +135,9 @@ describe("every wrapped route passes its own config to the wrapper", () => {
     .filter(entry => entry.isFile() && entry.name.endsWith(".ts"))
     .map(entry => entry.name);
 
-  it.each(routeFiles.filter(name => name !== "health.ts"))("%s", (name) => {
+  // Native v2 functions (health check and stateless MCP Streamable HTTP endpoint)
+  // do not use the AWS Lambda-to-v2 wrapper.
+  it.each(routeFiles.filter(name => name !== "health.ts" && name !== "mcp.ts"))("%s", (name) => {
     const source = readFileSync(join(functionsDir, name), "utf8");
     expect(source).toContain("export const config: Config = {");
     expect(source).toContain("export default wrapLambdaHandler(lambdaHandler, config, AppRuntime.invocationOptions);");

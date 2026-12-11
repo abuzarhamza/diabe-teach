@@ -17,6 +17,7 @@ import {
   SurveyCommentsTooLongError,
 } from "../../domain/errors/domain-errors.js";
 import { SessionId } from "../../domain/game-session/session-id.js";
+import { CapabilitySessionGuard } from "../services/capability-session-guard.js";
 import { GameSessionUpdateRetrier } from "../services/game-session-update-retrier.js";
 import { SessionPackLoader } from "../services/session-pack-loader.js";
 import { SilentLogger } from "../services/silent-logger.js";
@@ -40,6 +41,8 @@ export class SubmitPerceptionSurveyUseCase implements SubmitPerceptionSurveyUseC
     command: SubmitPerceptionSurveyCommand,
     logger: LoggerPort = new SilentLogger(),
   ): Promise<SurveySubmissionReceipt> {
+    CapabilitySessionGuard.assertMatchesSession(command.verifiedCapability, command.sessionId);
+
     // Validate participant role (only participants can submit, not instructors)
     if (command.verifiedCapability.role !== "participant") {
       throw new ForbiddenRoleError("Only participants can submit perception surveys.");

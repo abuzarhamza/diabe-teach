@@ -16,6 +16,7 @@ import {
 import { ChainTopology } from "../../domain/game-session/chain-topology.js";
 import { ConceptChain } from "../../domain/game-session/concept-chain.js";
 import { SessionId } from "../../domain/game-session/session-id.js";
+import { CapabilitySessionGuard } from "../services/capability-session-guard.js";
 import { GameSessionUpdateRetrier } from "../services/game-session-update-retrier.js";
 import { SessionPackLoader } from "../services/session-pack-loader.js";
 import { SilentLogger } from "../services/silent-logger.js";
@@ -42,6 +43,7 @@ implements SubmitConceptChainUseCasePort {
     // Read the time on arrival so storage latency does not eat the grace period.
     const receivedAt = this.#clock.now();
 
+    CapabilitySessionGuard.assertMatchesSession(command.verifiedCapability, command.sessionId);
     if (command.verifiedCapability.role !== "participant") {
       throw new ForbiddenRoleError("Only participants can submit chains.");
     }

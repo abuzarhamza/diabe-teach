@@ -8,6 +8,7 @@ import type {
 } from "../ports/get-round-standings.port.js";
 import { SessionNotFoundError } from "../../domain/errors/domain-errors.js";
 import { SessionId } from "../../domain/game-session/session-id.js";
+import { CapabilitySessionGuard } from "../services/capability-session-guard.js";
 
 export class GetRoundStandingsUseCase implements GetRoundStandingsUseCasePort {
   readonly #sessionRepo: GameSessionRepositoryPort;
@@ -19,6 +20,7 @@ export class GetRoundStandingsUseCase implements GetRoundStandingsUseCasePort {
   public async execute(
     query: GetRoundStandingsQuery,
   ): Promise<GetRoundStandingsResult> {
+    CapabilitySessionGuard.assertMatchesSession(query.verifiedCapability, query.sessionId);
     const sessionId = SessionId.from(query.sessionId);
     const session = await this.#sessionRepo.findById(sessionId);
 

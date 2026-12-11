@@ -96,7 +96,7 @@ function loadNetlifyFunctionRoutes(): Map<string, { file: string; rawRoute: stri
   const map = new Map<string, { file: string; rawRoute: string }>();
 
   for (const entry of readdirSync(functionsDir, { withFileTypes: true })) {
-    if (!entry.isFile() || !entry.name.endsWith(".ts")) {
+    if (!entry.isFile() || !entry.name.endsWith(".ts") || entry.name === "mcp.ts") {
       continue;
     }
     const source = readFileSync(join(functionsDir, entry.name), "utf8");
