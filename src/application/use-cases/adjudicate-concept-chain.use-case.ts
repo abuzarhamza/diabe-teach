@@ -15,6 +15,7 @@ import {
   ForbiddenRoleError,
 } from "../../domain/errors/domain-errors.js";
 import { SessionId } from "../../domain/game-session/session-id.js";
+import { CapabilitySessionGuard } from "../services/capability-session-guard.js";
 import { GameSessionUpdateRetrier } from "../services/game-session-update-retrier.js";
 import { SilentLogger } from "../services/silent-logger.js";
 
@@ -30,6 +31,7 @@ implements AdjudicateConceptChainUseCasePort {
     command: AdjudicateConceptChainCommand,
     logger: LoggerPort = new SilentLogger(),
   ): Promise<AdjudicateConceptChainResult> {
+    CapabilitySessionGuard.assertMatchesSession(command.verifiedCapability, command.sessionId);
     const decidedAt = new Date();
 
     const chain = await this.#sessionUpdates.run(

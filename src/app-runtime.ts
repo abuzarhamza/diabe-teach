@@ -33,6 +33,11 @@ export interface BuildLoggerOptions {
   readonly destination?: NodeJS.WritableStream;
 }
 
+export interface BuildProductionDependenciesOptions {
+  /** Where structured logs go; defaults to stdout. MCP stdio binds stderr. */
+  readonly loggerDestination?: NodeJS.WritableStream;
+}
+
 export class AppRuntime {
   static #cachedProductionDependencies: ProductionDependencies | null = null;
 
@@ -175,6 +180,7 @@ export class AppRuntime {
 
   public static buildProductionDependencies(
     env: NodeJS.ProcessEnv = process.env,
+    options?: BuildProductionDependenciesOptions,
   ): ProductionDependencies {
     const config = AppRuntime.loadEnvConfig(env);
 
@@ -190,7 +196,9 @@ export class AppRuntime {
       config.accountTokenSecret,
     ) ?? new FakeAccountTokenAdapter();
 
-    const logger = AppRuntime.buildLogger(config);
+    const logger = AppRuntime.buildLogger(config, {
+      destination: options?.loggerDestination,
+    });
 
     return {
       packRepo: MongoCurriculumPackRepository.fromConfig(config, logger),

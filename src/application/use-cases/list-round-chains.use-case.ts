@@ -9,6 +9,7 @@ import type {
 import type { LoggerPort } from "../ports/logger.port.js";
 import { SessionNotFoundError } from "../../domain/errors/domain-errors.js";
 import { SessionId } from "../../domain/game-session/session-id.js";
+import { CapabilitySessionGuard } from "../services/capability-session-guard.js";
 import { SilentLogger } from "../services/silent-logger.js";
 
 /** Shown for a participant who can't be found, as standings does. */
@@ -30,6 +31,7 @@ export class ListRoundChainsUseCase implements ListRoundChainsUseCasePort {
     query: ListRoundChainsQuery,
     logger: LoggerPort = new SilentLogger(),
   ): Promise<ListRoundChainsResult> {
+    CapabilitySessionGuard.assertMatchesSession(query.verifiedCapability, query.sessionId);
     const session = await this.#sessionRepo.findById(SessionId.from(query.sessionId));
     if (!session) {
       throw new SessionNotFoundError(query.sessionId);

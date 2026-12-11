@@ -247,7 +247,7 @@ A Git-tracked **Bruno** collection lives under `docs/api/bruno/` (with standalon
 - **Collection structure (`docs/api/bruno/`):**
   - `bruno.json` and `collection.bru` (sets shared `x-api-key: {{apiKey}}` and `Accept: application/json` headers and overview docs).
   - `environments/Local Dev.bru` (`baseUrl: http://localhost:8888`, `apiKey: dev-local-api-key`) and `environments/Netlify Production.bru` (`baseUrl: https://diabe-teach.netlify.app` with sensitive keys in `vars:secret`).
-  - Numbered domain folders `01-Health` through `06-Assessments-Survey-and-Lifecycle` covering all 21 implemented endpoints (`GET /api/health` + all 20 `/api/v1/*` routes).
+  - Numbered domain folders `01-Health` through `06-Assessments-Survey-and-Lifecycle` covering all 25 implemented REST endpoints (`GET /api/health` + all 24 `/api/v1/*` routes).
   - `script:post-response` hooks automatically save `accountToken`, `accountId`, `sessionId`, `roomCode`, `instructorToken`, `participantId`, `participantToken`, and `chainId` into environment variables so requests chain top-to-bottom without copy-pasting.
 - **Generating standalone HTML documentation:**
   ```bash
@@ -256,5 +256,21 @@ A Git-tracked **Bruno** collection lives under `docs/api/bruno/` (with standalon
   Runs `bru docs generate --all-envs --output docs/api/api-docs.html` (`scripts/generate-bruno-api-docs.ts`) to produce the single-file interactive Bruno API Docs playground.
 - **Drift & schema guard (`tests/bruno-collection-drift.test.ts`):**
   - Parses every `.bru` file via `@usebruno/lang`, asserts a 1-to-1 match with `netlify/functions/*.ts` and `docs/api/openapi.yaml`, validates every JSON request body against `src/adapters/inbound/http/request-schemas.generated.ts`, and checks that `docs/api/api-docs.html` is up to date. When adding or changing a route, update `docs/api/bruno/` and re-run `npm run generate:api-docs`.
+
+## 10. Model Context Protocol (MCP) Inbound Adapter (ADR-0009)
+
+All 25 implemented endpoints (the 24 implemented `/api/v1/*` OpenAPI operations plus `GET /api/health`) are also exposed as MCP tools via a second Hexagonal inbound adapter (`src/adapters/inbound/mcp/`), using the official TypeScript SDK v2 (`@modelcontextprotocol/server`) and `zod`:
+
+- **Hexagonal placement (`src/adapters/inbound/mcp/`):**
+  - `create-mcp-server.ts` wires 6 domain tool modules (`health`, `account`, `pack`, `session`, `chain`, `assessment-analytics`) onto `McpServer`.
+  - `mcp-server.types.ts` defines a port-only `McpServerDependencies` contract (never importing `AppRuntime`, outbound adapters, or `@netlify/functions`).
+  - `mcp-auth.ts` resolves tokens with precedence `tool arg → HTTP Authorization header → stdio env default` and verifies `AccountToken` / `CapabilityToken` fail-closed.
+  - `mcp-tool-executor.ts` runs OpenAPI-generated Ajv request-body parity validation, normalizes `structuredContent` + JSON `text`, maps `DomainError` to `{ isError: true }`, and logs safe IDs only.
+  - All 12 session-scoped Application Use Cases enforce `CapabilitySessionGuard.assertMatchesSession` directly for defense-in-depth.
+- **Dual transport entrypoints:**
+  - **Remote stateless Streamable HTTP (`netlify/functions/mcp.ts` at `POST /mcp`):** Uses `WebStandardStreamableHTTPServerTransport` (`sessionIdGenerator: undefined`, `enableJsonResponse: true`), enforces `x-api-key`, rejects non-`POST` requests with `405`, and releases `netlify dev` MongoDB worker threads in `finally`.
+  - **Local `stdio` CLI (`scripts/mcp-stdio.ts` / `npm run mcp:stdio`):** Connects `StdioServerTransport` with `AppRuntime.buildProductionDependencies(env, { loggerDestination: process.stderr })` so Pino logs never corrupt JSON-RPC framing on `stdout`.
+- **Parity & verification:** `tests/contracts/mcp-openapi-parity.test.ts` guards 1-to-1 coverage against `docs/api/openapi.yaml` (all 24 implemented operations + `check_api_health`, excluding `streamGameSessionEvents`), and `tests/adapters/mcp-server-*.test.ts` + `tests/functions/mcp.test.ts` verify all 25 tools via `InMemoryTransport` and Web `Request`/`Response`.
+
 
 

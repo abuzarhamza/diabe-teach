@@ -1,0 +1,46 @@
+import type { AccountTokenSignerPort, AccountTokenVerifierPort } from "../../../application/ports/account-token.port.js";
+import type { BoardSeedGeneratorPort, SeededRandomPort } from "../../../application/ports/board-randomness.port.js";
+import type { CapabilityTokenPort, CapabilityTokenSignerPort } from "../../../application/ports/capability-token.port.js";
+import type { ClockPort } from "../../../application/ports/clock.port.js";
+import type { CurriculumPackRepositoryPort } from "../../../application/ports/curriculum-pack-repository.port.js";
+import type { GameSessionRepositoryPort } from "../../../application/ports/game-session-repository.port.js";
+import type { IdGeneratorPort } from "../../../application/ports/id-generator.port.js";
+import type { InstructorAccountRepositoryPort } from "../../../application/ports/instructor-account-repository.port.js";
+import type { LoggerPort } from "../../../application/ports/logger.port.js";
+import type { PasswordHasherPort } from "../../../application/ports/password-hasher.port.js";
+import type { WriteConflictBackoffPort } from "../../../application/ports/write-conflict-backoff.port.js";
+
+/**
+ * Port-only dependency contract for the MCP inbound adapter.
+ * Intentionally decoupled from `AppRuntime` and outbound adapters to satisfy
+ * hexagonal boundary rules.
+ */
+export interface McpServerDependencies {
+  readonly packRepo: CurriculumPackRepositoryPort;
+  readonly sessionRepo: GameSessionRepositoryPort;
+  readonly tokenSigner: CapabilityTokenSignerPort;
+  readonly tokenVerifier: CapabilityTokenPort;
+  readonly clock: ClockPort;
+  readonly writeConflictBackoff?: WriteConflictBackoffPort;
+  readonly seededRandom: SeededRandomPort;
+  readonly seedGenerator: BoardSeedGeneratorPort;
+  readonly accountRepo: InstructorAccountRepositoryPort;
+  readonly passwordHasher: PasswordHasherPort;
+  readonly accountTokenSigner: AccountTokenSignerPort;
+  readonly accountTokenVerifier: AccountTokenVerifierPort;
+  readonly idGenerator: IdGeneratorPort;
+  readonly logger?: LoggerPort;
+}
+
+/**
+ * Optional transport-level fallback credentials (used by `stdio` env defaults).
+ * Explicit per-tool token arguments and HTTP `Authorization` headers take precedence.
+ */
+export interface McpDefaultTokens {
+  readonly accountToken?: string;
+  readonly capabilityToken?: string;
+}
+
+export interface CreateMcpServerOptions {
+  readonly defaultTokens?: McpDefaultTokens;
+}

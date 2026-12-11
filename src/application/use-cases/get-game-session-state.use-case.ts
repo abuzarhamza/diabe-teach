@@ -8,6 +8,7 @@ import type {
 import { SessionNotFoundError } from "../../domain/errors/domain-errors.js";
 import { SessionId } from "../../domain/game-session/session-id.js";
 import { PublicSessionStateProjector } from "../dtos/public-session-state-projector.js";
+import { CapabilitySessionGuard } from "../services/capability-session-guard.js";
 
 export class GetGameSessionStateUseCase
 implements GetGameSessionStateUseCasePort {
@@ -20,6 +21,7 @@ implements GetGameSessionStateUseCasePort {
   public async execute(
     query: GetGameSessionStateQuery,
   ): Promise<GetGameSessionStateResult> {
+    CapabilitySessionGuard.assertMatchesSession(query.verifiedCapability, query.sessionId);
     const sessionId = SessionId.from(query.sessionId);
     const session = await this.#sessionRepo.findById(sessionId);
 

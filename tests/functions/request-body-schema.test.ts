@@ -648,7 +648,7 @@ describe("every route declares its OpenAPI operationId to createApiHandler (api-
 
   const functionsDir = resolve(root, "netlify/functions");
   const routeFiles = readdirSync(functionsDir)
-    .filter(file => file.endsWith(".ts") && file !== "health.ts");
+    .filter(file => file.endsWith(".ts") && file !== "health.ts" && file !== "mcp.ts");
 
   it("finds the route files", () => {
     expect(routeFiles.length).toBeGreaterThanOrEqual(19);

@@ -9,6 +9,7 @@ import type { LoggerPort } from "../ports/logger.port.js";
 import { ForbiddenRoleError } from "../../domain/errors/domain-errors.js";
 import { SessionId } from "../../domain/game-session/session-id.js";
 import { PublicSessionStateProjector } from "../dtos/public-session-state-projector.js";
+import { CapabilitySessionGuard } from "../services/capability-session-guard.js";
 import { GameSessionUpdateRetrier } from "../services/game-session-update-retrier.js";
 import { SilentLogger } from "../services/silent-logger.js";
 
@@ -26,6 +27,7 @@ export class LeaveGameSessionUseCase implements LeaveGameSessionUseCasePort {
     command: LeaveGameSessionCommand,
     logger: LoggerPort = new SilentLogger(),
   ): Promise<LeaveGameSessionResult> {
+    CapabilitySessionGuard.assertMatchesSession(command.verifiedCapability, command.sessionId);
     if (command.verifiedCapability.role !== "participant") {
       throw new ForbiddenRoleError("Only participants can leave a session.");
     }

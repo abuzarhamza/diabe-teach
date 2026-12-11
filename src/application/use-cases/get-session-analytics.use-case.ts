@@ -8,6 +8,7 @@ import type {
 import type { LoggerPort } from "../ports/logger.port.js";
 import { ForbiddenRoleError, SessionNotFoundError } from "../../domain/errors/domain-errors.js";
 import { SessionId } from "../../domain/game-session/session-id.js";
+import { CapabilitySessionGuard } from "../services/capability-session-guard.js";
 import { CohortAnalyticsService } from "../services/cohort-analytics-service.js";
 import { LearnerAnalyticsService } from "../services/learner-analytics-service.js";
 import { SessionPackLoader } from "../services/session-pack-loader.js";
@@ -33,6 +34,7 @@ export class GetSessionAnalyticsUseCase implements GetSessionAnalyticsUseCasePor
     query: GetSessionAnalyticsQuery,
     logger: LoggerPort = new SilentLogger(),
   ): Promise<GetSessionAnalyticsResult> {
+    CapabilitySessionGuard.assertMatchesSession(query.verifiedCapability, query.sessionId);
     const session = await this.#sessionRepo.findById(SessionId.from(query.sessionId));
     if (!session) {
       throw new SessionNotFoundError(query.sessionId);

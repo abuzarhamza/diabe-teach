@@ -12,6 +12,7 @@
     "dev:local": "node --import tsx scripts/start-dev-with-mongodb.ts",
     "dev:prototype": "node --import tsx scripts/start-dev-with-mongodb.ts --no-api-key",
     "dev:local:stop": "node --import tsx scripts/stop-dev-local.ts",
+    "mcp:stdio": "node --import tsx scripts/mcp-stdio.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:bdd": "node --import tsx scripts/run-bdd-sequential.ts",
@@ -38,6 +39,7 @@
   "dependencies": {
     "@middy/core": "^7.9.2",
     "@middy/http-json-body-parser": "^7.9.2",
+    "@modelcontextprotocol/server": "^2.5.0",
     "@netlify/functions": "^3.1.2",
     "@node-rs/argon2": "^2.2.2",
     "ajv": "^8.20.0",
@@ -50,12 +52,14 @@
     "seedrandom": "^3.0.5",
     "semver": "^7.8.6",
     "word-count": "^0.3.1",
-    "yaml": "^2.9.1"
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
     "@apidevtools/json-schema-ref-parser": "^16.0.8",
     "@cucumber/cucumber": "^13.3.0",
+    "@modelcontextprotocol/client": "^2.5.0",
     "@stryker-mutator/core": "^10.1.1",
     "@stryker-mutator/vitest-runner": "^10.1.1",
     "@types/aws-lambda": "^8.10.164",
