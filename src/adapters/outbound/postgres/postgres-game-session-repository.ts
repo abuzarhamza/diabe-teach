@@ -15,6 +15,7 @@ import type { PostgresDatabase } from "./postgres-database.types.js";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { ConcurrentUpdateConflictError } from "../../../domain/errors/domain-errors.js";
 import { GameSession } from "../../../domain/game-session/game-session.js";
+import { GameSessionRows } from "./game-session-rows.js";
 import {
   assessmentAnswers,
   assessmentAttempts,
@@ -44,11 +45,16 @@ type GameSessionHeader = Omit<typeof gameSessions.$inferInsert, "id" | "version"
  *
  * A save is one transaction whose first statement is the version-guarded
  * header update; when it matches no row the save is a conflict and nothing is
- * written. The child rows are then deleted and written again from the
- * snapshot (postgres-adapter 06 narrows this to the rows that changed).
+ * written. Then only the child rows that differ from the ones this
+ * repository loaded the session object with are upserted: a learner's action
+ * usually writes one to three rows. A session object this repository did not
+ * load or save (or one whose rows were removed, which the domain never does)
+ * has its child rows deleted and written again whole instead.
  */
 export class PostgresGameSessionRepository implements GameSessionRepositoryPort {
   readonly #db: PostgresDatabase;
+  /** The child rows each session object was loaded, created or last saved with: the baseline a save diffs against. */
+  readonly #loadedRows = new WeakMap<GameSession, GameSessionRows>();
 
   public constructor(db: PostgresDatabase) {
     this.#db = db;
@@ -57,14 +63,16 @@ export class PostgresGameSessionRepository implements GameSessionRepositoryPort 
   /** Stores a new session at version 0, header and children in one transaction. */
   public async create(session: GameSession): Promise<void> {
     const snapshot = session.toSnapshot();
+    const rows = GameSessionRows.fromSnapshot(snapshot);
     await this.#db.transaction(async (tx) => {
       await tx.insert(gameSessions).values({
         id: snapshot.sessionId,
         ...PostgresGameSessionRepository.#toHeader(snapshot),
         version: 0,
       });
-      await PostgresGameSessionRepository.#insertChildren(tx, snapshot);
+      await rows.insertAll(tx);
     });
+    this.#loadedRows.set(session, rows);
   }
 
   public async findById(sessionId: SessionId): Promise<GameSession | null> {
@@ -90,6 +98,7 @@ export class PostgresGameSessionRepository implements GameSessionRepositoryPort 
   public async update(session: GameSession): Promise<void> {
     const snapshot = session.toSnapshot();
     const expectedVersion = snapshot.version;
+    const rows = GameSessionRows.fromSnapshot(snapshot);
     if (!PostgresGameSessionRepository.#isStorableText(snapshot.sessionId)) {
       throw new ConcurrentUpdateConflictError(snapshot.sessionId, expectedVersion);
     }
@@ -107,20 +116,28 @@ export class PostgresGameSessionRepository implements GameSessionRepositoryPort 
       if (updated.length === 0) {
         throw new ConcurrentUpdateConflictError(snapshot.sessionId, expectedVersion);
       }
-      await PostgresGameSessionRepository.#deleteChildren(tx, snapshot.sessionId);
-      await PostgresGameSessionRepository.#insertChildren(tx, snapshot);
+      const baseline = this.#loadedRows.get(session);
+      if (!baseline || !(await rows.writeChangesSince(baseline, tx))) {
+        await PostgresGameSessionRepository.#deleteChildren(tx, snapshot.sessionId);
+        await rows.insertAll(tx);
+      }
     });
+    this.#loadedRows.set(session, rows);
   }
 
   /** Reads the header and every child row in one snapshot of the database, so a concurrent save is never half seen. */
   async #load(where: SQL | undefined): Promise<GameSession | null> {
-    return this.#db.transaction(async (tx) => {
+    const session = await this.#db.transaction(async (tx) => {
       const [header] = await tx.select().from(gameSessions).where(where);
       if (!header) {
         return null;
       }
       return GameSession.fromSnapshot(await PostgresGameSessionRepository.#readSnapshot(tx, header));
     }, { isolationLevel: "repeatable read", accessMode: "read only" });
+    if (session) {
+      this.#loadedRows.set(session, GameSessionRows.fromSnapshot(session.toSnapshot()));
+    }
+    return session;
   }
 
   static async #readSnapshot(tx: PostgresDatabase, header: GameSessionRow): Promise<GameSessionSnapshot> {
@@ -272,147 +289,6 @@ export class PostgresGameSessionRepository implements GameSessionRepositoryPort 
     await tx.delete(conceptChains).where(eq(conceptChains.sessionId, sessionId));
     await tx.delete(assessmentAttempts).where(eq(assessmentAttempts.sessionId, sessionId));
     await tx.delete(surveyResponses).where(eq(surveyResponses.sessionId, sessionId));
-  }
-
-  /** Writes every child row of a session whose header row is already written. */
-  static async #insertChildren(tx: PostgresDatabase, snapshot: GameSessionSnapshot): Promise<void> {
-    const sessionId = snapshot.sessionId;
-
-    if (snapshot.participants.length > 0) {
-      await tx.insert(sessionParticipants).values(snapshot.participants.map((participant, position) => ({
-        sessionId,
-        participantId: participant.participantId,
-        position,
-        displayName: participant.displayName,
-        joinedAt: participant.joinedAt,
-        leftAt: participant.leftAt,
-      })));
-    }
-
-    if (snapshot.roundBoards.length > 0) {
-      await tx.insert(roundBoards).values(snapshot.roundBoards.map((board, position) => ({
-        sessionId,
-        roundNumber: board.roundNumber,
-        position,
-        seed: board.seed,
-        rows: board.rows,
-        cols: board.cols,
-        minChainLength: board.minChainLength,
-      })));
-    }
-    const cells = snapshot.roundBoards.flatMap(board => board.cells.flatMap((cards, row) =>
-      cards.map((card, col) => ({
-        sessionId,
-        roundNumber: board.roundNumber,
-        row,
-        col,
-        cardId: card.id,
-        verbatimLabel: card.verbatimLabel,
-        displayLabel: card.displayLabel,
-        aliases: [...card.aliases],
-        domainId: card.domainId,
-        summary: card.summary,
-      }))));
-    if (cells.length > 0) {
-      await tx.insert(roundBoardCells).values(cells);
-    }
-
-    if (snapshot.chains.length > 0) {
-      await tx.insert(conceptChains).values(snapshot.chains.map((chain, position) => ({
-        sessionId,
-        chainId: chain.chainId,
-        position,
-        participantId: chain.participantId,
-        roundNumber: chain.roundNumber,
-        narrativeExplanation: chain.narrativeExplanation,
-        status: chain.status,
-        submittedAt: chain.submittedAt,
-        keywordIds: [...chain.keywordIds],
-        stepRationales: [...chain.stepRationales],
-      })));
-    }
-    const pathSteps = snapshot.chains.flatMap(chain => chain.path.map((coord, position) => ({
-      sessionId,
-      chainId: chain.chainId,
-      position,
-      row: coord.row,
-      col: coord.col,
-    })));
-    if (pathSteps.length > 0) {
-      await tx.insert(conceptChainPath).values(pathSteps);
-    }
-    const votes = snapshot.chains.flatMap(chain => chain.peerVotes.map((vote, position) => ({
-      sessionId,
-      chainId: chain.chainId,
-      voterParticipantId: vote.voterParticipantId,
-      position,
-      decision: vote.decision,
-      comment: vote.comment ?? null,
-      votedAt: vote.votedAt,
-    })));
-    if (votes.length > 0) {
-      await tx.insert(chainPeerVotes).values(votes);
-    }
-    const verdicts = snapshot.chains.flatMap(chain => chain.verdict
-      ? [
-          {
-            sessionId,
-            chainId: chain.chainId,
-            isApproved: chain.verdict.isApproved,
-            isLocked: chain.verdict.isLocked,
-            feedback: chain.verdict.feedback ?? null,
-            qualityScore: chain.verdict.qualityScore ?? null,
-            decidedBy: chain.verdict.decidedBy,
-            decidedAt: chain.verdict.decidedAt,
-          },
-        ]
-      : []);
-    if (verdicts.length > 0) {
-      await tx.insert(chainVerdicts).values(verdicts);
-    }
-
-    if (snapshot.assessments.length > 0) {
-      await tx.insert(assessmentAttempts).values(snapshot.assessments.map((attempt, position) => ({
-        sessionId,
-        participantId: attempt.participantId,
-        stage: attempt.stage,
-        position,
-        submittedAt: attempt.submittedAt,
-      })));
-    }
-    const answers = snapshot.assessments.flatMap(attempt => [...attempt.answers].map(([questionId, choice], position) => ({
-      sessionId,
-      participantId: attempt.participantId,
-      stage: attempt.stage,
-      questionId,
-      position,
-      selectedIndex: choice === "I_DONT_KNOW"
-        ? null
-        : choice,
-    })));
-    if (answers.length > 0) {
-      await tx.insert(assessmentAnswers).values(answers);
-    }
-
-    if (snapshot.surveyResponses.length > 0) {
-      await tx.insert(surveyResponses).values(snapshot.surveyResponses.map((response, position) => ({
-        sessionId,
-        participantId: response.participantId,
-        position,
-        comments: response.comments ?? null,
-        submittedAt: response.submittedAt,
-      })));
-    }
-    const ratings = snapshot.surveyResponses.flatMap(response => [...response.responses].map(([itemId, rating], position) => ({
-      sessionId,
-      participantId: response.participantId,
-      itemId,
-      position,
-      rating,
-    })));
-    if (ratings.length > 0) {
-      await tx.insert(surveyRatings).values(ratings);
-    }
   }
 
   /** Postgres `text` cannot hold NUL (error 22021), so no stored value contains one. */

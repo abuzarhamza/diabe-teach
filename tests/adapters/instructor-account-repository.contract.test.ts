@@ -14,6 +14,11 @@ import {
   getPostgresTestDatabase,
   stopPostgresTestServer,
 } from "../integration/support/postgres-test-server.js";
+import {
+  REAL_POSTGRES_ENABLED,
+  startRealPostgres,
+  stopRealPostgres,
+} from "../integration/support/real-postgres-test-server.js";
 
 const PLAIN_PASSWORD = "correct horse battery";
 
@@ -38,17 +43,18 @@ function defineInstructorAccountRepositoryContract(
   name: string,
   setup: () => Promise<RepositoryHarness>,
   teardown: () => Promise<void> = async () => {},
+  options: { readonly skip?: boolean } = {},
 ): void {
-  describe(`${name} (instructor account repository contract)`, () => {
+  describe.skipIf(options.skip === true)(`${name} (instructor account repository contract)`, () => {
     let harness: RepositoryHarness;
 
     beforeAll(async () => {
       harness = await setup();
-    }, 60_000);
+    }, 300_000);
 
     afterAll(async () => {
       await teardown();
-    });
+    }, 60_000);
 
     it("finds a created account by id and by email with every field intact", async () => {
       const account = await newAccount(`round-trip-${name}@aku.edu`);
@@ -235,4 +241,20 @@ defineInstructorAccountRepositoryContract(
     };
   },
   stopPostgresTestServer,
+);
+
+// The same contract on a real Postgres server, where the concurrent failed
+// sign-ins hold separate server sessions and really contend for the row.
+// Opt-in: see real-postgres-test-server.ts.
+defineInstructorAccountRepositoryContract(
+  "realPostgresInstructorAccountRepository",
+  async () => {
+    const db = await startRealPostgres();
+    return {
+      repo: new PostgresInstructorAccountRepository(db),
+      rawRecords: async () => db.select().from(instructorAccounts),
+    };
+  },
+  stopRealPostgres,
+  { skip: !REAL_POSTGRES_ENABLED },
 );
