@@ -18,6 +18,7 @@ import { OrientationView } from "./views/OrientationView.tsx";
 import { PeerReviewView } from "./views/PeerReviewView.tsx";
 import { PostTestView } from "./views/PostTestView.tsx";
 import { RoundSummaryView } from "./views/RoundSummaryView.tsx";
+import { SoloStartView } from "./views/SoloStartView.tsx";
 import { TeacherMappingView } from "./views/TeacherMappingView.tsx";
 import { TeacherResultsView } from "./views/TeacherResultsView.tsx";
 import { TeacherSurveyView } from "./views/TeacherSurveyView.tsx";
@@ -28,8 +29,23 @@ interface PhaseViewProps {
   seat: SessionSeat;
 }
 
+// The Solo Practice player's views: the start screen, then the trial round. The rest of a solo game comes
+// with react-solo 03 and 04, a placeholder until then.
+function SoloPhaseView({ screen, state }: Omit<PhaseViewProps, "seat">) {
+  switch (screen.view) {
+    case "solo-start":
+      return <SoloStartView />;
+    case "orientation":
+      return <OrientationView state={state} />;
+    default:
+      return <ComingSoonView title={screen.title} />;
+  }
+}
+
 // The view session-phase.ts picks for the phase. Views not built yet show a placeholder.
 function PhaseView({ screen, state, seat }: PhaseViewProps) {
+  if (seat.role === "solo")
+    return <SoloPhaseView screen={screen} state={state} />;
   switch (screen.view) {
     case "lobby":
       return <LobbyView state={state} seat={seat} />;
@@ -111,7 +127,7 @@ export function SessionShellPage() {
         </div>
         <div className="timer">
           <span className="phase-pill" title={`Step ${screen.step} of ${PHASE_STEP_COUNT}`}>{screen.title}</span>
-          {!hasControlBar && <PhaseTimer timing={state} />}
+          {!hasControlBar && screen.showsTimer && <PhaseTimer timing={state} />}
         </div>
       </header>
       {(hasControlBar || screen.canStartNewGame) && <InstructorControls screen={screen} state={state} />}

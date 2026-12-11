@@ -102,3 +102,37 @@ describe("session-phase: currentPhase to screen and controls", () => {
     expect(nextPhaseLabel("round-2:peer-adjudication", false)).toBe("Show Round 2 results →");
   });
 });
+
+describe("session-phase: the Solo Practice seat (react-solo 02)", () => {
+  it("shows the solo player a short start screen in Pre-test, with Next and End game but no timer, +1 min or Leave", () => {
+    expect(phaseScreen("pretest", "solo")).toStrictEqual({
+      title: "Solo Practice · Getting started",
+      step: 1,
+      view: "solo-start",
+      canAdvance: true,
+      canExtend: false,
+      canEnd: true,
+      canLeave: false,
+      canStartNewGame: false,
+      showsTimer: false,
+    });
+  });
+
+  it("shows the solo player the trial round's orientation, with Next and End game but no timer, +1 min or Leave", () => {
+    expect(phaseScreen("trial-orientation", "solo")).toStrictEqual({
+      title: "Solo Practice · Trial round",
+      step: 2,
+      view: "orientation",
+      canAdvance: true,
+      canExtend: false,
+      canEnd: true,
+      canLeave: false,
+      canStartNewGame: false,
+      showsTimer: false,
+    });
+  });
+
+  it.each<SessionRole>(["instructor", "participant"])("still shows the %s's timer", (role) => {
+    expect(phaseScreen("trial-orientation", role).showsTimer).toBe(true);
+  });
+});

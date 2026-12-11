@@ -9,6 +9,7 @@ Put **pure UI domain rules and calculations** here (per [ADR-0008](../../../docs
 - Trial Orientation and the Lobby's How to play: the rule lines from the pack's boardConfig (without the pack's numbers when it is unknown), the pack-read error sentence, the calibration board and the broken step of a Calibration Example, the practice deal (seeded with `seedrandom`, as the server's board dealer) and the practice check (`orientation.ts`)
 - Phase countdown, grace-period math and whether submissions are open (`phase-timer.ts`)
 - Game Session phase-to-view mapping (`session-phase.ts`)
+- Solo Practice: the create body (built-in pack, self-paced, no survey, trimmed name left out when blank) and the refused-start sentence (`solo-practice.ts`); which Capability Token each call sends from a seat, a solo seat holding both (`seat-token.ts`)
 - Game Setup rules: playable packs, the preselected pack, round timer choices and defaults, the summary line, the Classroom Game create body, the unusable-`?packId` and no-packs sentences, and the refused-start sentences (422/404/400/network) (`game-setup.ts`)
 - Pack Editor rules: word cleaning, board size, pack and card ids, the new-pack body, the next Pack Version and its body (`pack-editor.ts`)
 - Pack wording: byline, board summary, pack refusal sentences (409/403/422/400/network), validator issues named by the part of the pack they concern (`pack-library.ts`)

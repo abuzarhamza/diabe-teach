@@ -1,6 +1,7 @@
 // Contract-shaped Game Session bodies (docs/api/openapi.yaml PublicSessionState, JoinSessionResponse and
 // CreateSessionResponse) for the fake fetch, shared by the game-session screen tests.
 
+import type { SessionRole } from "../../src/domain/session-phase.ts";
 import type { FakeReply } from "./fake-fetch.ts";
 import { packDetail, packDetailReply } from "./pack-fixtures.ts";
 
@@ -18,6 +19,7 @@ export const bilal: Learner = { participantId: "par_bilal", displayName: "Bilal"
 
 // What a test may change in a state beyond its session, room code, learners and phase.
 export interface SessionStateOverrides {
+  mode?: "classroom" | "solo" | "study-rct";
   packId?: string;
   packVersion?: string | null;
   activeRoundNumber?: 1 | 2 | null;
@@ -248,14 +250,41 @@ export function createReply(sessionId: string, roomCode: string, instructorToken
   };
 }
 
+// The Capability Tokens of a solo seat in these tests.
+export const SOLO_TOKENS = { instructorToken: "cap.solo-instructor", participantToken: "cap.solo-player" };
+
+// A Solo Practice game's state as soloPracticeRequest creates it: self-paced, no survey.
+export const SOLO_STATE: SessionStateOverrides = { mode: "solo", phaseEndsAt: null, includeSurvey: false };
+
+// A 201 CreateSessionResponse for a Solo Practice game: the creator is auto-joined as `learner` (the reply
+// carries both Capability Tokens), self-paced, no survey, in the pretest.
+export function soloCreateReply(sessionId: string, roomCode: string, learner: Learner, tokens = SOLO_TOKENS): FakeReply {
+  return {
+    status: 201,
+    body: {
+      sessionId,
+      roomCode,
+      instructorToken: tokens.instructorToken,
+      participantId: learner.participantId,
+      participantToken: tokens.participantToken,
+      state: sessionState(sessionId, roomCode, [learner], "pretest", SOLO_STATE),
+    },
+  };
+}
+
 // This tab's stored seats, by sessionId.
 export function storedSeats(): Record<string, unknown> {
   return JSON.parse(sessionStorage.getItem(SEATS_KEY) ?? "{}") as Record<string, unknown>;
 }
 
-// Puts a seat for `sessionId` in this tab's seat store, as joining (a learner) or creating (the
-// instructor) would, so a test can open /sessions/:sessionId directly.
-export function seatIn(sessionId: string, role: "instructor" | "participant", learner: Learner | null = null): void {
+// Puts a seat for `sessionId` in this tab's seat store, as joining (a learner), creating (the instructor) or
+// Start Solo Practice (the solo player, Asha unless named) would, so a test can open /sessions/:sessionId
+// directly.
+export function seatIn(sessionId: string, role: SessionRole, learner: Learner | null = null): void {
+  if (role === "solo") {
+    soloSeatIn(sessionId, learner ?? asha);
+    return;
+  }
   sessionStorage.setItem(SEATS_KEY, JSON.stringify({
     ...storedSeats(),
     [sessionId]: {
@@ -267,6 +296,24 @@ export function seatIn(sessionId: string, role: "instructor" | "participant", le
       participantId: learner?.participantId ?? null,
       displayName: learner?.displayName ?? null,
       roomCode: "K7Q2MX",
+    },
+  }));
+}
+
+// Puts `learner`'s Solo Practice seat for `sessionId` in this tab's seat store (SOLO_TOKENS), as Start Solo
+// Practice would.
+export function soloSeatIn(sessionId: string, learner: Learner): void {
+  sessionStorage.setItem(SEATS_KEY, JSON.stringify({
+    ...storedSeats(),
+    [sessionId]: {
+      sessionId,
+      role: "solo",
+      token: SOLO_TOKENS.participantToken,
+      participantId: learner.participantId,
+      displayName: learner.displayName,
+      roomCode: "K7Q2MX",
+      instructorToken: SOLO_TOKENS.instructorToken,
+      participantToken: SOLO_TOKENS.participantToken,
     },
   }));
 }

@@ -74,7 +74,7 @@ export function InstructorControls({ screen, state }: InstructorControlsProps) {
   const refusal = error && phaseActionRefusal(error);
   return (
     <section className="bar" aria-label="Game controls">
-      <PhaseTimer timing={state} />
+      {screen.showsTimer && <PhaseTimer timing={state} />}
       {offersExtend(screen, state) && (
         <button className="btn" type="button" disabled={busy} onClick={() => run(extend)}>+1 min</button>
       )}

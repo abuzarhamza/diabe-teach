@@ -7,6 +7,7 @@ import { clearAccount } from "../../api/account-token-store.ts";
 import { takeLoginReason } from "../../api/login-reason-store.ts";
 import { loginErrorView, MIN_PASSWORD_LENGTH, signInCredentialsProblem, signUpCredentialsProblem } from "../../domain/login-errors.ts";
 import { JoinSessionForm } from "../game-session/JoinSessionForm.tsx";
+import { SoloPracticeForm } from "../game-session/SoloPracticeForm.tsx";
 import { ErrorBanner } from "../shared/ErrorBanner.tsx";
 import { useCreateAccount, useSignIn } from "./account-hooks.ts";
 import { useSignedInAccount } from "./use-signed-in-account.ts";
@@ -153,6 +154,13 @@ export function LoginPage() {
           <p>Join your class game</p>
         </div>
         <JoinSessionForm />
+      </section>
+
+      <section className="panel login">
+        <div className="brand">
+          <p>Solo Practice</p>
+        </div>
+        <SoloPracticeForm />
       </section>
     </div>
   );

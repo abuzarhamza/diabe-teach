@@ -20,13 +20,15 @@ export const PHASE_IDENTIFIERS = [
 
 export type PhaseIdentifier = typeof PHASE_IDENTIFIERS[number];
 
-// The Capability Token seat's role: the teacher running the game, or a learner in it.
-export type SessionRole = "instructor" | "participant";
+// The Capability Token seat's role: the teacher running the game, a learner in it, or the one player of a
+// Solo Practice game, who is both (react-solo spec).
+export type SessionRole = "instructor" | "participant" | "solo";
 
 // The phase views of features/game-session/views/. `pretest` is the Lobby: react-web-ui 06 (the
 // Pre-test and Post-test screens) was dropped, so no Assessment View shares that phase.
 export type SessionView
   = | "lobby"
+    | "solo-start"
     | "assessment"
     | "orientation"
     | "chain-mapping"
@@ -48,6 +50,8 @@ export interface PhaseScreen {
   canLeave: boolean;
   // Instructor link to Game Setup, in place of the controls once the game has ended.
   canStartNewGame: boolean;
+  // The phase timer (a countdown, or "Teacher-paced"): never in Solo Practice, which is self-paced.
+  showsTimer: boolean;
 }
 
 export const PHASE_STEP_COUNT = PHASE_IDENTIFIERS.length;
@@ -81,6 +85,8 @@ export function isPhaseIdentifier(value: unknown): value is PhaseIdentifier {
 // What the Session Shell shows in `phase` to someone holding a `role` seat. Whether a timed phase
 // actually has a deadline (`phaseEndsAt` is null when instructor-driven) is phase-timer.ts's question.
 export function phaseScreen(phase: PhaseIdentifier, role: SessionRole): PhaseScreen {
+  if (role === "solo")
+    return soloPhaseScreen(phase);
   const facts = PHASE_FACTS[phase];
   const open = phase !== "completed";
   const instructor = role === "instructor";
@@ -93,6 +99,31 @@ export function phaseScreen(phase: PhaseIdentifier, role: SessionRole): PhaseScr
     canEnd: instructor && open,
     canLeave: !instructor && open,
     canStartNewGame: instructor && !open,
+    showsTimer: true,
+  };
+}
+
+// The Solo Practice player moves their own game on (Next, End game) at their own pace: no timer, no
+// "+1 min", and no Leave (leaving would empty their own game). Pre-test is a short start screen, not the
+// Lobby: there is no Room Code to share and no class to wait for. The pill names the mode.
+function soloPhaseScreen(phase: PhaseIdentifier): PhaseScreen {
+  const facts = PHASE_FACTS[phase];
+  const open = phase !== "completed";
+  const pretest = phase === "pretest";
+  return {
+    title: `Solo Practice · ${pretest
+      ? "Getting started"
+      : facts.title}`,
+    step: PHASE_IDENTIFIERS.indexOf(phase) + 1,
+    view: pretest
+      ? "solo-start"
+      : facts.view,
+    canAdvance: open,
+    canExtend: false,
+    canEnd: open,
+    canLeave: false,
+    canStartNewGame: false,
+    showsTimer: false,
   };
 }
 
