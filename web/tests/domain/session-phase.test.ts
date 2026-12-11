@@ -136,3 +136,31 @@ describe("session-phase: the Solo Practice seat (react-solo 02)", () => {
     expect(phaseScreen("trial-orientation", role).showsTimer).toBe(true);
   });
 });
+
+describe("session-phase: the solo player's rounds (react-solo 03)", () => {
+  it("builds chains on the learner's board in each round", () => {
+    expect(phaseScreen("round-1:chain-mapping", "solo")).toMatchObject({
+      title: "Solo Practice · Round 1: build chains",
+      view: "chain-mapping",
+    });
+  });
+
+  it("reviews their own chains in a solo review, not peer review", () => {
+    expect(phaseScreen("round-1:peer-adjudication", "solo")).toMatchObject({
+      title: "Solo Practice · Round 1: review",
+      view: "solo-review",
+    });
+    expect(phaseScreen("round-2:peer-adjudication", "solo")).toMatchObject({
+      title: "Solo Practice · Round 2: review",
+      view: "solo-review",
+    });
+  });
+
+  it("names Next into the review \"Start Round N review →\"; every other label is the teacher's", () => {
+    expect(nextPhaseLabel("round-1:chain-mapping", false, "solo")).toBe("Start Round 1 review →");
+    expect(nextPhaseLabel("round-2:chain-mapping", false, "solo")).toBe("Start Round 2 review →");
+    expect(nextPhaseLabel("round-1:peer-adjudication", false, "solo")).toBe("Show Round 1 results →");
+    expect(nextPhaseLabel("round-1:round-summary", false, "solo")).toBe("Start Round 2 · new board →");
+    expect(nextPhaseLabel("round-1:chain-mapping", true, "instructor")).toBe("Start Round 1 peer review →");
+  });
+});

@@ -1,8 +1,8 @@
 import type { ApiHttpError } from "../../../api/http-client.ts";
 import type { BoardGridView, SubmittedChainListItem } from "../../../api/sessions-api.ts";
-import type { RulingDecision } from "../../../domain/adjudication.ts";
+import type { RulingDecision, RulingRequest } from "../../../domain/adjudication.ts";
 import { useCallback, useId, useRef, useState } from "react";
-import { adjudicationRefusalSentence, isRuled, isToCheck, latestVotes, rulingRequest, voteTally } from "../../../domain/adjudication.ts";
+import { adjudicationRefusalSentence, isRuled, isToCheck, latestVotes, rulingRequest, shownRulingFeedback, voteTally } from "../../../domain/adjudication.ts";
 import { ErrorBanner } from "../../shared/ErrorBanner.tsx";
 import { useAdjudicateChain } from "../session-hooks.ts";
 import { ChainCard } from "./ChainCard.tsx";
@@ -48,30 +48,42 @@ export function PeerVotes({ chain }: { chain: SubmittedChainListItem }) {
   );
 }
 
-interface ReviewCardProps {
+// How a ruling form reads and what it sends: the teacher's (feedback required, Approve / Reject, the
+// learner's name) or the Solo Practice player's on their own chain (feedback optional, Approve / Not
+// approved, the chain's path).
+export interface RulingWords {
+  // The adjudicate body for a decision and the typed feedback.
+  toRequest: (decision: RulingDecision, feedback: string) => RulingRequest;
+  feedbackLabel: string;
+  // Without it, Approve and Reject wait for non-blank feedback.
+  feedbackOptional: boolean;
+  rejectWord: string;
+  approveLabel: string;
+  rejectLabel: string;
+  // The locked summary's opening: "Your ruling", "You ruled".
+  rulingLead: string;
+}
+
+interface ChainRulingProps {
   sessionId: string;
   roundNumber: number;
-  board: BoardGridView;
   chain: SubmittedChainListItem;
-  traced: boolean;
-  onTrace: () => void;
+  words: RulingWords;
   // Called as the ruling is sent, so the panel keeps this card on screen while the list refetches.
   onRuling: (chainId: string) => void;
   onRuled: (decision: RulingDecision) => void;
   onRefused: (error: ApiHttpError) => void;
 }
 
-// One chain in "Chains to review": the chain card, the peer votes, and either the teacher's ruling (locked)
-// or the ruling form. The form needs non-blank feedback; Approve and Reject send the Instructor Final Ruling
-// with the instructor's seat, and the whole form is disabled while it is in flight. On success the list is
-// refetched (the mutation stays pending until it is in) and focus moves to the ruling summary; on a refusal
-// the feedback is kept and the panel's alert says why (and takes focus).
-function ReviewCard({ sessionId, roundNumber, board, chain, traced, onTrace, onRuling, onRuled, onRefused }: ReviewCardProps) {
+// The ruling part of a chain under review: either the ruling (locked) or the ruling form. Approve and Reject
+// send the Instructor Final Ruling with the instructor's token, and the whole form is disabled while it is
+// in flight. On success the list is refetched (the mutation stays pending until it is in) and focus moves to
+// the ruling summary; on a refusal the feedback is kept and the panel's alert says why (and takes focus).
+export function ChainRuling({ sessionId, roundNumber, chain, words, onRuling, onRuled, onRefused }: ChainRulingProps) {
   const [feedback, setFeedback] = useState("");
   const rule = useAdjudicateChain(sessionId, roundNumber);
   const id = useId();
-  const author = chain.participantDisplayName;
-  const blank = feedback.trim() === "";
+  const blocked = !words.feedbackOptional && feedback.trim() === "";
   const verdict = chain.verdict;
 
   // Set by a ruling, so the summary that ruling puts on the page takes focus as React attaches it (a ref
@@ -85,13 +97,13 @@ function ReviewCard({ sessionId, roundNumber, board, chain, traced, onTrace, onR
   }, []);
 
   function send(decision: RulingDecision) {
-    if (blank || rule.isPending)
+    if (blocked || rule.isPending)
       return;
     focusSummaryRef.current = true;
     onRuling(chain.chainId);
     rule.mutate({
       chainId: chain.chainId,
-      request: rulingRequest(decision, feedback),
+      request: words.toRequest(decision, feedback),
     }, {
       onSuccess: () => onRuled(decision),
       onError: (error) => {
@@ -101,57 +113,89 @@ function ReviewCard({ sessionId, roundNumber, board, chain, traced, onTrace, onR
     });
   }
 
+  if (isRuled(chain) && verdict) {
+    const shown = shownRulingFeedback(verdict.feedback);
+    return (
+      <p ref={focusSummary} className="ruling" tabIndex={-1}>
+        <span role="img" aria-label="Locked">🔒</span>
+        {" "}
+        <span>
+          {`${words.rulingLead}: ${verdict.isApproved ? "Approved" : "Not approved"}${shown
+            ? ` — ${shown}`
+            : ""}`}
+        </span>
+      </p>
+    );
+  }
+  return (
+    <div className="rule">
+      <label htmlFor={`${id}-feedback`}>{words.feedbackLabel}</label>
+      <textarea
+        id={`${id}-feedback`}
+        required={!words.feedbackOptional}
+        value={feedback}
+        disabled={rule.isPending}
+        aria-describedby={blocked
+          ? `${id}-hint`
+          : undefined}
+        onChange={e => setFeedback(e.target.value)}
+      />
+      {blocked && <p id={`${id}-hint`} className="note">Write feedback to approve or reject this chain.</p>}
+      <div className="row">
+        <button
+          type="button"
+          className="btn sm good"
+          aria-label={words.approveLabel}
+          disabled={blocked || rule.isPending}
+          onClick={() => send("approve")}
+        >
+          Approve
+        </button>
+        <button
+          type="button"
+          className="btn sm bad"
+          aria-label={words.rejectLabel}
+          disabled={blocked || rule.isPending}
+          onClick={() => send("reject")}
+        >
+          {words.rejectWord}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// The teacher's words: feedback required, the chain named by its author.
+function teacherWords(author: string): RulingWords {
+  return {
+    toRequest: rulingRequest,
+    feedbackLabel: "Feedback for the learner",
+    feedbackOptional: false,
+    rejectWord: "Reject",
+    approveLabel: `Approve ${author}'s chain`,
+    rejectLabel: `Reject ${author}'s chain`,
+    rulingLead: "Your ruling",
+  };
+}
+
+interface ReviewCardProps {
+  sessionId: string;
+  roundNumber: number;
+  board: BoardGridView;
+  chain: SubmittedChainListItem;
+  traced: boolean;
+  onTrace: () => void;
+  onRuling: (chainId: string) => void;
+  onRuled: (decision: RulingDecision) => void;
+  onRefused: (error: ApiHttpError) => void;
+}
+
+// One chain in "Chains to review": the chain card, the peer votes, and the teacher's ruling or ruling form.
+function ReviewCard({ board, chain, traced, onTrace, ...ruling }: ReviewCardProps) {
   return (
     <ChainCard board={board} chain={chain} traced={traced} onTrace={onTrace}>
       <PeerVotes chain={chain} />
-      {isRuled(chain) && verdict
-        ? (
-            <p ref={focusSummary} className="ruling" tabIndex={-1}>
-              <span role="img" aria-label="Locked">🔒</span>
-              {" "}
-              <span>
-                {`Your ruling: ${verdict.isApproved ? "Approved" : "Not approved"}${verdict.feedback
-                  ? ` — ${verdict.feedback}`
-                  : ""}`}
-              </span>
-            </p>
-          )
-        : (
-            <div className="rule">
-              <label htmlFor={`${id}-feedback`}>Feedback for the learner</label>
-              <textarea
-                id={`${id}-feedback`}
-                required
-                value={feedback}
-                disabled={rule.isPending}
-                aria-describedby={blank
-                  ? `${id}-hint`
-                  : undefined}
-                onChange={e => setFeedback(e.target.value)}
-              />
-              {blank && <p id={`${id}-hint`} className="note">Write feedback to approve or reject this chain.</p>}
-              <div className="row">
-                <button
-                  type="button"
-                  className="btn sm good"
-                  aria-label={`Approve ${author}'s chain`}
-                  disabled={blank || rule.isPending}
-                  onClick={() => send("approve")}
-                >
-                  Approve
-                </button>
-                <button
-                  type="button"
-                  className="btn sm bad"
-                  aria-label={`Reject ${author}'s chain`}
-                  disabled={blank || rule.isPending}
-                  onClick={() => send("reject")}
-                >
-                  Reject
-                </button>
-              </div>
-            </div>
-          )}
+      <ChainRuling chain={chain} words={teacherWords(chain.participantDisplayName)} {...ruling} />
     </ChainCard>
   );
 }

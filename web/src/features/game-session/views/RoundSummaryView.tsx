@@ -14,6 +14,8 @@ interface RoundSummaryViewProps {
   roundNumber: number;
   // The learner's own participantId; null for the teacher.
   participantId: string | null;
+  // The Solo Practice player: their chains show their own ruling, not the class's votes.
+  solo?: boolean;
 }
 
 interface StandingsPanelProps extends RoundSummaryViewProps {
@@ -82,13 +84,14 @@ interface LearnerSummaryProps {
   state: PublicSessionState;
   roundNumber: number;
   participantId: string;
+  solo: boolean;
 }
 
 // The learner's summary: the standings, the round's board read-only, and their own chains for the round
 // with the class tally, the vote comments and the teacher's feedback, each traceable on the board. Review is
 // over, so there are no vote controls. The traced chain is a chain id, so a chain gone from the list traces
 // nothing.
-function LearnerSummary({ state, roundNumber, participantId }: LearnerSummaryProps) {
+function LearnerSummary({ state, roundNumber, participantId, solo }: LearnerSummaryProps) {
   const [tracedId, setTracedId] = useState<string | null>(null);
   const chains = useRoundChains(state.sessionId, roundNumber);
   const mine = chains.data?.chains.filter(c => c.participantId === participantId);
@@ -116,7 +119,9 @@ function LearnerSummary({ state, roundNumber, participantId }: LearnerSummaryPro
             chains={mine}
             roundNumber={roundNumber}
             emptyText="You didn't submit a chain this round."
-            reviewed
+            reviewed={solo
+              ? "self"
+              : "class"}
             tracedId={traced?.chainId ?? null}
             onTrace={id => setTracedId(id === traced?.chainId
               ? null
@@ -228,8 +233,8 @@ function TeacherSummary({ state, roundNumber }: TeacherSummaryProps) {
 
 // `round-N:round-summary` (look from claudPoc/concept-chain/participant.html "Round N results"): the
 // standings for both roles; the learner also gets the board and their chains.
-export function RoundSummaryView({ state, roundNumber, participantId }: RoundSummaryViewProps) {
+export function RoundSummaryView({ state, roundNumber, participantId, solo = false }: RoundSummaryViewProps) {
   if (participantId !== null)
-    return <LearnerSummary state={state} roundNumber={roundNumber} participantId={participantId} />;
+    return <LearnerSummary state={state} roundNumber={roundNumber} participantId={participantId} solo={solo} />;
   return <TeacherSummary state={state} roundNumber={roundNumber} />;
 }

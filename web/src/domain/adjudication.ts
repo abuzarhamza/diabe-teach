@@ -116,6 +116,26 @@ export function rulingRequest(decision: RulingDecision, feedback: string): Rulin
   };
 }
 
+// The feedback a Solo Practice ruling sends when the player wrote none: feedback is optional for them, but
+// the server needs a non-blank one (InstructorRulingActionRequest, minLength 1). Screens never show it.
+const SOLO_NO_FEEDBACK = "No feedback written (Solo Practice).";
+
+// The adjudicate body for the solo player's ruling on their own chain: rulingRequest, with the stand-in when
+// the feedback is blank.
+export function soloRulingRequest(decision: RulingDecision, feedback: string): RulingRequest {
+  return rulingRequest(decision, feedback.trim() === ""
+    ? SOLO_NO_FEEDBACK
+    : feedback);
+}
+
+// A ruling's feedback as the screens show it, or null for none (blank, or the solo stand-in).
+export function shownRulingFeedback(feedback: string | null | undefined): string | null {
+  const trimmed = feedback?.trim() ?? "";
+  return trimmed === "" || trimmed === SOLO_NO_FEEDBACK
+    ? null
+    : trimmed;
+}
+
 // A refused vote or ruling that reached the server with a 400 (a body it would not take): plain words, not
 // the validator's message.
 export const ADJUDICATION_BAD_REQUEST_SENTENCE = "We couldn't record that. Try again.";

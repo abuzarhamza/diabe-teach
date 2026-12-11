@@ -46,7 +46,10 @@ export function InstructorControls({ screen, state }: InstructorControlsProps) {
     extend,
     end,
   ];
-  const label = nextPhaseLabel(state.currentPhase, state.includeSurvey);
+  // Only the solo player holds the controls of a Solo Practice game.
+  const label = nextPhaseLabel(state.currentPhase, state.includeSurvey, state.mode === "solo"
+    ? "solo"
+    : "instructor");
   const next = {
     "advance": advance,
     "advance-twice": advanceIntoSurvey,
