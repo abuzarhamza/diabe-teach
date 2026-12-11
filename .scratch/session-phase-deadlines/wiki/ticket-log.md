@@ -421,3 +421,23 @@ The user asked for implementation after publishing the tickets ("chief-of-staff 
 - **Full verify run: 19/19** in real Chrome (`.verification/full-web-2026-12-10-solo/`), across a usage limit; one recipe drift fixed (`142680d`); no raw tokens in the evidence (checked by the chief of staff; the agent's own scan was blocked by auto mode).
 - **Checks by the chief of staff:** typecheck and typecheck:web ok, vitest 117 files / 1697 tests, lint 29, lint:web ok, boundaries 6, build:web ok.
 - **The Mac slept** during ticket 01 and broke the agent's request; resumed with `hc send`, then `caffeinate -i` for the batch.
+
+## 2026-12-11: PostgreSQL beside MongoDB: research, spec, postgres-adapter 02–07 (TDD) and 09 (docs)
+
+- **Research** `.scratch/research/postgres-relational-schema-migration.md`; **spec** `68f32e3` (grilling Q1–Q13 with the user), tickets `fe70111`. Branch `feat/postgres-adapter`.
+- **The user's hard rule:** MongoDB is not removed, renamed or changed; it stays the default backend and Postgres is added beside it (`DATABASE_PROVIDER=mongo|postgres`).
+
+| ticket | commit | tests | live result |
+|---|---|---|---|
+| 02 Groundwork: Drizzle 1.0.0-rc.6, `drizzle/migrations/`, test Postgres, `DATABASE_PROVIDER` | `ac6e0f6` | 1734 | `dev:local` + `teacher-account-journey` 16/16 (Mongo spot check) |
+| 03 Instructor Accounts on Postgres | `9f1251d` | 1746 | none (no wiring yet) |
+| 04 Curriculum Packs on Postgres + idempotent System Pack seed | `39c21f6` | 1761 | none |
+| 05 Game Sessions on Postgres, version-guarded full rewrite | `6ea7b57` | 1787 | none |
+| 06 Saves write only what changed; real-Postgres concurrency | `c979a83` | 1792 (+11 skipped) | `test:postgres:real` 41/41 on Docker Postgres |
+| 07 Wiring, `dev:local:postgres`, BDD | `f6db37e` | 1808 (+11 skipped) | BDD on Postgres: all 5 features (69 scenarios); Mongo `classroom-session-journey` 29/29, `teacher-account-journey` 16/16 |
+| 09 ADR-0010, architecture guide, README, wiki | (this commit) | — | docs only |
+
+- **NetlifyDB's in-memory Postgres is one session shared by every connection** (02): tests use one connection, so concurrency there runs serialised; row locking is proven only by `npm run test:postgres:real` (06). `dev:local:postgres` puts a one-connection-at-a-time relay in front of it (07).
+- **Design choices carried between tickets:** text ids; explicit `snake_case` column names; NUL-byte lookups return "not found" (03); `calibration_board_row_count` instead of a `has_*` flag, no cross-aggregate FKs (04); header-first version-guarded update (05); per-instance `WeakMap` baseline, so one repository per runtime (06); `PostgresConnectionManager.#open` is the single driver seam (07).
+- **Pending, awaiting the user's approval to deploy:** ticket 01 (transaction spike on a deploy preview: Netlify Database adapter vs `neon-serverless`) and ticket 08 (deployed driver, build-time `drizzle-kit migrate` only for `postgres`, `external_node_modules`, preview data isolation, Bruno smoke run). Until then Postgres runs locally and in tests only.
+- **MongoDB:** no Mongo adapter, schema, script or contract registration changed in 02–07.

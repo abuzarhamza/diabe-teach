@@ -149,3 +149,13 @@ Observations to turn into pit-of-success fixes. Each item is dated; mark it done
 - **A shared seat test helper** would have caught the seat role widening that broke 4 test files at once (02); `sessionScreenReplies` had no solo `completed` case (04).
 - **Chrome uppercases text with CSS text-transform in `innerText`**: compare case-insensitively in polls (03).
 - **Auto mode blocks a token scan that prints token field prefixes**; scan by counting matching files only.
+
+## 2026-12-11 (postgres-adapter)
+
+- **NetlifyDB (`@netlify/database-dev`) is one PGlite session shared by every connection:** another connection sees uncommitted writes and can roll them back. Concurrency tests on it prove nothing about locking; the real-Postgres run (`npm run test:postgres:real`) needs Docker. A CI job running that flag would make the proof routine (02, 06).
+- **drizzle-kit names columns after the TS keys** unless each column is named; no lint catches a camelCase column sneaking in (03). A test that every column in `schema.ts` is `snake_case` would.
+- **Postgres `text` rejects NUL bytes (22021)** where MongoDB accepts them; every new lookup by a raw id/email/code needs the guard, and only the contract suite's malformed-id case catches a missing one (03, 05).
+- **Every new snapshot field now needs a schema change and a migration**, in addition to the Mongo and in-memory adapters. `db:generate` reporting "no changes" after a schema edit is the check to run (04–06).
+- **The diff-save baseline is per repository instance**: building a second `PostgresGameSessionRepository` in a request silently turns every save into a full rewrite (still correct, just heavier). Nothing warns about it (06).
+- **`npm install` for `@testcontainers/postgresql` reported audit findings**; not investigated (06).
+- **Open, needs the user:** the deployed driver (ticket 01 spike) and the deploy path (ticket 08) both deploy a preview and need approval first.
