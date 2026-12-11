@@ -1,8 +1,10 @@
 import type {
   EnvYamlAuthConfig,
   EnvYamlConfig,
+  EnvYamlDatabaseConfig,
   EnvYamlLoggingConfig,
   EnvYamlMongoConfig,
+  EnvYamlPostgresConfig,
   ResolvedEnvConfig,
 } from "./env-yaml-config-loader.types.js";
 import { existsSync, readFileSync } from "node:fs";
@@ -32,6 +34,24 @@ export class EnvYamlConfigLoader {
             : undefined,
           database: typeof mongo.database === "string"
             ? mongo.database
+            : undefined,
+        };
+      }
+
+      if (parsed.database && typeof parsed.database === "object") {
+        const database = parsed.database as Record<string, unknown>;
+        (result as { database: EnvYamlDatabaseConfig }).database = {
+          provider: typeof database.provider === "string"
+            ? database.provider
+            : undefined,
+        };
+      }
+
+      if (parsed.postgres && typeof parsed.postgres === "object") {
+        const postgres = parsed.postgres as Record<string, unknown>;
+        (result as { postgres: EnvYamlPostgresConfig }).postgres = {
+          url: typeof postgres.url === "string"
+            ? postgres.url
             : undefined,
         };
       }
@@ -96,6 +116,8 @@ export class EnvYamlConfigLoader {
 
   public static toRuntimeEnvConfig(config: EnvYamlConfig): ResolvedEnvConfig {
     return {
+      databaseProvider: config.database?.provider,
+      postgresUrl: config.postgres?.url,
       mongoUri: config.mongodb?.uri,
       mongoDbName: config.mongodb?.database ?? DEFAULT_MONGODB_DB_NAME,
       capabilityTokenSecret: config.auth?.capability_token_secret,

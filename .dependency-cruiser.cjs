@@ -50,6 +50,18 @@ module.exports = {
       },
     },
     {
+      name: "postgres-isolated-to-outbound-adapters",
+      comment:
+        "Drizzle (drizzle-orm, drizzle-kit), the Postgres drivers (pg, @neondatabase/serverless, @electric-sql/pglite) and the Netlify Database packages (@netlify/database, @netlify/database-dev) may only be imported inside Outbound Adapters (src/adapters/outbound).",
+      severity: "error",
+      from: {
+        pathNot: "^src/adapters/outbound/",
+      },
+      to: {
+        path: "node_modules/(drizzle-orm|drizzle-kit|pg|pg-pool|@neondatabase/serverless|@electric-sql/pglite|@netlify/database|@netlify/database-dev)/",
+      },
+    },
+    {
       name: "app-runtime-is-only-composition-root-in-src",
       comment:
         "Domain, Application, Inbound Adapters, and Outbound Adapters must never import from src/app-runtime*.",

@@ -4,6 +4,7 @@ import type { PinoLoggerOptions, PrettyStreamFactory } from "./pino-logger.types
 import { createRequire } from "node:module";
 import { pino } from "pino";
 import { MongoCredentialStripper } from "./mongo-credential-stripper.js";
+import { PostgresCredentialStripper } from "./postgres/postgres-credential-stripper.js";
 
 export const LOG_SERVICE_NAME = "diabe-teach-api";
 
@@ -33,6 +34,9 @@ export const REDACTED_KEYS: readonly string[] = [
   "body",
   "mongodbUri",
   "uri",
+  "postgresUrl",
+  "databaseUrl",
+  "url",
 ];
 
 /**
@@ -83,16 +87,20 @@ export class PinoLogger implements LoggerPort {
     return new PinoLogger(logger);
   }
 
-  /** pino's error serializer, with MongoDB credentials stripped from the message and stack. */
+  /** pino's error serializer, with MongoDB and Postgres credentials stripped from the message and stack. */
   static #serializeError(err: Error): ReturnType<typeof pino.stdSerializers.err> {
     const serialized = pino.stdSerializers.err(err);
     if (typeof serialized.message === "string") {
-      serialized.message = MongoCredentialStripper.strip(serialized.message);
+      serialized.message = PinoLogger.#stripCredentials(serialized.message);
     }
     if (typeof serialized.stack === "string") {
-      serialized.stack = MongoCredentialStripper.strip(serialized.stack);
+      serialized.stack = PinoLogger.#stripCredentials(serialized.stack);
     }
     return serialized;
+  }
+
+  static #stripCredentials(text: string): string {
+    return PostgresCredentialStripper.strip(MongoCredentialStripper.strip(text));
   }
 
   public static isLogLevel(value: string): value is LogLevel {

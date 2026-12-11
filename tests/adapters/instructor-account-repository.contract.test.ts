@@ -4,9 +4,21 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Argon2PasswordHasher } from "../../src/adapters/outbound/argon2-password-hasher.js";
 import { InMemoryInstructorAccountRepository } from "../../src/adapters/outbound/in-memory-instructor-account-repository.js";
 import { MongoInstructorAccountRepository } from "../../src/adapters/outbound/mongo-instructor-account-repository.js";
+import { PostgresInstructorAccountRepository } from "../../src/adapters/outbound/postgres/postgres-instructor-account-repository.js";
+import { instructorAccounts } from "../../src/adapters/outbound/postgres/schema.js";
 import { EmailAlreadyRegisteredError } from "../../src/domain/errors/domain-errors.js";
 import { InstructorAccount } from "../../src/domain/instructor-account/instructor-account.js";
 import { startMongoTestServer, stopMongoTestServer } from "../integration/support/mongo-test-server.js";
+import {
+  clearPostgresTestDatabase,
+  getPostgresTestDatabase,
+  stopPostgresTestServer,
+} from "../integration/support/postgres-test-server.js";
+import {
+  REAL_POSTGRES_ENABLED,
+  startRealPostgres,
+  stopRealPostgres,
+} from "../integration/support/real-postgres-test-server.js";
 
 const PLAIN_PASSWORD = "correct horse battery";
 
@@ -31,17 +43,18 @@ function defineInstructorAccountRepositoryContract(
   name: string,
   setup: () => Promise<RepositoryHarness>,
   teardown: () => Promise<void> = async () => {},
+  options: { readonly skip?: boolean } = {},
 ): void {
-  describe(`${name} (instructor account repository contract)`, () => {
+  describe.skipIf(options.skip === true)(`${name} (instructor account repository contract)`, () => {
     let harness: RepositoryHarness;
 
     beforeAll(async () => {
       harness = await setup();
-    }, 60_000);
+    }, 300_000);
 
     afterAll(async () => {
       await teardown();
-    });
+    }, 60_000);
 
     it("finds a created account by id and by email with every field intact", async () => {
       const account = await newAccount(`round-trip-${name}@aku.edu`);
@@ -59,6 +72,24 @@ function defineInstructorAccountRepositoryContract(
     it("returns null for an unknown id or email", async () => {
       expect(await harness.repo.findById("no-such-account")).toBeNull();
       expect(await harness.repo.findByEmail("nobody@aku.edu")).toBeNull();
+    });
+
+    it("returns null, not an error, for a malformed id or email", async () => {
+      // Sign-in only trims and lower-cases the email it looks up, so any text
+      // can arrive here, including characters a database may refuse.
+      const malformed = [
+        "not-a-uuid",
+        "'; drop table x; --",
+        "nul\u0000byte",
+        "",
+        " ",
+      ];
+
+      for (const value of malformed) {
+        expect(await harness.repo.findById(value)).toBeNull();
+        expect(await harness.repo.findByEmail(value)).toBeNull();
+        expect(await harness.repo.recordFailedSignIn(value, new Date())).toBeNull();
+      }
     });
 
     it("refuses a second account with the same email and keeps the first", async () => {
@@ -197,4 +228,33 @@ defineInstructorAccountRepositoryContract(
     };
   },
   stopMongoTestServer,
+);
+
+defineInstructorAccountRepositoryContract(
+  "postgresInstructorAccountRepository",
+  async () => {
+    const db = await getPostgresTestDatabase();
+    await clearPostgresTestDatabase();
+    return {
+      repo: new PostgresInstructorAccountRepository(db),
+      rawRecords: async () => db.select().from(instructorAccounts),
+    };
+  },
+  stopPostgresTestServer,
+);
+
+// The same contract on a real Postgres server, where the concurrent failed
+// sign-ins hold separate server sessions and really contend for the row.
+// Opt-in: see real-postgres-test-server.ts.
+defineInstructorAccountRepositoryContract(
+  "realPostgresInstructorAccountRepository",
+  async () => {
+    const db = await startRealPostgres();
+    return {
+      repo: new PostgresInstructorAccountRepository(db),
+      rawRecords: async () => db.select().from(instructorAccounts),
+    };
+  },
+  stopRealPostgres,
+  { skip: !REAL_POSTGRES_ENABLED },
 );
