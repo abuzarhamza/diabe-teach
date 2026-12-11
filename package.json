@@ -10,6 +10,7 @@
     "dev": "netlify dev",
     "dev:debug": "DEBUG=* netlify dev",
     "dev:local": "node --import tsx scripts/start-dev-with-mongodb.ts",
+    "dev:local:postgres": "node --import tsx scripts/start-dev-with-postgres.ts",
     "dev:prototype": "node --import tsx scripts/start-dev-with-mongodb.ts --no-api-key",
     "dev:local:stop": "node --import tsx scripts/stop-dev-local.ts",
     "mcp:stdio": "node --import tsx scripts/mcp-stdio.ts",

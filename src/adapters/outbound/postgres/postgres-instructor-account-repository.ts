@@ -1,5 +1,5 @@
 import type { InstructorAccountRepositoryPort } from "../../../application/ports/instructor-account-repository.port.js";
-import type { PostgresDatabase } from "./postgres-database.types.js";
+import type { PostgresDatabase, PostgresDatabaseSource } from "./postgres-database.types.js";
 import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
 import { EmailAlreadyRegisteredError } from "../../../domain/errors/domain-errors.js";
 import { InstructorAccount } from "../../../domain/instructor-account/instructor-account.js";
@@ -12,10 +12,17 @@ type InstructorAccountRow = typeof instructorAccounts.$inferSelect;
 
 /** Instructor Accounts in the `instructor_accounts` table (one row each). */
 export class PostgresInstructorAccountRepository implements InstructorAccountRepositoryPort {
-  readonly #db: PostgresDatabase;
+  readonly #source: () => PostgresDatabase;
 
-  public constructor(db: PostgresDatabase) {
-    this.#db = db;
+  public constructor(db: PostgresDatabaseSource) {
+    this.#source = typeof db === "function"
+      ? db
+      : () => db;
+  }
+
+  /** The current database, read per call so a reopened pool is picked up. */
+  get #db(): PostgresDatabase {
+    return this.#source();
   }
 
   public async create(account: InstructorAccount): Promise<void> {

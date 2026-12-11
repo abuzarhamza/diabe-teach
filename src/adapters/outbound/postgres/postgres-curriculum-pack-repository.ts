@@ -6,7 +6,7 @@ import type {
   CalibrationExample,
 } from "../../../domain/curriculum-pack/curriculum-pack.types.js";
 import type { PackId } from "../../../domain/curriculum-pack/pack-id.js";
-import type { PostgresDatabase } from "./postgres-database.types.js";
+import type { PostgresDatabase, PostgresDatabaseSource } from "./postgres-database.types.js";
 import { and, asc, eq } from "drizzle-orm";
 import { CurriculumPack } from "../../../domain/curriculum-pack/curriculum-pack.js";
 import { PackAlreadyExistsError } from "../../../domain/errors/domain-errors.js";
@@ -44,10 +44,17 @@ interface PackVersionKey {
  * change. "Latest" is chosen by {@link PackVersionOrder}, as on MongoDB.
  */
 export class PostgresCurriculumPackRepository implements CurriculumPackRepositoryPort {
-  readonly #db: PostgresDatabase;
+  readonly #source: () => PostgresDatabase;
 
-  public constructor(db: PostgresDatabase) {
-    this.#db = db;
+  public constructor(db: PostgresDatabaseSource) {
+    this.#source = typeof db === "function"
+      ? db
+      : () => db;
+  }
+
+  /** The current database, read per call so a reopened pool is picked up. */
+  get #db(): PostgresDatabase {
+    return this.#source();
   }
 
   public async findById(packId: PackId): Promise<CurriculumPack | null> {

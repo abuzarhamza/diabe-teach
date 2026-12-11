@@ -11,7 +11,7 @@ import type {
 import type { RoomCode } from "../../../domain/game-session/room-code.js";
 import type { RoundBoard } from "../../../domain/game-session/round-board.types.js";
 import type { SessionId } from "../../../domain/game-session/session-id.js";
-import type { PostgresDatabase } from "./postgres-database.types.js";
+import type { PostgresDatabase, PostgresDatabaseSource } from "./postgres-database.types.js";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { ConcurrentUpdateConflictError } from "../../../domain/errors/domain-errors.js";
 import { GameSession } from "../../../domain/game-session/game-session.js";
@@ -52,12 +52,19 @@ type GameSessionHeader = Omit<typeof gameSessions.$inferInsert, "id" | "version"
  * has its child rows deleted and written again whole instead.
  */
 export class PostgresGameSessionRepository implements GameSessionRepositoryPort {
-  readonly #db: PostgresDatabase;
+  readonly #source: () => PostgresDatabase;
   /** The child rows each session object was loaded, created or last saved with: the baseline a save diffs against. */
   readonly #loadedRows = new WeakMap<GameSession, GameSessionRows>();
 
-  public constructor(db: PostgresDatabase) {
-    this.#db = db;
+  public constructor(db: PostgresDatabaseSource) {
+    this.#source = typeof db === "function"
+      ? db
+      : () => db;
+  }
+
+  /** The current database, read per call so a reopened pool is picked up. */
+  get #db(): PostgresDatabase {
+    return this.#source();
   }
 
   /** Stores a new session at version 0, header and children in one transaction. */
