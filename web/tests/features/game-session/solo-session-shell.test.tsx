@@ -87,3 +87,27 @@ describe("start Solo Practice when the advance into the trial round fails (react
     expect(screen.getByRole("button", { name: "Start the trial round →" })).toBeTruthy();
   });
 });
+
+describe("how to play in Solo Practice (react-solo 04)", () => {
+  function rules(): string[] {
+    const panel = screen.getByRole("heading", { name: "How to play" }).closest("section") as HTMLElement;
+    return within(panel).getAllByRole("listitem").map(item => item.textContent ?? "");
+  }
+
+  it("tells the solo player they rule on their own chains, with no classmates or teacher", async () => {
+    openSoloGame("trial-orientation");
+
+    await screen.findByRole("region", { name: "Worked examples" });
+    expect(rules()).toContain("In review, you rule on your own chains: approve them or not. Only chains you approve score.");
+    expect(rules().join(" ")).not.toMatch(/classmate|teacher/i);
+  });
+
+  it("keeps the class's peer review rule for a learner in a classroom game", async () => {
+    seatIn("ses_1", "participant", asha);
+    installFakeFetch(sessionScreenReplies("trial-orientation", "participant"));
+    renderApp("/sessions/ses_1");
+
+    await screen.findByRole("region", { name: "Worked examples" });
+    expect(rules()).toContain("In peer review, approve or challenge classmates' chains. Your teacher has the final say.");
+  });
+});

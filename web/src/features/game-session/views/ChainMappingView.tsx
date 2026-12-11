@@ -107,7 +107,12 @@ export function MyChains({ board, chains, roundNumber, emptyText = "Chains you s
               <article key={chain.chainId} className={["chain", CHAIN_STATUS[chain.status].className, chain.chainId === tracedId && "sel"].filter(Boolean).join(" ")}>
                 <div className="row between">
                   <span className="by">{`${chain.path.length} keywords`}</span>
-                  <ChainStatus chain={chain} />
+                  <ChainStatus
+                    chain={chain}
+                    ruler={reviewed === "self"
+                      ? "you"
+                      : "teacher"}
+                  />
                 </div>
                 <div className="text">{pathLabels(board, chain.path).join(" → ")}</div>
                 {onTrace && (

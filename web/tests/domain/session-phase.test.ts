@@ -164,3 +164,25 @@ describe("session-phase: the solo player's rounds (react-solo 03)", () => {
     expect(nextPhaseLabel("round-1:chain-mapping", true, "instructor")).toBe("Start Round 1 peer review →");
   });
 });
+
+describe("session-phase: the end of a solo game (react-solo 04)", () => {
+  it("names Next from Round 2's results \"Show results →\", since a solo game never has the survey", () => {
+    expect(nextPhaseLabel("round-2:round-summary", true, "solo")).toBe("Show results →");
+    expect(nextPhaseLabel("posttest", true, "solo")).toBe("Show results →");
+    expect(nextPhaseLabel("feedback-survey", true, "solo")).toBe("Finish the game →");
+  });
+
+  it("shows the solo player their Results at the end, with a way to play again but no Next or End game", () => {
+    expect(phaseScreen("completed", "solo")).toStrictEqual({
+      title: "Solo Practice · Results",
+      step: 11,
+      view: "results",
+      canAdvance: false,
+      canExtend: false,
+      canEnd: false,
+      canLeave: false,
+      canStartNewGame: true,
+      showsTimer: false,
+    });
+  });
+});

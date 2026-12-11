@@ -254,3 +254,34 @@ describe("the solo player's round summary (react-solo 03)", () => {
     expect(advances[0]!.headers.authorization).toBe(INSTRUCTOR);
   });
 });
+
+describe("the solo player's ruling reads as their own (react-solo 04)", () => {
+  const RULED = {
+    ...FIRST,
+    status: "approved" as const,
+    verdict: instructorVerdict(true, "Clear story."),
+  };
+
+  it("shows a ruled chain in review as \"Approved · your ruling 🔒\", not the teacher's", async () => {
+    openSoloGame("round-1:peer-adjudication", {
+      [CHAINS_1]: chainsReply(1, [RULED]),
+    });
+
+    const story = await screen.findByText("Insulin opens GLUT4 to let glucose in.");
+    const card = story.closest("article") as HTMLElement;
+    expect(card.querySelector(".status")!.textContent).toBe("Approved · your ruling 🔒");
+  });
+
+  it("shows it in the round summary's My chains as \"Approved · your ruling 🔒\" too", async () => {
+    openSoloGame("round-1:round-summary", {
+      [CHAINS_1]: chainsReply(1, [RULED]),
+      "GET /api/v1/sessions/ses_1/rounds/1/standings": standingsReply(1, [
+        roundStanding(1, asha, 3, 1, ["chn_1"]),
+      ]),
+    });
+
+    await screen.findByText("You ruled: Approved — Clear story.");
+    const mine = screen.getByRole("heading", { name: "My chains" }).closest("section") as HTMLElement;
+    expect(within(mine).getAllByText(/ruling/).map(node => node.closest(".status")!.textContent)).toEqual(["Approved · your ruling 🔒"]);
+  });
+});

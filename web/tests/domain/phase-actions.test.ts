@@ -69,3 +69,15 @@ describe("phase-actions: what the teacher's Next does", () => {
     expect(nextAction("feedback-survey", true)).toBe("advance");
   });
 });
+
+describe("phase-actions: what the solo player's Next does (react-solo 04)", () => {
+  it("ends a solo game from Round 2's results straight into Results, even if the state ever said the survey is on", () => {
+    expect(nextAction("round-2:round-summary", false, "solo")).toBe("end");
+    expect(nextAction("round-2:round-summary", true, "solo")).toBe("end");
+  });
+
+  it("moves a solo game on from Post-test or the feedback survey, should it ever be there", () => {
+    expect(nextAction("posttest", true, "solo")).toBe("end");
+    expect(nextAction("feedback-survey", true, "solo")).toBe("advance");
+  });
+});

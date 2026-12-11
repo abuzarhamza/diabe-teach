@@ -123,6 +123,11 @@ describe("sessionScreenReplies: exactly the replies a session screen requests", 
       "instructor",
       [STATE, `${STATE}/analytics`, PINNED_PACK],
     ],
+    [
+      "completed",
+      "solo",
+      [STATE, `${STATE}/analytics`, PINNED_PACK],
+    ],
   ])("in %s for a %s seat", async (phase, role, routes) => {
     const requested = openScreen(phase, role);
 

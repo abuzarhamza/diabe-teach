@@ -94,6 +94,7 @@ function SoloReview({ screen, sessionId, participantId, board, roundNumber }: So
                 chain={chain}
                 traced={chain.chainId === traced?.chainId}
                 traceLabel="Show on board"
+                ruler="you"
                 onTrace={() => setTracedId(chain.chainId === traced?.chainId
                   ? null
                   : chain.chainId)}

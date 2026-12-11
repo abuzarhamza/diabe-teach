@@ -18,7 +18,8 @@ function roundOf(phase: PhaseIdentifier): 1 | 2 | null {
 //   round number and the 3 × 3 test board; for a solo seat, Asha's Solo Practice game: mode solo, no survey);
 // - the Lobby (not the solo start screen), the trial round, and the feedback survey: the pinned diabe-teach 1.0.0;
 // - each round phase: the round's chain list (empty); the round summary also its standings (finalized, empty);
-// - completed: the analytics for the seat's role (Asha's empty report, or the cohort summary) and the pinned pack.
+// - completed: the analytics for the seat's role (Asha's empty report for a learner or the solo player, or the
+//   cohort summary for the teacher) and the pinned pack.
 // `overrides` replace or add any route, e.g. a different state, a refusal, or an action's reply. Fake fetch
 // still fails a test on any request with no reply. session-replies.test.tsx checks each phase's set.
 export function sessionScreenReplies(
@@ -47,7 +48,7 @@ export function sessionScreenReplies(
     ...(round !== null && phase.endsWith(":round-summary") && {
       [`GET /api/v1/sessions/ses_1/rounds/${round}/standings`]: standingsReply(round),
     }),
-    ...(phase === "completed" && (role === "participant"
+    ...(phase === "completed" && (role !== "instructor"
       ? learnerResultsReplies(asha)
       : instructorResultsReplies())),
     ...overrides,

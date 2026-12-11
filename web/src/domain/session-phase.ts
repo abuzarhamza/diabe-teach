@@ -49,7 +49,8 @@ export interface PhaseScreen {
   canEnd: boolean;
   // Learner control: Leave Session.
   canLeave: boolean;
-  // Instructor link to Game Setup, in place of the controls once the game has ended.
+  // Once the game has ended, a link to play again in place of the controls: the instructor's "Start a new
+  // game" (Game Setup), the solo player's "Practise again" (Solo Practice on /login).
   canStartNewGame: boolean;
   // The phase timer (a countdown, or "Teacher-paced"): never in Solo Practice, which is self-paced.
   showsTimer: boolean;
@@ -122,7 +123,8 @@ function roundNumberOf(phase: PhaseIdentifier): string {
 
 // The Solo Practice player moves their own game on (Next, End game) at their own pace: no timer, no
 // "+1 min", and no Leave (leaving would empty their own game). Pre-test is a short start screen, not the
-// Lobby: there is no Room Code to share and no class to wait for. The pill names the mode.
+// Lobby: there is no Room Code to share and no class to wait for. At Results they may play again. The pill
+// names the mode.
 function soloPhaseScreen(phase: PhaseIdentifier): PhaseScreen {
   const facts = soloFacts(phase);
   const open = phase !== "completed";
@@ -134,7 +136,7 @@ function soloPhaseScreen(phase: PhaseIdentifier): PhaseScreen {
     canExtend: false,
     canEnd: open,
     canLeave: false,
-    canStartNewGame: false,
+    canStartNewGame: !open,
     showsTimer: false,
   };
 }
@@ -169,13 +171,13 @@ export function leadsToSurveyOrResults(phase: PhaseIdentifier): boolean {
 
 // The label of the button that moves on from `phase`, or null when there is nowhere to go. `includeSurvey`
 // is the teacher's Setup choice (state.includeSurvey). The solo player's review has no peers, so Next into
-// it reads "Start Round N review →".
+// it reads "Start Round N review →", and a solo game never has the survey, so its end reads "Show results →".
 export function nextPhaseLabel(phase: PhaseIdentifier, includeSurvey: boolean, role: SessionRole = "instructor"): string | null {
   const next = nextPhase(phase);
   if (role === "solo" && next !== null && PHASE_FACTS[next].view === "adjudication")
     return `Start Round ${roundNumberOf(next)} review →`;
   if (leadsToSurveyOrResults(phase)) {
-    return includeSurvey
+    return includeSurvey && role !== "solo"
       ? ENTER_LABELS["feedback-survey"]
       : SHOW_RESULTS_LABEL;
   }

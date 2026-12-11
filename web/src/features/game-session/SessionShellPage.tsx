@@ -19,6 +19,7 @@ import { PeerReviewView } from "./views/PeerReviewView.tsx";
 import { PostTestView } from "./views/PostTestView.tsx";
 import { RoundSummaryView } from "./views/RoundSummaryView.tsx";
 import { SoloReviewView } from "./views/SoloReviewView.tsx";
+import { SoloSkippedView } from "./views/SoloSkippedView.tsx";
 import { SoloStartView } from "./views/SoloStartView.tsx";
 import { TeacherMappingView } from "./views/TeacherMappingView.tsx";
 import { TeacherResultsView } from "./views/TeacherResultsView.tsx";
@@ -37,8 +38,8 @@ interface SoloPhaseViewProps {
 }
 
 // The Solo Practice player's views: the start screen, the trial round, then in each round the learner's
-// board, a solo review of their own chains and the learner's round summary. The rest of a solo game comes with react-solo 04, a
-// placeholder until then.
+// board, a solo review of their own chains and the learner's round summary, and at the end their own Results.
+// Post-test and the feedback survey are not played solo: if the game is ever there, Next moves on.
 function SoloPhaseView({ screen, state, participantId }: SoloPhaseViewProps) {
   switch (screen.view) {
     case "solo-start":
@@ -53,6 +54,11 @@ function SoloPhaseView({ screen, state, participantId }: SoloPhaseViewProps) {
       return state.activeRoundNumber
         ? <RoundSummaryView state={state} roundNumber={state.activeRoundNumber} participantId={participantId} solo />
         : <ComingSoonView title={screen.title} />;
+    case "assessment":
+    case "survey":
+      return <SoloSkippedView title={screen.title} />;
+    case "results":
+      return <LearnerResultsView state={state} participantId={participantId} />;
     default:
       return <ComingSoonView title={screen.title} />;
   }
