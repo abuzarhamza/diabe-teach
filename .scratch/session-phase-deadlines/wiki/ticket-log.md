@@ -403,3 +403,21 @@ The user asked for implementation after publishing the tickets ("chief-of-staff 
 - **Maintain pass `4b4a55a`**, "changed", live in real Chrome; no product gaps. Then `4a9d479`: the Results recipes expect the pinned pack to be read again on tab focus.
 - **Full verify run: 18/18 passed** in real Chrome (`.verification/full-web-2026-12-07-bb/`), split across a usage limit; no tokens in the evidence.
 - **Checks by the chief of staff** on the branch: typecheck and typecheck:web ok, vitest 111 files / 1629 tests, lint 29, lint:web ok, boundaries 6, build:web ok.
+
+## 2026-12-08 → 12-11: Solo Practice (react-web-ui 13): research, spec, react-solo 01–04 (TDD), the verification and a full run
+
+- **Research** `research-13` (Herdr `t32`), note `.scratch/research/solo-practice-api-contract.md`: solo changes only creation; all 11 phases still run and the instructor token can pass Pre-test/Post-test with no test; self-votes are 403, an instructor self-ruling is accepted and unruled chains never score; the web always sent the Account Token on create and kept one token per tab; anyone could join a solo game by its Room Code.
+- **Decisions by the user:** built-in pack only; both tokens with a solo view; Pre-test/Post-test passed by the web; the player rules on their own chains; no survey; self-paced (all timers null); refuse joining a solo game on the server; an optional name. Spec `3993397`, tickets `7dafc77`. Branch `feat/react-solo`, stacked on `feat/react-bug-batch` (#18).
+
+| ticket | commit | tests | live result |
+|---|---|---|---|
+| 01 Nobody can join someone's Solo Practice game | `a3ac1a7` | 1632 | BDD `solo-session-journey` 9/9, `classroom-session-journey` 29/29; join refused 409, no seat |
+| 02 A learner starts Solo Practice from /login | `1e31630` | 1667 | create without token, advance with instructor token, trial round, reload kept |
+| 03 The solo player builds and rules on their own chains | `8921585` | 1681 | both rounds, rulings with and without feedback locked |
+| 04 A solo game ends in the player's own Results | `7e96907` | 1697 | whole game, no "class" text, Practise again, End your practice game? |
+
+- **Blank feedback.** The server requires ruling feedback (minLength 1), the spec said optional: the web sends "No feedback written (Solo Practice)." for a blank one and hides it on every screen (03).
+- **Verification**, at the user's request made with `create-verification-skill` but written into the existing `verify-diabe-teach-web` (a second skill would duplicate launch/doctor/cleanup): `features/solo-practice.md` with the four H2s, run once end to end in real Chrome, 11 sub-features pass, evidence kept after cleanup (`6a17fee`, `.verification/create-solo-2026-12-10/`).
+- **Full verify run: 19/19** in real Chrome (`.verification/full-web-2026-12-10-solo/`), across a usage limit; one recipe drift fixed (`142680d`); no raw tokens in the evidence (checked by the chief of staff; the agent's own scan was blocked by auto mode).
+- **Checks by the chief of staff:** typecheck and typecheck:web ok, vitest 117 files / 1697 tests, lint 29, lint:web ok, boundaries 6, build:web ok.
+- **The Mac slept** during ticket 01 and broke the agent's request; resumed with `hc send`, then `caffeinate -i` for the batch.
