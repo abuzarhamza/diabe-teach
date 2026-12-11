@@ -50,6 +50,7 @@ docs {
   - **`200 OK`**: `{ sessionId, participantId, participantToken, state }`
   - **`400 INVALID_REQUEST_BODY`**: Missing or invalid `roomCode` (`details.field: "roomCode"`).
   - **`404 ROOM_CODE_NOT_FOUND`**: No active Game Session matches `roomCode`.
+  - **`409 SOLO_SESSION_NOT_JOINABLE`**: `roomCode` belongs to a **Solo Practice** Game Session (`mode: "solo"`); nobody else can join it, and nobody is added.
   - **`409 CONCURRENT_UPDATE_CONFLICT`**: Optimistic concurrency conflict after 3 retries.
   - **`413 PAYLOAD_TOO_LARGE`**: Request body exceeds 256 KB.
 }

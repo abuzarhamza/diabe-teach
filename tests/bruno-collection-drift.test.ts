@@ -305,6 +305,20 @@ describe("bruno manual testing collection and standalone HTML documentation (bru
     }
   });
 
+  it("the join docs name 409 SOLO_SESSION_NOT_JOINABLE, which ApiErrorCode lists, and creatorDisplayName's default is \"Player\" (react-solo 01)", () => {
+    const doc = parseYaml(readFileSync(OPENAPI_PATH, "utf8")) as {
+      paths: Record<string, Record<string, { responses: Record<string, { description?: string }> }>>;
+      components: { schemas: Record<string, { enum?: string[]; properties?: Record<string, { description?: string }> }> };
+    };
+    const byFile = new Map(bruRequests.map(req => [req.filePath, req]));
+
+    expect(doc.components.schemas.ApiErrorCode?.enum).toContain("SOLO_SESSION_NOT_JOINABLE");
+    expect(doc.paths["/api/v1/sessions/join"]?.post?.responses["409"]?.description).toContain("SOLO_SESSION_NOT_JOINABLE");
+    expect(byFile.get("04-Game-Sessions/02-join-session.bru")?.docs).toContain("`409 SOLO_SESSION_NOT_JOINABLE`");
+    expect(doc.components.schemas.CreateSessionRequest?.properties?.creatorDisplayName?.description).toContain("\"Player\"");
+    expect(byFile.get("04-Game-Sessions/01-create-session.bru")?.docs).toContain("\"Player\"");
+  });
+
   it("generates standalone interactive HTML documentation at docs/api/api-docs.html containing all endpoints and environments", () => {
     expect(existsSync(HTML_DOCS_PATH)).toBe(true);
     const html = readFileSync(HTML_DOCS_PATH, "utf8");

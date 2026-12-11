@@ -2,7 +2,7 @@ import type { FormEvent } from "react";
 import type { JoinField, JoinProblem } from "../../domain/join-session.ts";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { joinProblem, MAX_DISPLAY_NAME_LENGTH, ROOM_CODE_LENGTH } from "../../domain/join-session.ts";
+import { joinProblem, joinRefusalSentence, MAX_DISPLAY_NAME_LENGTH, ROOM_CODE_LENGTH } from "../../domain/join-session.ts";
 import { ErrorBanner } from "../shared/ErrorBanner.tsx";
 import { useJoinSession } from "./session-hooks.ts";
 
@@ -51,7 +51,12 @@ export function JoinSessionForm() {
         <input ref={displayNameRef} type="text" id="display-name" name="displayName" maxLength={MAX_DISPLAY_NAME_LENGTH} autoComplete="nickname" required placeholder="Shown to your class" />
       </div>
       <button className="btn primary" type="submit" disabled={join.isPending}>Join</button>
-      <ErrorBanner sentence={localProblem?.sentence} error={localProblem ? null : join.error} />
+      <ErrorBanner
+        sentence={localProblem?.sentence ?? (join.error
+          ? joinRefusalSentence(join.error)
+          : null)}
+        error={localProblem ? null : join.error}
+      />
     </form>
   );
 }

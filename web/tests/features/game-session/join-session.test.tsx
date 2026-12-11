@@ -144,6 +144,33 @@ describe("learner joins by room code and lands in the Lobby (react-web-ui 02)", 
     expect(sessionStorage.getItem(SEATS_KEY)).toBeNull();
   });
 
+  it("says the code belongs to someone's Solo Practice game when the server refuses it (react-solo 01), and stores no seat", async () => {
+    installFakeFetch({
+      ...pinnedPackReplies(),
+      "POST /api/v1/sessions/join": {
+        status: 409,
+        body: {
+          code: "SOLO_SESSION_NOT_JOINABLE",
+          message: "The Game Session with room code 'S0L0PX' is a Solo Practice game; nobody else can join it.",
+          details: { roomCode: "S0L0PX" },
+        },
+      },
+    });
+    const user = userEvent.setup();
+    const { router } = renderApp("/login");
+
+    await joinAs(user, "S0L0PX", "Asha");
+
+    const form = screen.getByRole("form", { name: "Join a game" });
+    const banner = await within(form).findByRole("status");
+    await waitFor(() => expect(banner.textContent).toContain(
+      "That code belongs to someone's Solo Practice game. Check the code with your teacher.",
+    ));
+    expect(banner.textContent).not.toContain("nobody else can join it");
+    expect(router.state.location.pathname).toBe("/login");
+    expect(sessionStorage.getItem(SEATS_KEY)).toBeNull();
+  });
+
   it("asks for the room code before sending anything", async () => {
     const requests = installFakeFetch({});
     const user = userEvent.setup();

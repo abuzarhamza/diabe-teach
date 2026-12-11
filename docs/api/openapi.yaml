@@ -644,6 +644,11 @@ paths:
       operationId: joinGameSession
       tags: [Sessions]
       summary: Join an active Game Session via roomCode and receive a participantToken
+      description: >-
+        Joins a classroom (or `study-rct`) Game Session in any phase. A
+        **Solo Practice** Game Session (`mode: solo`) belongs to its one
+        player: joining it by its `roomCode` is refused with 409
+        `SOLO_SESSION_NOT_JOINABLE`, and nobody is added.
       requestBody:
         required: true
         content:
@@ -665,10 +670,12 @@ paths:
           $ref: "#/components/responses/NotFoundError"
         "409":
           description: >-
-            CONCURRENT_UPDATE_CONFLICT. Other requests kept changing the Game
-            Session while this one was being saved, and it still conflicted
-            after 10 attempts with jittered backoff. Nothing was recorded. Safe
-            to retry.
+            SOLO_SESSION_NOT_JOINABLE. The `roomCode` belongs to a Solo
+            Practice Game Session, which nobody else can join; nobody was
+            added (`details.roomCode`). Or CONCURRENT_UPDATE_CONFLICT. Other
+            requests kept changing the Game Session while this one was being
+            saved, and it still conflicted after 10 attempts with jittered
+            backoff. Nothing was recorded. Safe to retry.
           content:
             application/json:
               schema:
@@ -1602,6 +1609,7 @@ components:
         - PACK_NOT_FOUND
         - SESSION_NOT_FOUND
         - ROOM_CODE_NOT_FOUND
+        - SOLO_SESSION_NOT_JOINABLE
         - CHAIN_NOT_FOUND
         - PACK_ALREADY_EXISTS
         - INVALID_PHASE_TRANSITION
@@ -2095,6 +2103,9 @@ components:
             random seed. Round 2 never uses this seed.
         creatorDisplayName:
           type: string
+          description: >-
+            Names the creator only when `mode` is `solo` (the auto-joined
+            participant). Omitted, the solo player is called "Player".
         includeSurvey:
           type: boolean
           default: true
