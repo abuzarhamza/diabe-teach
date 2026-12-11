@@ -2,6 +2,7 @@ import type { ApiHttpError } from "../../api/http-client.ts";
 import type { CurriculumPackDetail, CurriculumPackInput, CurriculumPackListItem, PackArchived, PackRegistered, PackUnarchived, PackValidation } from "../../api/packs-api.ts";
 import type { NewPackDraft } from "../../domain/pack-editor.ts";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { accountAuth } from "../../api/http-client.ts";
 import { archivePack, getPackById, getPackVersion, listPacks, registerPack, unarchivePack, validatePack } from "../../api/packs-api.ts";
 import { newPackInput, packVersionInput } from "../../domain/pack-editor.ts";
 
@@ -33,13 +34,14 @@ export function usePackList(includeArchived: boolean) {
   });
 }
 
-// One pack's content for Pack Detail: GET /api/v1/packs/{packId}.
+// One pack's content for Pack Detail and the new-version Pack Editor: GET /api/v1/packs/{packId} with the
+// Account Token, so the assessment's answer keys come too and a new version keeps them.
 export function usePack(packId: string) {
   return useQuery<CurriculumPackDetail, ApiHttpError>({
     // The cache name, per pack.
     queryKey: packKeys.detail(packId),
     // The call that fetches the pack.
-    queryFn: () => getPackById(packId),
+    queryFn: () => getPackById(packId, accountAuth()),
   });
 }
 
@@ -78,7 +80,7 @@ export function useFetchPack() {
     // The call `mutate(packId)` makes: the cached pack if it is fresh, else GET /api/v1/packs/{packId}.
     mutationFn: packId => queryClient.fetchQuery({
       queryKey: packKeys.detail(packId),
-      queryFn: () => getPackById(packId),
+      queryFn: () => getPackById(packId, accountAuth()),
     }),
   });
 }

@@ -1,4 +1,5 @@
 import type { PublicCurriculumPackDto } from "../dtos/curriculum-pack.dto.js";
+import type { VerifiedAccount } from "./account-token.port.js";
 import type {
   CapabilityTokenPort,
   VerifiedCapability,
@@ -11,6 +12,8 @@ export interface GetCurriculumPackByIdQuery {
   readonly version?: string;
   readonly bearerToken?: string | null;
   readonly verifiedCapability?: VerifiedCapability;
+  /** A signed-in teacher's verified Account Token (ADR-0007): entitled to the answer keys, like an instructor. */
+  readonly verifiedAccount?: VerifiedAccount;
 }
 
 export interface GetCurriculumPackByIdResult {

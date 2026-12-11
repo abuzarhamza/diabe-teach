@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 describe("pack Detail at /packs/:packId (react-web-ui 03)", () => {
-  it("shows the board, Semantic Domains, Keyword Cards, rubric, questions and survey items, without sending the Account Token", async () => {
+  it("shows the board, Semantic Domains, Keyword Cards, rubric, questions and survey items, reading the pack with the Account Token (react-bug-batch 02)", async () => {
     const requests = installFakeFetch({
       "GET /api/v1/accounts/me": me,
       "GET /api/v1/packs/thyroid-basics": packDetailReply(packDetail()),
@@ -59,7 +59,8 @@ describe("pack Detail at /packs/:packId (react-web-ui 03)", () => {
 
     const detail = requests.find(r => r.path === "/api/v1/packs/thyroid-basics")!;
     expect(detail.method).toBe("GET");
-    expect(detail.headers.authorization).toBeUndefined();
+    // The teacher's read carries the Account Token, so the quiz's answer keys come with it (for a new version).
+    expect(detail.headers.authorization).toBe("Bearer account.header.signature");
   });
 
   it("says so when the pack has no assessment questions or no survey (null)", async () => {
@@ -123,6 +124,48 @@ describe("pack Detail at /packs/:packId (react-web-ui 03)", () => {
     await user.click(screen.getByRole("link", { name: "Start Game with Pack Thyroid basics" }));
     expect(router.state.location.pathname).toBe("/setup");
     expect(router.state.location.search).toBe("?packId=thyroid-basics");
+  });
+
+  it("on an archived pack, offers no game start and says why, but keeps the new version and the way back (react-bug-batch 01)", async () => {
+    installFakeFetch({
+      "GET /api/v1/accounts/me": me,
+      "GET /api/v1/packs/thyroid-basics": packDetailReply(packDetail({ isArchived: true })),
+    });
+    signInTeacher();
+    renderApp("/packs/thyroid-basics");
+    await screen.findByRole("heading", { name: "Thyroid basics" });
+
+    expect(screen.queryByRole("link", { name: "Start Game with Pack Thyroid basics" })).toBeNull();
+    expect(screen.getByText(
+      "This pack is archived, so it can't start a game. Unarchive it in the Pack Library, or save a new version.",
+    )).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Edit → save as new version" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to the Pack Library" })).toBeTruthy();
+  });
+
+  it("leaves an unarchived pack and a System Pack as before: game start offered, no archived line (react-bug-batch 01)", async () => {
+    installFakeFetch({
+      "GET /api/v1/accounts/me": me,
+      "GET /api/v1/packs/thyroid-basics": packDetailReply(packDetail()),
+      "GET /api/v1/packs/diabe-teach": packDetailReply(packDetail({ id: "diabe-teach", title: "Diabe-teach", isSystemPack: true })),
+    });
+    signInTeacher();
+    const { unmount } = renderApp("/packs/thyroid-basics");
+    await screen.findByRole("heading", { name: "Thyroid basics" });
+
+    expect(screen.getByRole("link", { name: "Start Game with Pack Thyroid basics" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Edit → save as new version" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to the Pack Library" })).toBeTruthy();
+    expect(screen.queryByText(/This pack is archived/)).toBeNull();
+    unmount();
+
+    renderApp("/packs/diabe-teach");
+    await screen.findByRole("heading", { name: "Diabe-teach" });
+
+    expect(screen.getByRole("link", { name: "Start Game with Pack Diabe-teach" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Edit → save as new version" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Back to the Pack Library" })).toBeTruthy();
+    expect(screen.queryByText(/This pack is archived/)).toBeNull();
   });
 
   it("sends a signed-out teacher to /login with \"Sign in to continue.\"", async () => {

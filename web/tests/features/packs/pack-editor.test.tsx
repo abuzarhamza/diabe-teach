@@ -693,7 +693,7 @@ function versionApi(detail = thyroidDetail()) {
     "GET /api/v1/packs/thyroid-basics": async () => packDetailReply(current),
     "POST /api/v1/packs": async (request) => {
       const body = request.body as typeof current;
-      current = { ...body, isSystemPack: false };
+      current = { ...body, isSystemPack: false, isArchived: false };
       listed = {
         ...listed,
         version: body.version,
@@ -860,5 +860,76 @@ describe("pack Editor: Edit → save as new version (react-pack-editor 04)", () 
 
     expect(await screen.findByRole("heading", { name: "Diabe-teach" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /save as new version/ })).toBeNull();
+  });
+});
+
+// Thyroid basics with its quiz's answer keys, as the pack read returns them to an Account Token.
+const QUIZ_WITH_KEYS = {
+  questions: [
+    {
+      id: "q1",
+      bloomLevel: 2,
+      stem: "Which hormone does the pituitary release to stimulate the thyroid?",
+      options: ["TSH", "T4", "T3", "Calcitonin"],
+      relatedKeywordIds: ["tsh"],
+      correctIndex: 0,
+      explanation: "The pituitary releases TSH, which drives the thyroid to make T4 and T3.",
+    },
+    {
+      id: "q2",
+      bloomLevel: 3,
+      stem: "Which finding fits Graves disease?",
+      options: [
+        "Low T4",
+        "High TSH",
+        "Low TSH with high T4",
+        "Normal TSH",
+      ],
+      relatedKeywordIds: ["graves-disease", "tsh", "t4"],
+      correctIndex: 2,
+      explanation: "Stimulating antibodies raise T4, which suppresses TSH.",
+    },
+  ],
+};
+
+describe("pack Editor: save as new version keeps the quiz's answer keys (react-bug-batch 02)", () => {
+  it("reads the pack with the Account Token and sends each question's correctIndex and explanation in the new version", async () => {
+    const withKeys = thyroidDetail({ assessmentInstrument: QUIZ_WITH_KEYS });
+    // Like the server: the answer keys only for a caller who sends the teacher's Account Token.
+    const redacted = thyroidDetail({
+      assessmentInstrument: {
+        questions: QUIZ_WITH_KEYS.questions.map(({ correctIndex: _key, explanation: _why, ...question }) => question),
+      },
+    });
+    const replies = installFakeFetch({
+      "GET /api/v1/accounts/me": me,
+      "GET /api/v1/packs": async () => packListReply([
+        systemPack,
+        { ...thyroidPack, cardCount: 10 },
+      ]),
+      "GET /api/v1/packs/thyroid-basics": async request => packDetailReply(
+        request.headers.authorization === "Bearer account.header.signature"
+          ? withKeys
+          : redacted,
+      ),
+      "POST /api/v1/packs": async request => registered(request),
+    });
+    signInTeacher();
+    const user = userEvent.setup();
+    renderApp("/packs/thyroid-basics/new-version");
+
+    await screen.findByRole("heading", { name: "Edit “Thyroid basics” → save as v1.2.0" });
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+
+    await waitFor(() => expect(registerRequests(replies)).toHaveLength(1));
+    const body = registerRequests(replies)[0]!.body as Record<string, any>;
+    expect(body.assessmentInstrument.questions.map((question: Record<string, unknown>) => [
+      question.id,
+      question.correctIndex,
+      question.explanation,
+    ])).toEqual([
+      ["q1", 0, "The pituitary releases TSH, which drives the thyroid to make T4 and T3."],
+      ["q2", 2, "Stimulating antibodies raise T4, which suppresses TSH."],
+    ]);
   });
 });

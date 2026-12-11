@@ -1,4 +1,5 @@
-import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
+import type { APIGatewayProxyResult } from "aws-lambda";
+import type { AuthenticatedEvent } from "../../../src/adapters/inbound/http/middy/auth.middleware.js";
 import type { ProductionDependencies } from "../../../src/app-runtime.types.js";
 import { createApiHandler } from "../../../src/adapters/inbound/http/middy/api-handler.js";
 import { AppRuntime } from "../../../src/app-runtime.js";
@@ -15,7 +16,7 @@ export function createGetPackByIdHandler(
   const useCase = new GetCurriculumPackByIdUseCase(deps);
 
   const rawHandler = async (
-    event: APIGatewayProxyEvent & { auth?: any },
+    event: AuthenticatedEvent,
   ): Promise<APIGatewayProxyResult> => {
     const rawPackId = event.pathParameters?.packId;
     if (!rawPackId || typeof rawPackId !== "string") {
@@ -27,6 +28,7 @@ export function createGetPackByIdHandler(
     const result = await useCase.execute({
       packId,
       verifiedCapability: event.auth ?? undefined,
+      verifiedAccount: event.account ?? undefined,
     });
 
     return {
@@ -39,7 +41,9 @@ export function createGetPackByIdHandler(
   };
 
   return createApiHandler(rawHandler, {
+    bearerScheme: "BearerOrAccountAuth",
     tokenVerifier: deps.tokenVerifier,
+    accountTokenVerifier: deps.accountTokenVerifier,
     apiKey: deps.apiKey,
     requireApiKey: deps.requireApiKey,
   }, "getCurriculumPackById");

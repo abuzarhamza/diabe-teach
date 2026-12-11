@@ -110,10 +110,18 @@ function PackContent({ pack }: PackContentProps) {
           </span>
         </div>
         <p>{pack.description}</p>
+        {/* Game Setup refuses an archived pack, so it is not offered; a new version un-archives it. */}
+        {pack.isArchived && (
+          <p className="note">
+            This pack is archived, so it can't start a game. Unarchive it in the Pack Library, or save a new version.
+          </p>
+        )}
         <div className="row">
-          <Link className="btn primary" to={`/setup?packId=${encodeURIComponent(pack.id)}`} aria-label={`Start Game with Pack ${pack.title}`}>
-            Start Game with Pack
-          </Link>
+          {!pack.isArchived && (
+            <Link className="btn primary" to={`/setup?packId=${encodeURIComponent(pack.id)}`} aria-label={`Start Game with Pack ${pack.title}`}>
+              Start Game with Pack
+            </Link>
+          )}
           {/* System Packs can't be given new versions (403 PACK_IS_SYSTEM_PACK), so the action is hidden. */}
           {!pack.isSystemPack && (
             <Link className="btn" to={`/packs/${encodeURIComponent(pack.id)}/new-version`}>Edit → save as new version</Link>

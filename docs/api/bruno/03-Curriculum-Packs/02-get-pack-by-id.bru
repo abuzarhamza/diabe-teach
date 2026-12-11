@@ -16,21 +16,23 @@ tests {
     expect(res.body.pack.id).to.be.a("string");
     expect(res.body.pack.cards).to.be.an("array");
     expect(res.body.pack.isSystemPack).to.be.a("boolean");
+    expect(res.body.pack.isArchived).to.be.a("boolean");
   });
 }
 
 docs {
   # GET /api/v1/packs/:packId (`getCurriculumPackById`)
 
-  Retrieves the latest **Pack Version** of a **Curriculum Pack** by its `packId` (defaults to `{{packId}}` = `diabe-teach`), including its `boardConfig`, **Semantic Domains**, **Keyword Cards**, **Adjudication Rubric**, assessment instrument, and perception survey, plus `isSystemPack`.
+  Retrieves the latest **Pack Version** of a **Curriculum Pack** by its `packId` (defaults to `{{packId}}` = `diabe-teach`), including its `boardConfig`, **Semantic Domains**, **Keyword Cards**, **Adjudication Rubric**, assessment instrument, and perception survey, plus `isSystemPack` and `isArchived`.
 
   - `isSystemPack` is `true` for a built-in **System Pack** (`diabe-teach`), which cannot be archived or given a new version (`403 PACK_IS_SYSTEM_PACK`).
+  - `isArchived` says whether the pack is archived, exactly as the pack list reports it. An archived pack cannot start a **Game Session** until it is unarchived or a new version is registered.
 
-  - Without an instructor **Capability Token**, MCQ `correctOptionIndex` and `explanation` fields are redacted (`null`) so learners cannot inspect the answer key.
-  - With `Authorization: Bearer {{instructorToken}}`, the unredacted answer key is included.
+  - Each assessment question's answer key (`correctIndex` and `explanation`) is included only for an instructor **Capability Token** (`Authorization: Bearer {{instructorToken}}`) or a signed-in teacher's **Account Token** (`Authorization: Bearer {{accountToken}}`), so "save as new version" can send the quiz back whole.
+  - A participant **Capability Token** or an anonymous caller never sees them: the two fields are left out, so learners cannot copy the answers.
 
   ## Responses & Error Codes (`ApiErrorCode`)
   - **`200 OK`**: `{ pack: CurriculumPackDetail }`.
-  - **`401 UNAUTHORIZED_TOKEN`**: Invalid or wrong-kind bearer token when an `Authorization` header is supplied.
+  - **`401 UNAUTHORIZED_TOKEN`**: An `Authorization` header whose token is neither a valid Capability Token nor a valid Account Token (never the anonymous view).
   - **`404 PACK_NOT_FOUND`**: No Curriculum Pack exists with `packId`.
 }

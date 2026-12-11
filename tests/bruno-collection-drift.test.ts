@@ -284,6 +284,27 @@ describe("bruno manual testing collection and standalone HTML documentation (bru
     expect(detailDocs).toContain("`isSystemPack`");
   });
 
+  it("both pack read docs name isArchived, which CurriculumPackDetail carries (react-bug-batch 01)", () => {
+    const byFile = new Map(bruRequests.map(req => [req.filePath, req]));
+    const detailDocs = byFile.get("03-Curriculum-Packs/02-get-pack-by-id.bru")?.docs ?? "";
+    const versionDocs = byFile.get("03-Curriculum-Packs/07-get-pack-version.bru")?.docs ?? "";
+
+    expect(openApiSchemaPropertyNames("CurriculumPackDetail")).toContain("isArchived");
+    expect(detailDocs).toContain("`isArchived`");
+    expect(versionDocs).toContain("`isArchived`");
+  });
+
+  it("both pack read docs say an Account Token sees the answer keys, as `correctIndex` and `explanation` (react-bug-batch 02)", () => {
+    const byFile = new Map(bruRequests.map(req => [req.filePath, req]));
+    for (const file of ["03-Curriculum-Packs/02-get-pack-by-id.bru", "03-Curriculum-Packs/07-get-pack-version.bru"]) {
+      const docs = byFile.get(file)?.docs ?? "";
+      expect(docs, file).toContain("**Account Token**");
+      expect(docs, file).toContain("`correctIndex`");
+      expect(docs, file).toContain("`explanation`");
+      expect(docs, file).not.toContain("correctOptionIndex");
+    }
+  });
+
   it("generates standalone interactive HTML documentation at docs/api/api-docs.html containing all endpoints and environments", () => {
     expect(existsSync(HTML_DOCS_PATH)).toBe(true);
     const html = readFileSync(HTML_DOCS_PATH, "utf8");

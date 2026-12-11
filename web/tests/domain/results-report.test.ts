@@ -6,6 +6,7 @@ import {
   HEATMAP_KEY,
   heatmapIntensity,
   heatmapShade,
+  isEmptyRound,
   learnersCountedSentence,
   missingClassMeanSentence,
   neglectCountPhrase,
@@ -188,6 +189,43 @@ describe("heatmap intensity", () => {
     expect(heatmapShade(0.5)).toBe(2);
     expect(heatmapShade(0.51)).toBe(3);
     expect(heatmapShade(1)).toBe(4);
+  });
+});
+
+describe("an empty round (react-bug-batch 05)", () => {
+  // A round's cells as neglect counts only; the rule ignores labels and positions.
+  function round(counts: number[][]) {
+    return {
+      cells: counts.map(row => row.map(neglectCount => ({ neglectCount }))),
+    };
+  }
+
+  it("is empty when no counted learner used any card that round", () => {
+    expect(isEmptyRound(round([
+      [3, 3],
+      [3, 3],
+    ]), 3)).toBe(true);
+  });
+
+  it("is played when one learner used one card", () => {
+    expect(isEmptyRound(round([
+      [3, 2],
+      [3, 3],
+    ]), 3)).toBe(false);
+  });
+
+  it("is played when every learner used every card", () => {
+    expect(isEmptyRound(round([
+      [0, 0],
+      [0, 0],
+    ]), 3)).toBe(false);
+  });
+
+  it("is empty when no learner is counted", () => {
+    expect(isEmptyRound(round([
+      [0, 0],
+      [0, 0],
+    ]), 0)).toBe(true);
   });
 });
 

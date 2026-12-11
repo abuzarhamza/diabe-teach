@@ -132,3 +132,12 @@ Observations to turn into pit-of-success fixes. Each item is dated; mark it done
 
 - **Bruno `submit-survey` pre-request reads `stateRes.data.phase`** instead of `stateRes.data.state.currentPhase`, so it always advances 11 times (react-survey 01, `b5a1621`).
 - **Short-lived subshell calls reap `launch.sh` background servers** when the tool process group exits; driving `launch.sh` → `vweb doctor` → Chrome CDP → `cleanup.sh` inside a single process (under `caffeinate -i`) keeps both servers alive cleanly across all 18 features (react-survey 04 & full run).
+
+## 2026-12-07 (react-bug-batch)
+
+- **Resolved:** archived Pack Detail, teacher-login 09, Lobby copy, keyword hint, "1 chains", stale "Vote recorded", empty-round heatmap.
+- **No drift test between a route's token scheme and OpenAPI's `security` list.** The spec trusted the contract and was wrong (bb-02).
+- **The pinned Pack Version is re-read on every window focus.** A Pack Version never changes, so `staleTime: Infinity` on that query would remove the requests (full run `full-web-2026-12-07-bb`).
+- **A long `javascript_tool` wait inside `browser_batch` drops the extension connection** and reloads the tab (bb-03; now in the skill).
+- **A failed `toBeNull` prints the element with empty text,** hiding what it held; assert on `textContent` (bb-04).
+- **No check that recipe gotchas quoting screen sentences still match `web/src`** (bb-05 found one describing the old behaviour as expected).

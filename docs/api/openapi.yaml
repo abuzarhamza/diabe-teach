@@ -359,11 +359,21 @@ paths:
     get:
       operationId: getCurriculumPackById
       tags: [Packs]
-      summary: Fetch a Curriculum Pack by ID (redacts assessment answer keys unless instructorToken is supplied)
+      summary: Fetch a Curriculum Pack by ID (answer keys only for an instructor Capability Token or an Account Token)
+      description: >-
+        Returns the latest Pack Version. Who sees the assessment's answer keys (`correctIndex` and
+        `explanation` on each question): an instructor Capability Token
+        (`BearerAuth`) or a signed-in teacher's Account Token
+        (`AccountAuth`), so "save as new version" can send them back.
+        A participant Capability Token or an anonymous caller never sees
+        them. Either kind of token is accepted; a token that verifies as
+        neither is 401 UNAUTHORIZED_TOKEN, never the anonymous view.
       security:
         - ApiKeyAuth: []
         - ApiKeyAuth: []
           BearerAuth: []
+        - ApiKeyAuth: []
+          AccountAuth: []
       parameters:
         - name: packId
           in: path
@@ -393,18 +403,27 @@ paths:
     get:
       operationId: getCurriculumPackVersion
       tags: [Packs]
-      summary: Fetch one exact Pack Version (redacts assessment answer keys unless instructorToken is supplied)
+      summary: Fetch one exact Pack Version (answer keys only for an instructor Capability Token or an Account Token)
       description: >-
         Returns the named Pack Version, for example the one a Game Session is
         pinned to (`packVersion` in its state), even after a newer version is
         registered. Same `CurriculumPackDetail` shape and the same answer-key
-        redaction as getCurriculumPackById, which reads the latest version.
+        rule as getCurriculumPackById, which reads the latest version.
+        Who sees the assessment's answer keys (`correctIndex` and
+        `explanation` on each question): an instructor Capability Token
+        (`BearerAuth`) or a signed-in teacher's Account Token
+        (`AccountAuth`), so "save as new version" can send them back.
+        A participant Capability Token or an anonymous caller never sees
+        them. Either kind of token is accepted; a token that verifies as
+        neither is 401 UNAUTHORIZED_TOKEN, never the anonymous view.
         A version that was never registered, or an unknown pack, is 404
         PACK_NOT_FOUND with `details { packId, version }`.
       security:
         - ApiKeyAuth: []
         - ApiKeyAuth: []
           BearerAuth: []
+        - ApiKeyAuth: []
+          AccountAuth: []
       parameters:
         - name: packId
           in: path
@@ -1821,10 +1840,10 @@ components:
           type: integer
           minimum: 0
           maximum: 3
-          description: Present only when requested with a valid instructorToken
+          description: Present only for an instructor Capability Token or an Account Token; never for a participant or an anonymous caller
         explanation:
           type: string
-          description: Present only when requested with a valid instructorToken
+          description: Present only for an instructor Capability Token or an Account Token; never for a participant or an anonymous caller
 
     PerceptionSurveyItem:
       type: object
@@ -1940,15 +1959,25 @@ components:
 
     CurriculumPackDetail:
       description: >-
-        A pack as `GET /api/v1/packs/{packId}` returns it: the pack's content
-        plus whether it is a System Pack. Not accepted as a request body.
+        A pack as `GET /api/v1/packs/{packId}` and
+        `GET /api/v1/packs/{packId}/versions/{version}` return it: the pack's
+        content plus whether it is a System Pack and whether it is archived.
+        Not accepted as a request body.
       allOf:
         - $ref: "#/components/schemas/PublicCurriculumPack"
         - type: object
-          required: [isSystemPack]
+          required: [isSystemPack, isArchived]
           properties:
             isSystemPack:
               $ref: "#/components/schemas/IsSystemPack"
+            isArchived:
+              type: boolean
+              description: >-
+                Whether the pack is archived, exactly as the pack list reports
+                it: the state of the pack's latest Pack Version, whichever
+                version this read returns. An archived pack cannot start a
+                Game Session until it is unarchived or a new version is
+                registered.
 
     CurriculumPackInput:
       allOf:

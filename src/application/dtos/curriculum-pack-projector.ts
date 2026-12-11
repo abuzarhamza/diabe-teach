@@ -70,6 +70,7 @@ export class CurriculumPackProjector {
         : null,
       perceptionSurvey: pack.perceptionSurvey,
       isSystemPack: pack.isSystemPack,
+      isArchived: options.isArchived,
     };
   }
 }

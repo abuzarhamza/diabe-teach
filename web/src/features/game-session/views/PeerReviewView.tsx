@@ -3,7 +3,7 @@ import type { BoardGridView, PublicSessionState, SubmittedChainListItem } from "
 import type { VoteDecision } from "../../../domain/adjudication.ts";
 import type { PhaseScreen } from "../../../domain/session-phase.ts";
 import { useRef, useState } from "react";
-import { adjudicationRefusalSentence, classmatesChains, isRuled, myLatestVote, peerVoteRequest } from "../../../domain/adjudication.ts";
+import { adjudicationRefusalSentence, chainCountLabel, classmatesChains, isRuled, myLatestVote, peerVoteRequest } from "../../../domain/adjudication.ts";
 import { ErrorBanner } from "../../shared/ErrorBanner.tsx";
 import { useAdjudicateChain, useRoundChains } from "../session-hooks.ts";
 import { ChainBoard } from "./ChainBoard.tsx";
@@ -129,7 +129,8 @@ interface ReviewRoundProps {
 // a chain id, so a chain gone from the list traces nothing.
 function ReviewRound({ screen, sessionId, board, roundNumber, participantId }: ReviewRoundProps) {
   const [tracedId, setTracedId] = useState<string | null>(null);
-  const [recorded, setRecorded] = useState<VoteDecision | null>(null);
+  // The last vote recorded, with the chain it was on: a vote on another chain replaces it.
+  const [recorded, setRecorded] = useState<{ chainId: string; decision: VoteDecision } | null>(null);
   const [refused, setRefused] = useState<ApiHttpError | null>(null);
   const bannerRef = useRef<HTMLDivElement>(null);
   const query = useRoundChains(sessionId, roundNumber);
@@ -137,6 +138,11 @@ function ReviewRound({ screen, sessionId, board, roundNumber, participantId }: R
   const others = classmatesChains(chains, participantId);
   const mine = chains.filter(c => c.participantId === participantId);
   const traced = chains.find(c => c.chainId === tracedId) ?? null;
+  // The confirmation shows while its chain is in the list unruled; once ruled, the locked ruling says it.
+  const recordedChain = chains.find(c => c.chainId === recorded?.chainId);
+  const confirmation = recorded && recordedChain && !isRuled(recordedChain)
+    ? `Vote recorded: ${recorded.decision}.`
+    : null;
 
   // A refused vote shows its sentence in the panel's alert (not the card's: the refetched list may lock or
   // drop the card), the confirmation goes, and focus moves to the alert.
@@ -165,7 +171,7 @@ function ReviewRound({ screen, sessionId, board, roundNumber, participantId }: R
         <section className="panel">
           <div className="row between">
             <h2>Review classmates</h2>
-            <span className="eyebrow">{`${others.length} chains`}</span>
+            <span className="eyebrow">{chainCountLabel(others.length)}</span>
           </div>
           <p className="note">Approve chains whose story holds up at every link. Challenge any weak step and say why.</p>
           <div className="chains">
@@ -183,7 +189,7 @@ function ReviewRound({ screen, sessionId, board, roundNumber, participantId }: R
                       ? null
                       : chain.chainId)}
                     onSending={() => setRefused(null)}
-                    onVoted={setRecorded}
+                    onVoted={decision => setRecorded({ chainId: chain.chainId, decision })}
                     onRefused={refuse}
                   />
                 ))
@@ -196,7 +202,7 @@ function ReviewRound({ screen, sessionId, board, roundNumber, participantId }: R
             sentence={refused && adjudicationRefusalSentence(refused)}
           />
           <p className="toast ok" role="status">
-            {recorded && `Vote recorded: ${recorded}.`}
+            {confirmation}
           </p>
         </section>
         <MyChains board={board} chains={mine} roundNumber={roundNumber} emptyText="You didn't submit a chain this round." reviewed />

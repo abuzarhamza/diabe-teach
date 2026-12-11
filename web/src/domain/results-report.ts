@@ -191,6 +191,12 @@ export function heatmapShade(intensity: number): number {
   return Math.min(HEATMAP_SHADE_STEPS, Math.max(0, Math.ceil(intensity * HEATMAP_SHADE_STEPS)));
 }
 
+// A round no counted learner made a chain in: every cell's card went unused by the whole cohort
+// (react-bug-batch 05). With no learner counted, nobody made a chain either.
+export function isEmptyRound(heatmap: { cells: readonly (readonly { neglectCount: number }[])[] }, participantCount: number): boolean {
+  return heatmap.cells.every(row => row.every(cell => cell.neglectCount === participantCount));
+}
+
 // The words for each shading step, for the heatmap's key (step 0 = no learner neglected the card).
 export const HEATMAP_KEY: readonly { shade: number; label: string }[] = [
   { shade: 0, label: "Every learner used it" },

@@ -70,6 +70,13 @@ export function classmatesChains<C extends { participantId: string }>(chains: re
   return chains.filter(c => c.participantId !== participantId);
 }
 
+// The count of chains as words: "1 chain", otherwise "N chains" (the peer review heading).
+export function chainCountLabel(count: number): string {
+  return `${count} ${count === 1
+    ? "chain"
+    : "chains"}`;
+}
+
 // How many of the round's chains are still To check (the note beside Next phase).
 export function uncheckedCount(chains: readonly Pick<AdjudicatedChainLike, "status" | "verdict">[]): number {
   return chains.filter(isToCheck).length;
