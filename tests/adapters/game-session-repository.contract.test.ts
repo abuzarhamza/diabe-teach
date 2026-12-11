@@ -6,11 +6,18 @@ import mongoose from "mongoose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { InMemoryGameSessionRepository } from "../../src/adapters/outbound/in-memory-game-session-repository.js";
 import { MongoGameSessionRepository } from "../../src/adapters/outbound/mongo-game-session-repository.js";
+import { PostgresGameSessionRepository } from "../../src/adapters/outbound/postgres/postgres-game-session-repository.js";
 import { DIABE_TEACH_PACK } from "../../src/domain/curriculum-pack/diabe-teach-pack.js";
 import { ConcurrentUpdateConflictError } from "../../src/domain/errors/domain-errors.js";
 import { GameSession } from "../../src/domain/game-session/game-session.js";
+import { RoomCode } from "../../src/domain/game-session/room-code.js";
 import { SessionId } from "../../src/domain/game-session/session-id.js";
 import { startMongoTestServer, stopMongoTestServer } from "../integration/support/mongo-test-server.js";
+import {
+  clearPostgresTestDatabase,
+  getPostgresTestDatabase,
+  stopPostgresTestServer,
+} from "../integration/support/postgres-test-server.js";
 
 /** A session as stored before versioning: identical fields, no version. */
 interface LegacySessionSeed {
@@ -289,6 +296,39 @@ function defineGameSessionRepositoryContract(
       expect(stored?.version).toBe(1);
       expect(stored?.currentPhase).toBe("trial-orientation");
       expect(stored?.participants).toEqual([]);
+    });
+
+    it("leaves every stored row of a session as it was when a stale save is rejected", async () => {
+      const snapshot = fullyPopulatedSnapshot(`stale-full-${name}`, "STALE1");
+      await harness.repo.create(GameSession.fromSnapshot(snapshot));
+      const first = await harness.repo.findById(SessionId.from(snapshot.sessionId));
+      const stale = await harness.repo.findById(SessionId.from(snapshot.sessionId));
+      await harness.repo.update(first!);
+
+      stale!.addParticipant("Carol");
+      stale!.transitionTo("round-2:round-summary", new Date("2026-03-01T10:40:00.000Z"));
+      await expect(harness.repo.update(stale!)).rejects.toBeInstanceOf(ConcurrentUpdateConflictError);
+
+      const stored = await harness.repo.findById(SessionId.from(snapshot.sessionId));
+      expect(stored?.toSnapshot()).toEqual({
+        ...snapshot,
+        version: 1,
+      });
+    });
+
+    it("finds nothing for an unknown or malformed session id or Room Code", async () => {
+      await harness.repo.create(newSession());
+
+      for (const value of [
+        "not-a-uuid",
+        "00000000-0000-0000-0000-000000000000",
+        "x' OR '1'='1",
+        "nul\u0000byte",
+        "",
+      ]) {
+        expect(await harness.repo.findById(SessionId.from(value)), `session id ${JSON.stringify(value)}`).toBeNull();
+        expect(await harness.repo.findByRoomCode(RoomCode.from(value)), `Room Code ${JSON.stringify(value)}`).toBeNull();
+      }
     });
 
     it("loads a session stored without a version as version 0 and saves it once", async () => {
@@ -576,24 +616,29 @@ function defineGameSessionRepositoryContract(
   });
 }
 
+/** Stores the fields a legacy seed has through `create`, for backends that never held legacy data. */
+function seedThroughCreate(repo: GameSessionRepositoryPort): RepositoryHarness["seedLegacySession"] {
+  return async (seed) => {
+    await repo.create(GameSession.rehydrate({
+      sessionId: seed.sessionId,
+      roomCode: seed.roomCode,
+      packId: "diabe-teach",
+      mode: "classroom",
+      adjudicationMode: "peer-instructor",
+      timerConfig: LEGACY_TIMER_CONFIG,
+      currentPhase: "pretest",
+      phaseStartedAt: seed.phaseStartedAt,
+      participants: (seed.participants ?? []).map(p => ({ ...p, leftAt: null })),
+      createdAt: seed.phaseStartedAt,
+    }));
+  };
+}
+
 defineGameSessionRepositoryContract("inMemoryGameSessionRepository", async () => {
   const repo = new InMemoryGameSessionRepository();
   return {
     repo,
-    seedLegacySession: async (seed) => {
-      await repo.create(GameSession.rehydrate({
-        sessionId: seed.sessionId,
-        roomCode: seed.roomCode,
-        packId: "diabe-teach",
-        mode: "classroom",
-        adjudicationMode: "peer-instructor",
-        timerConfig: LEGACY_TIMER_CONFIG,
-        currentPhase: "pretest",
-        phaseStartedAt: seed.phaseStartedAt,
-        participants: (seed.participants ?? []).map(p => ({ ...p, leftAt: null })),
-        createdAt: seed.phaseStartedAt,
-      }));
-    },
+    seedLegacySession: seedThroughCreate(repo),
   };
 });
 
@@ -633,4 +678,20 @@ defineGameSessionRepositoryContract(
     };
   },
   stopMongoTestServer,
+);
+
+defineGameSessionRepositoryContract(
+  "postgresGameSessionRepository",
+  async () => {
+    const db = await getPostgresTestDatabase();
+    await clearPostgresTestDatabase();
+    const repo = new PostgresGameSessionRepository(db);
+    // A new Postgres store holds no sessions from before versioning, pinning
+    // or leaving, so the "legacy" seeds are stored through `create`.
+    return {
+      repo,
+      seedLegacySession: seedThroughCreate(repo),
+    };
+  },
+  stopPostgresTestServer,
 );

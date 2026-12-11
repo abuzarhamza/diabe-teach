@@ -1,0 +1,2834 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5bb29e25-3c57-4b57-99f0-4bf1bbf08ca2",
+  "prevIds": [
+    "9da86569-77cb-421f-b74c-40c4196cad30"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "adjudication_mode"
+      ],
+      "writes": [
+        "s|enum|public.adjudication_mode",
+        "n|enum|public.adjudication_mode",
+        "e|enum|public.adjudication_mode",
+        "n|type|public.adjudication_mode"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "assessment_stage"
+      ],
+      "writes": [
+        "s|enum|public.assessment_stage",
+        "n|enum|public.assessment_stage",
+        "e|enum|public.assessment_stage",
+        "n|type|public.assessment_stage"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "chain_status"
+      ],
+      "writes": [
+        "s|enum|public.chain_status",
+        "n|enum|public.chain_status",
+        "e|enum|public.chain_status",
+        "n|type|public.chain_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "peer_vote_decision"
+      ],
+      "writes": [
+        "s|enum|public.peer_vote_decision",
+        "n|enum|public.peer_vote_decision",
+        "e|enum|public.peer_vote_decision",
+        "n|type|public.peer_vote_decision"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "phase_identifier"
+      ],
+      "writes": [
+        "s|enum|public.phase_identifier",
+        "n|enum|public.phase_identifier",
+        "e|enum|public.phase_identifier",
+        "n|type|public.phase_identifier"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "session_mode"
+      ],
+      "writes": [
+        "s|enum|public.session_mode",
+        "n|enum|public.session_mode",
+        "e|enum|public.session_mode",
+        "n|type|public.session_mode"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "verdict_decided_by"
+      ],
+      "writes": [
+        "s|enum|public.verdict_decided_by",
+        "n|enum|public.verdict_decided_by",
+        "e|enum|public.verdict_decided_by",
+        "n|type|public.verdict_decided_by"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "assessment_answers"
+      ],
+      "writes": [
+        "s|tbl|public.assessment_answers",
+        "n|tbl|public.assessment_answers",
+        "e|tbl|public.assessment_answers",
+        "n|rel|public.assessment_answers",
+        "n|type|public.assessment_answers",
+        "n|rel|public.assessment_answers_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.assessment_stage"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "assessment_attempts"
+      ],
+      "writes": [
+        "s|tbl|public.assessment_attempts",
+        "n|tbl|public.assessment_attempts",
+        "e|tbl|public.assessment_attempts",
+        "n|rel|public.assessment_attempts",
+        "n|type|public.assessment_attempts",
+        "n|rel|public.assessment_attempts_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.assessment_stage"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "chain_peer_votes"
+      ],
+      "writes": [
+        "s|tbl|public.chain_peer_votes",
+        "n|tbl|public.chain_peer_votes",
+        "e|tbl|public.chain_peer_votes",
+        "n|rel|public.chain_peer_votes",
+        "n|type|public.chain_peer_votes",
+        "n|rel|public.chain_peer_votes_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.peer_vote_decision"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "chain_verdicts"
+      ],
+      "writes": [
+        "s|tbl|public.chain_verdicts",
+        "n|tbl|public.chain_verdicts",
+        "e|tbl|public.chain_verdicts",
+        "n|rel|public.chain_verdicts",
+        "n|type|public.chain_verdicts",
+        "n|rel|public.chain_verdicts_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.verdict_decided_by"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "concept_chain_path"
+      ],
+      "writes": [
+        "s|tbl|public.concept_chain_path",
+        "n|tbl|public.concept_chain_path",
+        "e|tbl|public.concept_chain_path",
+        "n|rel|public.concept_chain_path",
+        "n|type|public.concept_chain_path",
+        "n|rel|public.concept_chain_path_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "concept_chains"
+      ],
+      "writes": [
+        "s|tbl|public.concept_chains",
+        "n|tbl|public.concept_chains",
+        "e|tbl|public.concept_chains",
+        "n|rel|public.concept_chains",
+        "n|type|public.concept_chains",
+        "n|rel|public.concept_chains_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.chain_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "game_sessions"
+      ],
+      "writes": [
+        "s|tbl|public.game_sessions",
+        "n|tbl|public.game_sessions",
+        "e|tbl|public.game_sessions",
+        "n|rel|public.game_sessions",
+        "n|type|public.game_sessions",
+        "n|rel|public.game_sessions_pkey",
+        "n|rel|public.game_sessions_room_code_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.session_mode",
+        "n|enum|public.adjudication_mode",
+        "n|enum|public.phase_identifier"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "round_board_cells"
+      ],
+      "writes": [
+        "s|tbl|public.round_board_cells",
+        "n|tbl|public.round_board_cells",
+        "e|tbl|public.round_board_cells",
+        "n|rel|public.round_board_cells",
+        "n|type|public.round_board_cells",
+        "n|rel|public.round_board_cells_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "round_boards"
+      ],
+      "writes": [
+        "s|tbl|public.round_boards",
+        "n|tbl|public.round_boards",
+        "e|tbl|public.round_boards",
+        "n|rel|public.round_boards",
+        "n|type|public.round_boards",
+        "n|rel|public.round_boards_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "session_participants"
+      ],
+      "writes": [
+        "s|tbl|public.session_participants",
+        "n|tbl|public.session_participants",
+        "e|tbl|public.session_participants",
+        "n|rel|public.session_participants",
+        "n|type|public.session_participants",
+        "n|rel|public.session_participants_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "survey_ratings"
+      ],
+      "writes": [
+        "s|tbl|public.survey_ratings",
+        "n|tbl|public.survey_ratings",
+        "e|tbl|public.survey_ratings",
+        "n|rel|public.survey_ratings",
+        "n|type|public.survey_ratings",
+        "n|rel|public.survey_ratings_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "survey_responses"
+      ],
+      "writes": [
+        "s|tbl|public.survey_responses",
+        "n|tbl|public.survey_responses",
+        "e|tbl|public.survey_responses",
+        "n|rel|public.survey_responses",
+        "n|type|public.survey_responses",
+        "n|rel|public.survey_responses_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "assessment_answers"
+      ],
+      "writes": [
+        "s|fk|public.assessment_answers.assessment_answers_attempt_fk",
+        "n|fk|public.assessment_answers.assessment_answers_attempt_fk",
+        "e|fk|public.assessment_answers.assessment_answers_attempt_fk",
+        "n|con|public.assessment_answers.assessment_answers_attempt_fk"
+      ],
+      "reads": [
+        "n|tbl|public.assessment_answers",
+        "n|sch|public",
+        "n|tbl|public.assessment_attempts",
+        "n|sch|public",
+        "n|col|public.assessment_answers.session_id",
+        "n|col|public.assessment_answers.participant_id",
+        "n|col|public.assessment_answers.stage",
+        "n|col|public.assessment_attempts.session_id",
+        "n|col|public.assessment_attempts.participant_id",
+        "n|col|public.assessment_attempts.stage",
+        "e|uniqueness|public.assessment_attempts.participant_id.session_id.stage"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "assessment_attempts"
+      ],
+      "writes": [
+        "s|fk|public.assessment_attempts.assessment_attempts_session_fk",
+        "n|fk|public.assessment_attempts.assessment_attempts_session_fk",
+        "e|fk|public.assessment_attempts.assessment_attempts_session_fk",
+        "n|con|public.assessment_attempts.assessment_attempts_session_fk"
+      ],
+      "reads": [
+        "n|tbl|public.assessment_attempts",
+        "n|sch|public",
+        "n|tbl|public.game_sessions",
+        "n|sch|public",
+        "n|col|public.assessment_attempts.session_id",
+        "n|col|public.game_sessions.id",
+        "e|uniqueness|public.game_sessions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "chain_peer_votes"
+      ],
+      "writes": [
+        "s|fk|public.chain_peer_votes.chain_peer_votes_chain_fk",
+        "n|fk|public.chain_peer_votes.chain_peer_votes_chain_fk",
+        "e|fk|public.chain_peer_votes.chain_peer_votes_chain_fk",
+        "n|con|public.chain_peer_votes.chain_peer_votes_chain_fk"
+      ],
+      "reads": [
+        "n|tbl|public.chain_peer_votes",
+        "n|sch|public",
+        "n|tbl|public.concept_chains",
+        "n|sch|public",
+        "n|col|public.chain_peer_votes.session_id",
+        "n|col|public.chain_peer_votes.chain_id",
+        "n|col|public.concept_chains.session_id",
+        "n|col|public.concept_chains.chain_id",
+        "e|uniqueness|public.concept_chains.chain_id.session_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "chain_verdicts"
+      ],
+      "writes": [
+        "s|fk|public.chain_verdicts.chain_verdicts_chain_fk",
+        "n|fk|public.chain_verdicts.chain_verdicts_chain_fk",
+        "e|fk|public.chain_verdicts.chain_verdicts_chain_fk",
+        "n|con|public.chain_verdicts.chain_verdicts_chain_fk"
+      ],
+      "reads": [
+        "n|tbl|public.chain_verdicts",
+        "n|sch|public",
+        "n|tbl|public.concept_chains",
+        "n|sch|public",
+        "n|col|public.chain_verdicts.session_id",
+        "n|col|public.chain_verdicts.chain_id",
+        "n|col|public.concept_chains.session_id",
+        "n|col|public.concept_chains.chain_id",
+        "e|uniqueness|public.concept_chains.chain_id.session_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "concept_chain_path"
+      ],
+      "writes": [
+        "s|fk|public.concept_chain_path.concept_chain_path_chain_fk",
+        "n|fk|public.concept_chain_path.concept_chain_path_chain_fk",
+        "e|fk|public.concept_chain_path.concept_chain_path_chain_fk",
+        "n|con|public.concept_chain_path.concept_chain_path_chain_fk"
+      ],
+      "reads": [
+        "n|tbl|public.concept_chain_path",
+        "n|sch|public",
+        "n|tbl|public.concept_chains",
+        "n|sch|public",
+        "n|col|public.concept_chain_path.session_id",
+        "n|col|public.concept_chain_path.chain_id",
+        "n|col|public.concept_chains.session_id",
+        "n|col|public.concept_chains.chain_id",
+        "e|uniqueness|public.concept_chains.chain_id.session_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "concept_chains"
+      ],
+      "writes": [
+        "s|fk|public.concept_chains.concept_chains_session_fk",
+        "n|fk|public.concept_chains.concept_chains_session_fk",
+        "e|fk|public.concept_chains.concept_chains_session_fk",
+        "n|con|public.concept_chains.concept_chains_session_fk"
+      ],
+      "reads": [
+        "n|tbl|public.concept_chains",
+        "n|sch|public",
+        "n|tbl|public.game_sessions",
+        "n|sch|public",
+        "n|col|public.concept_chains.session_id",
+        "n|col|public.game_sessions.id",
+        "e|uniqueness|public.game_sessions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "round_board_cells"
+      ],
+      "writes": [
+        "s|fk|public.round_board_cells.round_board_cells_board_fk",
+        "n|fk|public.round_board_cells.round_board_cells_board_fk",
+        "e|fk|public.round_board_cells.round_board_cells_board_fk",
+        "n|con|public.round_board_cells.round_board_cells_board_fk"
+      ],
+      "reads": [
+        "n|tbl|public.round_board_cells",
+        "n|sch|public",
+        "n|tbl|public.round_boards",
+        "n|sch|public",
+        "n|col|public.round_board_cells.session_id",
+        "n|col|public.round_board_cells.round_number",
+        "n|col|public.round_boards.session_id",
+        "n|col|public.round_boards.round_number",
+        "e|uniqueness|public.round_boards.round_number.session_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "round_boards"
+      ],
+      "writes": [
+        "s|fk|public.round_boards.round_boards_session_fk",
+        "n|fk|public.round_boards.round_boards_session_fk",
+        "e|fk|public.round_boards.round_boards_session_fk",
+        "n|con|public.round_boards.round_boards_session_fk"
+      ],
+      "reads": [
+        "n|tbl|public.round_boards",
+        "n|sch|public",
+        "n|tbl|public.game_sessions",
+        "n|sch|public",
+        "n|col|public.round_boards.session_id",
+        "n|col|public.game_sessions.id",
+        "e|uniqueness|public.game_sessions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "session_participants"
+      ],
+      "writes": [
+        "s|fk|public.session_participants.session_participants_session_fk",
+        "n|fk|public.session_participants.session_participants_session_fk",
+        "e|fk|public.session_participants.session_participants_session_fk",
+        "n|con|public.session_participants.session_participants_session_fk"
+      ],
+      "reads": [
+        "n|tbl|public.session_participants",
+        "n|sch|public",
+        "n|tbl|public.game_sessions",
+        "n|sch|public",
+        "n|col|public.session_participants.session_id",
+        "n|col|public.game_sessions.id",
+        "e|uniqueness|public.game_sessions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "survey_ratings"
+      ],
+      "writes": [
+        "s|fk|public.survey_ratings.survey_ratings_response_fk",
+        "n|fk|public.survey_ratings.survey_ratings_response_fk",
+        "e|fk|public.survey_ratings.survey_ratings_response_fk",
+        "n|con|public.survey_ratings.survey_ratings_response_fk"
+      ],
+      "reads": [
+        "n|tbl|public.survey_ratings",
+        "n|sch|public",
+        "n|tbl|public.survey_responses",
+        "n|sch|public",
+        "n|col|public.survey_ratings.session_id",
+        "n|col|public.survey_ratings.participant_id",
+        "n|col|public.survey_responses.session_id",
+        "n|col|public.survey_responses.participant_id",
+        "e|uniqueness|public.survey_responses.participant_id.session_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "survey_responses"
+      ],
+      "writes": [
+        "s|fk|public.survey_responses.survey_responses_session_fk",
+        "n|fk|public.survey_responses.survey_responses_session_fk",
+        "e|fk|public.survey_responses.survey_responses_session_fk",
+        "n|con|public.survey_responses.survey_responses_session_fk"
+      ],
+      "reads": [
+        "n|tbl|public.survey_responses",
+        "n|sch|public",
+        "n|tbl|public.game_sessions",
+        "n|sch|public",
+        "n|col|public.survey_responses.session_id",
+        "n|col|public.game_sessions.id",
+        "e|uniqueness|public.game_sessions.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "assessment_answers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "assessment_attempts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "chain_peer_votes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "chain_verdicts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "concept_chain_path",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "concept_chains",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "game_sessions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "round_board_cells",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "round_boards",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "session_participants",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "survey_ratings",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "survey_responses",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "adjudication_mode",
+        "values": [
+          "ai",
+          "peer-instructor",
+          "hybrid"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "assessment_stage",
+        "values": [
+          "pretest",
+          "posttest"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "chain_status",
+        "values": [
+          "pending-review",
+          "approved",
+          "rejected"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "peer_vote_decision",
+        "values": [
+          "approve",
+          "challenge"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "phase_identifier",
+        "values": [
+          "pretest",
+          "trial-orientation",
+          "round-1:chain-mapping",
+          "round-1:peer-adjudication",
+          "round-1:round-summary",
+          "round-2:chain-mapping",
+          "round-2:peer-adjudication",
+          "round-2:round-summary",
+          "posttest",
+          "feedback-survey",
+          "completed"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "session_mode",
+        "values": [
+          "solo",
+          "classroom",
+          "study-rct"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "verdict_decided_by",
+        "values": [
+          "peer-consensus",
+          "ai",
+          "instructor"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assessment_answers",
+        "name": "session_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assessment_answers",
+        "name": "participant_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assessment_answers",
+        "name": "stage",
+        "type": "assessment_stage",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assessment_answers",
+        "name": "question_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assessment_answers",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assessment_answers",
+        "name": "selected_index",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assessment_attempts",
+        "name": "session_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assessment_attempts",
+        "name": "participant_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assessment_attempts",
+        "name": "stage",
+        "type": "assessment_stage",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assessment_attempts",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assessment_attempts",
+        "name": "submitted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chain_peer_votes",
+        "name": "session_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chain_peer_votes",
+        "name": "chain_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chain_peer_votes",
+        "name": "voter_participant_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chain_peer_votes",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chain_peer_votes",
+        "name": "decision",
+        "type": "peer_vote_decision",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chain_peer_votes",
+        "name": "comment",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chain_peer_votes",
+        "name": "voted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chain_verdicts",
+        "name": "session_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chain_verdicts",
+        "name": "chain_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chain_verdicts",
+        "name": "is_approved",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chain_verdicts",
+        "name": "is_locked",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chain_verdicts",
+        "name": "feedback",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chain_verdicts",
+        "name": "quality_score",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chain_verdicts",
+        "name": "decided_by",
+        "type": "verdict_decided_by",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chain_verdicts",
+        "name": "decided_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chain_path",
+        "name": "session_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chain_path",
+        "name": "chain_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chain_path",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chain_path",
+        "name": "row",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chain_path",
+        "name": "col",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chains",
+        "name": "session_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chains",
+        "name": "chain_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chains",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chains",
+        "name": "participant_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chains",
+        "name": "round_number",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chains",
+        "name": "narrative_explanation",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chains",
+        "name": "status",
+        "type": "chain_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chains",
+        "name": "submitted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chains",
+        "name": "keyword_ids",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chains",
+        "name": "step_rationales",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "room_code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "pack_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "pack_version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "owner_account_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "mode",
+        "type": "session_mode",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "adjudication_mode",
+        "type": "adjudication_mode",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "pretest_sec",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "trial_orientation_sec",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "round_mapping_sec",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "round_adjudication_sec",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "posttest_sec",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "feedback_survey_sec",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "current_phase",
+        "type": "phase_identifier",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "phase_started_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "extended_phase_ends_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "active_round_number",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "creation_seed",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "include_survey",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_board_cells",
+        "name": "session_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_board_cells",
+        "name": "round_number",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_board_cells",
+        "name": "row",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_board_cells",
+        "name": "col",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_board_cells",
+        "name": "card_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_board_cells",
+        "name": "verbatim_label",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_board_cells",
+        "name": "display_label",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_board_cells",
+        "name": "aliases",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_board_cells",
+        "name": "domain_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_board_cells",
+        "name": "summary",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_boards",
+        "name": "session_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_boards",
+        "name": "round_number",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_boards",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_boards",
+        "name": "seed",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_boards",
+        "name": "rows",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_boards",
+        "name": "cols",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_boards",
+        "name": "min_chain_length",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "session_participants",
+        "name": "session_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "session_participants",
+        "name": "participant_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "session_participants",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "session_participants",
+        "name": "display_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "session_participants",
+        "name": "joined_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "session_participants",
+        "name": "left_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "survey_ratings",
+        "name": "session_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "survey_ratings",
+        "name": "participant_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "survey_ratings",
+        "name": "item_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "survey_ratings",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "survey_ratings",
+        "name": "rating",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "survey_responses",
+        "name": "session_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "survey_responses",
+        "name": "participant_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "survey_responses",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "survey_responses",
+        "name": "comments",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "survey_responses",
+        "name": "submitted_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assessment_answers",
+        "name": "assessment_answers_attempt_fk",
+        "nameExplicit": true,
+        "columns": [
+          "session_id",
+          "participant_id",
+          "stage"
+        ],
+        "schemaTo": "public",
+        "tableTo": "assessment_attempts",
+        "columnsTo": [
+          "session_id",
+          "participant_id",
+          "stage"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assessment_attempts",
+        "name": "assessment_attempts_session_fk",
+        "nameExplicit": true,
+        "columns": [
+          "session_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "game_sessions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chain_peer_votes",
+        "name": "chain_peer_votes_chain_fk",
+        "nameExplicit": true,
+        "columns": [
+          "session_id",
+          "chain_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "concept_chains",
+        "columnsTo": [
+          "session_id",
+          "chain_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chain_verdicts",
+        "name": "chain_verdicts_chain_fk",
+        "nameExplicit": true,
+        "columns": [
+          "session_id",
+          "chain_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "concept_chains",
+        "columnsTo": [
+          "session_id",
+          "chain_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chain_path",
+        "name": "concept_chain_path_chain_fk",
+        "nameExplicit": true,
+        "columns": [
+          "session_id",
+          "chain_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "concept_chains",
+        "columnsTo": [
+          "session_id",
+          "chain_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chains",
+        "name": "concept_chains_session_fk",
+        "nameExplicit": true,
+        "columns": [
+          "session_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "game_sessions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_board_cells",
+        "name": "round_board_cells_board_fk",
+        "nameExplicit": true,
+        "columns": [
+          "session_id",
+          "round_number"
+        ],
+        "schemaTo": "public",
+        "tableTo": "round_boards",
+        "columnsTo": [
+          "session_id",
+          "round_number"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_boards",
+        "name": "round_boards_session_fk",
+        "nameExplicit": true,
+        "columns": [
+          "session_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "game_sessions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "session_participants",
+        "name": "session_participants_session_fk",
+        "nameExplicit": true,
+        "columns": [
+          "session_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "game_sessions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "survey_ratings",
+        "name": "survey_ratings_response_fk",
+        "nameExplicit": true,
+        "columns": [
+          "session_id",
+          "participant_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "survey_responses",
+        "columnsTo": [
+          "session_id",
+          "participant_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "survey_responses",
+        "name": "survey_responses_session_fk",
+        "nameExplicit": true,
+        "columns": [
+          "session_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "game_sessions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assessment_answers",
+        "name": "assessment_answers_pkey",
+        "columns": [
+          "session_id",
+          "participant_id",
+          "stage",
+          "question_id"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assessment_attempts",
+        "name": "assessment_attempts_pkey",
+        "columns": [
+          "session_id",
+          "participant_id",
+          "stage"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chain_peer_votes",
+        "name": "chain_peer_votes_pkey",
+        "columns": [
+          "session_id",
+          "chain_id",
+          "voter_participant_id"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "chain_verdicts",
+        "name": "chain_verdicts_pkey",
+        "columns": [
+          "session_id",
+          "chain_id"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chain_path",
+        "name": "concept_chain_path_pkey",
+        "columns": [
+          "session_id",
+          "chain_id",
+          "position"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chains",
+        "name": "concept_chains_pkey",
+        "columns": [
+          "session_id",
+          "chain_id"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_board_cells",
+        "name": "round_board_cells_pkey",
+        "columns": [
+          "session_id",
+          "round_number",
+          "row",
+          "col"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_boards",
+        "name": "round_boards_pkey",
+        "columns": [
+          "session_id",
+          "round_number"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "session_participants",
+        "name": "session_participants_pkey",
+        "columns": [
+          "session_id",
+          "participant_id"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "survey_ratings",
+        "name": "survey_ratings_pkey",
+        "columns": [
+          "session_id",
+          "participant_id",
+          "item_id"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "survey_responses",
+        "name": "survey_responses_pkey",
+        "columns": [
+          "session_id",
+          "participant_id"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "game_sessions_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "game_sessions_room_code_unique",
+        "nameExplicit": true,
+        "columns": [
+          "room_code"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "assessment_answers",
+        "name": "assessment_answers_selected_index_check",
+        "value": "\"selected_index\" between 0 and 3",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "concept_chains",
+        "name": "concept_chains_round_number_check",
+        "value": "\"round_number\" in (1, 2)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "game_sessions",
+        "name": "game_sessions_active_round_number_check",
+        "value": "\"active_round_number\" in (1, 2)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "round_boards",
+        "name": "round_boards_round_number_check",
+        "value": "\"round_number\" in (1, 2)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "survey_ratings",
+        "name": "survey_ratings_rating_check",
+        "value": "\"rating\" between 1 and 5",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
