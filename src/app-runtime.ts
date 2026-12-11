@@ -1,4 +1,5 @@
 import type { WrapLambdaHandlerOptions } from "./adapters/inbound/http/lambda-to-v2-wrapper.types.js";
+import type { ResolvedEnvConfig } from "./adapters/outbound/env-yaml-config-loader.types.js";
 import type {
   ProductionDependencies,
   RuntimeEnvConfig,
@@ -72,6 +73,7 @@ export class AppRuntime {
     const resolvedYaml = EnvYamlConfigLoader.toRuntimeEnvConfig(yamlConfig);
 
     return {
+      ...AppRuntime.#resolveDatabase(env, resolvedYaml),
       mongoUri: AppRuntime.#trimOrFallback(
         env.MONGODB_URI,
         resolvedYaml.mongoUri,
@@ -95,6 +97,42 @@ export class AppRuntime {
       ...AppRuntime.#resolveLogLevel(env, resolvedYaml.logLevel),
       logPretty: AppRuntime.#resolveLogPretty(env, resolvedYaml.logPretty),
     };
+  }
+
+  /**
+   * DATABASE_PROVIDER picks the one store behind the three repositories:
+   * `mongo` (the default) or `postgres`. Anything else, or `postgres` without
+   * a connection string, is a startup error, so a typo never silently falls
+   * back to MongoDB. The Postgres URL comes from DATABASE_URL, falling back
+   * to NETLIFY_DB_URL (Netlify Database); `database.provider` and
+   * `postgres.url` in the YAML dev config apply when the variables are unset.
+   */
+  static #resolveDatabase(
+    env: NodeJS.ProcessEnv,
+    yaml: Pick<ResolvedEnvConfig, "databaseProvider" | "postgresUrl">,
+  ): Pick<RuntimeEnvConfig, "databaseProvider" | "postgresUrl"> {
+    const provider = AppRuntime.#trimOrFallback(
+      env.DATABASE_PROVIDER,
+      yaml.databaseProvider?.trim() || undefined,
+    )?.toLowerCase() ?? "mongo";
+    if (provider === "mongo") {
+      return { databaseProvider: "mongo" };
+    }
+    if (provider !== "postgres") {
+      throw new Error(
+        `DATABASE_PROVIDER "${provider}" is not supported: use "mongo" (the default) or "postgres".`,
+      );
+    }
+    const postgresUrl = AppRuntime.#trimOrFallback(
+      env.DATABASE_URL,
+      AppRuntime.#trimOrFallback(env.NETLIFY_DB_URL, yaml.postgresUrl?.trim() || undefined),
+    );
+    if (postgresUrl === undefined) {
+      throw new Error(
+        "DATABASE_PROVIDER is postgres but no connection string is set: set DATABASE_URL (or NETLIFY_DB_URL, which Netlify Database provides).",
+      );
+    }
+    return { databaseProvider: "postgres", postgresUrl };
   }
 
   /**
