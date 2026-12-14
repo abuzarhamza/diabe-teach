@@ -1,8 +1,8 @@
-import type { ChainVerdict, GridCoord, PeerVote } from "../../domain/game-session/concept-chain.js";
-import type { VerifiedCapability } from "./capability-token.port.js";
-import type { GameSessionRepositoryPort } from "./game-session-repository.port.js";
-import type { LoggerPort } from "./logger.port.js";
-import type { WriteConflictBackoffPort } from "./write-conflict-backoff.port.js";
+import type { ChainVerdict, GridCoord, PeerVote } from "../../../domain/game-session/concept-chain.js";
+import type { VerifiedCapability } from "../outbound/capability-token.port.js";
+import type { LoggerPort } from "../outbound/logger.port.js";
+import type { GameSessionRepositoryPort } from "../outbound/persistence/game-session-repository.port.js";
+import type { WriteConflictBackoffPort } from "../outbound/write-conflict-backoff.port.js";
 
 export interface AdjudicateConceptChainDependencies {
   readonly sessionRepo: GameSessionRepositoryPort;

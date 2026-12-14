@@ -1,6 +1,6 @@
 import type { Context } from "@netlify/functions";
 import type { APIGatewayProxyEvent, APIGatewayProxyResult, Context as LambdaContext } from "aws-lambda";
-import type { LoggerPort } from "../../../application/ports/logger.port.js";
+import type { LoggerPort } from "../../../application/ports/outbound/logger.port.js";
 import type { RequestLogFields, RequestOutcome, RouteConfig, WrapLambdaHandlerOptions } from "./lambda-to-v2-wrapper.types.js";
 import { performance } from "node:perf_hooks";
 import { match } from "path-to-regexp";

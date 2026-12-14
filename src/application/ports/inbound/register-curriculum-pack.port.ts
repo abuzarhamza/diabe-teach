@@ -1,7 +1,7 @@
-import type { CurriculumPackProps } from "../../domain/curriculum-pack/curriculum-pack.types.js";
-import type { ClockPort } from "./clock.port.js";
-import type { CurriculumPackRepositoryPort } from "./curriculum-pack-repository.port.js";
-import type { LoggerPort } from "./logger.port.js";
+import type { CurriculumPackProps } from "../../../domain/curriculum-pack/curriculum-pack.types.js";
+import type { ClockPort } from "../outbound/clock.port.js";
+import type { LoggerPort } from "../outbound/logger.port.js";
+import type { CurriculumPackRepositoryPort } from "../outbound/persistence/curriculum-pack-repository.port.js";
 import type {
   ValidationError,
   ValidationWarning,

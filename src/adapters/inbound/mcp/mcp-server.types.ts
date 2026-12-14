@@ -1,14 +1,14 @@
-import type { AccountTokenSignerPort, AccountTokenVerifierPort } from "../../../application/ports/account-token.port.js";
-import type { BoardSeedGeneratorPort, SeededRandomPort } from "../../../application/ports/board-randomness.port.js";
-import type { CapabilityTokenPort, CapabilityTokenSignerPort } from "../../../application/ports/capability-token.port.js";
-import type { ClockPort } from "../../../application/ports/clock.port.js";
-import type { CurriculumPackRepositoryPort } from "../../../application/ports/curriculum-pack-repository.port.js";
-import type { GameSessionRepositoryPort } from "../../../application/ports/game-session-repository.port.js";
-import type { IdGeneratorPort } from "../../../application/ports/id-generator.port.js";
-import type { InstructorAccountRepositoryPort } from "../../../application/ports/instructor-account-repository.port.js";
-import type { LoggerPort } from "../../../application/ports/logger.port.js";
-import type { PasswordHasherPort } from "../../../application/ports/password-hasher.port.js";
-import type { WriteConflictBackoffPort } from "../../../application/ports/write-conflict-backoff.port.js";
+import type { AccountTokenSignerPort, AccountTokenVerifierPort } from "../../../application/ports/outbound/account-token.port.js";
+import type { BoardSeedGeneratorPort, SeededRandomPort } from "../../../application/ports/outbound/board-randomness.port.js";
+import type { CapabilityTokenPort, CapabilityTokenSignerPort } from "../../../application/ports/outbound/capability-token.port.js";
+import type { ClockPort } from "../../../application/ports/outbound/clock.port.js";
+import type { IdGeneratorPort } from "../../../application/ports/outbound/id-generator.port.js";
+import type { LoggerPort } from "../../../application/ports/outbound/logger.port.js";
+import type { PasswordHasherPort } from "../../../application/ports/outbound/password-hasher.port.js";
+import type { CurriculumPackRepositoryPort } from "../../../application/ports/outbound/persistence/curriculum-pack-repository.port.js";
+import type { GameSessionRepositoryPort } from "../../../application/ports/outbound/persistence/game-session-repository.port.js";
+import type { InstructorAccountRepositoryPort } from "../../../application/ports/outbound/persistence/instructor-account-repository.port.js";
+import type { WriteConflictBackoffPort } from "../../../application/ports/outbound/write-conflict-backoff.port.js";
 
 /**
  * Port-only dependency contract for the MCP inbound adapter.

@@ -2,7 +2,7 @@ import type {
   CapabilityTokenPort,
   CapabilityTokenSignerPort,
   VerifiedCapability,
-} from "../../application/ports/capability-token.port.js";
+} from "../../application/ports/outbound/capability-token.port.js";
 import { jwtVerify, SignJWT } from "jose";
 import { CAPABILITY_TOKEN_KIND } from "./token-kinds.js";
 

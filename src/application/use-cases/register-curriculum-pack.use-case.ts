@@ -1,12 +1,12 @@
-import type { ClockPort } from "../ports/clock.port.js";
-import type { CurriculumPackRepositoryPort } from "../ports/curriculum-pack-repository.port.js";
-import type { LoggerPort } from "../ports/logger.port.js";
 import type {
   RegisterCurriculumPackDependencies,
   RegisterCurriculumPackInput,
   RegisterCurriculumPackResult,
   RegisterCurriculumPackUseCasePort,
-} from "../ports/register-curriculum-pack.port.js";
+} from "../ports/inbound/register-curriculum-pack.port.js";
+import type { ClockPort } from "../ports/outbound/clock.port.js";
+import type { LoggerPort } from "../ports/outbound/logger.port.js";
+import type { CurriculumPackRepositoryPort } from "../ports/outbound/persistence/curriculum-pack-repository.port.js";
 import { CurriculumPack } from "../../domain/curriculum-pack/curriculum-pack.js";
 import { PackId } from "../../domain/curriculum-pack/pack-id.js";
 import { PackValidator } from "../services/pack-validator.js";

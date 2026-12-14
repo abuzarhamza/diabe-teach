@@ -3,8 +3,8 @@ import type {
   AccountTokenVerifierPort,
   IssuedAccountToken,
   VerifiedAccount,
-} from "../../application/ports/account-token.port.js";
-import type { ClockPort } from "../../application/ports/clock.port.js";
+} from "../../application/ports/outbound/account-token.port.js";
+import type { ClockPort } from "../../application/ports/outbound/clock.port.js";
 import { jwtVerify, SignJWT } from "jose";
 import { ACCOUNT_TOKEN_KIND } from "./token-kinds.js";
 

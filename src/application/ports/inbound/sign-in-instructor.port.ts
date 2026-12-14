@@ -1,8 +1,8 @@
-import type { AccountTokenSignerPort } from "./account-token.port.js";
-import type { ClockPort } from "./clock.port.js";
-import type { InstructorAccountRepositoryPort } from "./instructor-account-repository.port.js";
-import type { LoggerPort } from "./logger.port.js";
-import type { PasswordHasherPort } from "./password-hasher.port.js";
+import type { AccountTokenSignerPort } from "../outbound/account-token.port.js";
+import type { ClockPort } from "../outbound/clock.port.js";
+import type { LoggerPort } from "../outbound/logger.port.js";
+import type { PasswordHasherPort } from "../outbound/password-hasher.port.js";
+import type { InstructorAccountRepositoryPort } from "../outbound/persistence/instructor-account-repository.port.js";
 
 export interface SignInInstructorCommand {
   readonly email: unknown;

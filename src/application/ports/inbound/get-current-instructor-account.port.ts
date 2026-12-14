@@ -1,4 +1,4 @@
-import type { InstructorAccountRepositoryPort } from "./instructor-account-repository.port.js";
+import type { InstructorAccountRepositoryPort } from "../outbound/persistence/instructor-account-repository.port.js";
 
 export interface GetCurrentInstructorAccountQuery {
   /** From a verified Account Token. */

@@ -1,4 +1,4 @@
-import type { InstructorAccount } from "../../domain/instructor-account/instructor-account.js";
+import type { InstructorAccount } from "../../../../domain/instructor-account/instructor-account.js";
 
 export interface InstructorAccountRepositoryPort {
   /**

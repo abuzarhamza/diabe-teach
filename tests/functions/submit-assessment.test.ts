@@ -1,5 +1,5 @@
 import type { APIGatewayProxyEvent } from "aws-lambda";
-import type { AssessmentStageSummary, PosttestSubmissionResult, QuestionReviewItem } from "../../src/application/ports/submit-assessment.port.js";
+import type { AssessmentStageSummary, PosttestSubmissionResult, QuestionReviewItem } from "../../src/application/ports/inbound/submit-assessment.port.js";
 import type { RoundBoard } from "../../src/domain/game-session/round-board.types.js";
 import { describe, expect, it } from "vitest";
 import { createSubmitAssessmentHandler } from "../../netlify/functions/sessions/submit-assessment.js";

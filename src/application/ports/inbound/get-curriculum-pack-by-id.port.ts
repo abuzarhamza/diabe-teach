@@ -1,10 +1,10 @@
-import type { PublicCurriculumPackDto } from "../dtos/curriculum-pack.dto.js";
-import type { VerifiedAccount } from "./account-token.port.js";
+import type { PublicCurriculumPackDto } from "../../dtos/curriculum-pack.dto.js";
+import type { VerifiedAccount } from "../outbound/account-token.port.js";
 import type {
   CapabilityTokenPort,
   VerifiedCapability,
-} from "./capability-token.port.js";
-import type { CurriculumPackRepositoryPort } from "./curriculum-pack-repository.port.js";
+} from "../outbound/capability-token.port.js";
+import type { CurriculumPackRepositoryPort } from "../outbound/persistence/curriculum-pack-repository.port.js";
 
 export interface GetCurriculumPackByIdQuery {
   readonly packId: string;

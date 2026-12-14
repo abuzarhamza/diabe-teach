@@ -2,7 +2,7 @@ import type { APIGatewayProxyResult } from "aws-lambda";
 import type {
   AuthenticatedEvent,
 } from "../../../src/adapters/inbound/http/middy/auth.middleware.js";
-import type { AccountTokenVerifierPort } from "../../../src/application/ports/account-token.port.js";
+import type { AccountTokenVerifierPort } from "../../../src/application/ports/outbound/account-token.port.js";
 import { createApiHandler } from "../../../src/adapters/inbound/http/middy/api-handler.js";
 import { requestLoggerOf } from "../../../src/adapters/inbound/http/request-logger.js";
 import { AppRuntime } from "../../../src/app-runtime.js";

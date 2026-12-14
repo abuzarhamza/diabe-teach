@@ -1,5 +1,5 @@
 import type { MiddlewareObj } from "@middy/core";
-import type { LoggerPort } from "../../../../application/ports/logger.port.js";
+import type { LoggerPort } from "../../../../application/ports/outbound/logger.port.js";
 import type { RequestLogFields } from "../lambda-to-v2-wrapper.types.js";
 import { SilentLogger } from "../../../../application/services/silent-logger.js";
 

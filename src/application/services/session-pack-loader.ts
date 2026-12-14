@@ -1,7 +1,7 @@
 import type { CurriculumPack } from "../../domain/curriculum-pack/curriculum-pack.js";
 import type { GameSession } from "../../domain/game-session/game-session.js";
-import type { CurriculumPackRepositoryPort } from "../ports/curriculum-pack-repository.port.js";
-import type { LoggerPort } from "../ports/logger.port.js";
+import type { LoggerPort } from "../ports/outbound/logger.port.js";
+import type { CurriculumPackRepositoryPort } from "../ports/outbound/persistence/curriculum-pack-repository.port.js";
 import { PackId } from "../../domain/curriculum-pack/pack-id.js";
 import { PackNotFoundError } from "../../domain/errors/domain-errors.js";
 import { SilentLogger } from "./silent-logger.js";

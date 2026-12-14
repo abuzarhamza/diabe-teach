@@ -1,6 +1,6 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { ValidateFunction } from "ajv";
-import type { LoggerPort } from "../../../application/ports/logger.port.js";
+import type { LoggerPort } from "../../../application/ports/outbound/logger.port.js";
 import type { ApiOperationId } from "../http/request-schemas.generated.js";
 import Ajv2020 from "ajv/dist/2020.js";
 import { SilentLogger } from "../../../application/services/silent-logger.js";

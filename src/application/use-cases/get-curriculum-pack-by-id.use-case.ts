@@ -1,12 +1,12 @@
 import type { CurriculumPack } from "../../domain/curriculum-pack/curriculum-pack.js";
-import type { CapabilityTokenPort } from "../ports/capability-token.port.js";
-import type { CurriculumPackRepositoryPort } from "../ports/curriculum-pack-repository.port.js";
 import type {
   GetCurriculumPackByIdDependencies,
   GetCurriculumPackByIdQuery,
   GetCurriculumPackByIdResult,
   GetCurriculumPackByIdUseCasePort,
-} from "../ports/get-curriculum-pack-by-id.port.js";
+} from "../ports/inbound/get-curriculum-pack-by-id.port.js";
+import type { CapabilityTokenPort } from "../ports/outbound/capability-token.port.js";
+import type { CurriculumPackRepositoryPort } from "../ports/outbound/persistence/curriculum-pack-repository.port.js";
 import { PackId } from "../../domain/curriculum-pack/pack-id.js";
 import {
   PackNotFoundError,

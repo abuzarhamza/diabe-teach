@@ -1,14 +1,14 @@
-import type { AccountTokenSignerPort } from "../ports/account-token.port.js";
-import type { ClockPort } from "../ports/clock.port.js";
-import type { InstructorAccountRepositoryPort } from "../ports/instructor-account-repository.port.js";
-import type { LoggerPort } from "../ports/logger.port.js";
-import type { PasswordHasherPort } from "../ports/password-hasher.port.js";
 import type {
   SignInInstructorCommand,
   SignInInstructorDependencies,
   SignInInstructorResult,
   SignInInstructorUseCasePort,
-} from "../ports/sign-in-instructor.port.js";
+} from "../ports/inbound/sign-in-instructor.port.js";
+import type { AccountTokenSignerPort } from "../ports/outbound/account-token.port.js";
+import type { ClockPort } from "../ports/outbound/clock.port.js";
+import type { LoggerPort } from "../ports/outbound/logger.port.js";
+import type { PasswordHasherPort } from "../ports/outbound/password-hasher.port.js";
+import type { InstructorAccountRepositoryPort } from "../ports/outbound/persistence/instructor-account-repository.port.js";
 import { AccountTemporarilyLockedError, InvalidCredentialsError } from "../../domain/errors/domain-errors.js";
 import { AccountEmail } from "../../domain/instructor-account/account-email.js";
 import { InstructorAccount } from "../../domain/instructor-account/instructor-account.js";

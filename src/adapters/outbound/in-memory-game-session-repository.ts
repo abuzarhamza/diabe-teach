@@ -1,4 +1,4 @@
-import type { GameSessionRepositoryPort } from "../../application/ports/game-session-repository.port.js";
+import type { GameSessionRepositoryPort } from "../../application/ports/outbound/persistence/game-session-repository.port.js";
 import type { RoomCode } from "../../domain/game-session/room-code.js";
 import type { SessionId } from "../../domain/game-session/session-id.js";
 import { ConcurrentUpdateConflictError } from "../../domain/errors/domain-errors.js";

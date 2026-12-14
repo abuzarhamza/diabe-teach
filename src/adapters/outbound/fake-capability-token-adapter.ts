@@ -2,7 +2,7 @@ import type {
   CapabilityTokenPort,
   CapabilityTokenSignerPort,
   VerifiedCapability,
-} from "../../application/ports/capability-token.port.js";
+} from "../../application/ports/outbound/capability-token.port.js";
 
 export class FakeCapabilityTokenAdapter
 implements CapabilityTokenPort, CapabilityTokenSignerPort {

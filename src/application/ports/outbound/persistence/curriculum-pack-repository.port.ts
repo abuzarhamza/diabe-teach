@@ -1,5 +1,5 @@
-import type { CurriculumPack } from "../../domain/curriculum-pack/curriculum-pack.js";
-import type { PackId } from "../../domain/curriculum-pack/pack-id.js";
+import type { CurriculumPack } from "../../../../domain/curriculum-pack/curriculum-pack.js";
+import type { PackId } from "../../../../domain/curriculum-pack/pack-id.js";
 
 /**
  * Stores every Pack Version of every Curriculum Pack. Lookups by pack id

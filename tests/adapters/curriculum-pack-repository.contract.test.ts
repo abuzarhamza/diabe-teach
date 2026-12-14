@@ -1,4 +1,4 @@
-import type { CurriculumPackRepositoryPort } from "../../src/application/ports/curriculum-pack-repository.port.js";
+import type { CurriculumPackRepositoryPort } from "../../src/application/ports/outbound/persistence/curriculum-pack-repository.port.js";
 import mongoose from "mongoose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { InMemoryCurriculumPackRepository } from "../../src/adapters/outbound/in-memory-curriculum-pack-repository.js";

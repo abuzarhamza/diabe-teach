@@ -4,7 +4,7 @@ import type {
   ProductionDependencies,
   RuntimeEnvConfig,
 } from "./app-runtime.types.js";
-import type { LoggerPort, LogLevel } from "./application/ports/logger.port.js";
+import type { LoggerPort, LogLevel } from "./application/ports/outbound/logger.port.js";
 import { Argon2PasswordHasher } from "./adapters/outbound/argon2-password-hasher.js";
 import { CryptoBoardSeedGenerator } from "./adapters/outbound/crypto-board-seed-generator.js";
 import { CryptoIdGenerator } from "./adapters/outbound/crypto-id-generator.js";

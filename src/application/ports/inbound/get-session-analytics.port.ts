@@ -1,8 +1,8 @@
-import type { SessionAnalyticsResponse } from "../dtos/session-analytics.dto.js";
-import type { VerifiedCapability } from "./capability-token.port.js";
-import type { CurriculumPackRepositoryPort } from "./curriculum-pack-repository.port.js";
-import type { GameSessionRepositoryPort } from "./game-session-repository.port.js";
-import type { LoggerPort } from "./logger.port.js";
+import type { SessionAnalyticsResponse } from "../../dtos/session-analytics.dto.js";
+import type { VerifiedCapability } from "../outbound/capability-token.port.js";
+import type { LoggerPort } from "../outbound/logger.port.js";
+import type { CurriculumPackRepositoryPort } from "../outbound/persistence/curriculum-pack-repository.port.js";
+import type { GameSessionRepositoryPort } from "../outbound/persistence/game-session-repository.port.js";
 
 export interface GetSessionAnalyticsDependencies {
   readonly sessionRepo: GameSessionRepositoryPort;

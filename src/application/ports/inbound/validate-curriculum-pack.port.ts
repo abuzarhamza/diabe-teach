@@ -1,5 +1,5 @@
-import type { CurriculumPackProps } from "../../domain/curriculum-pack/curriculum-pack.types.js";
-import type { LoggerPort } from "./logger.port.js";
+import type { CurriculumPackProps } from "../../../domain/curriculum-pack/curriculum-pack.types.js";
+import type { LoggerPort } from "../outbound/logger.port.js";
 
 export interface ValidationError {
   readonly path: string;

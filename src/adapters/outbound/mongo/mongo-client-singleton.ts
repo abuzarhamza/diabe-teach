@@ -1,5 +1,5 @@
 import type { Connection } from "mongoose";
-import type { LoggerPort } from "../../../application/ports/logger.port.js";
+import type { LoggerPort } from "../../../application/ports/outbound/logger.port.js";
 import mongoose from "mongoose";
 import { SilentLogger } from "../../../application/services/silent-logger.js";
 

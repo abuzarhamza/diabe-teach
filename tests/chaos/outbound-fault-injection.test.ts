@@ -1,6 +1,6 @@
 import type { Context } from "@netlify/functions";
 import type { APIGatewayProxyEvent, APIGatewayProxyResult, Context as LambdaContext } from "aws-lambda";
-import type { GameSessionRepositoryPort } from "../../src/application/ports/game-session-repository.port.js";
+import type { GameSessionRepositoryPort } from "../../src/application/ports/outbound/persistence/game-session-repository.port.js";
 import type { GameSession } from "../../src/domain/game-session/game-session.js";
 import type { RoomCode } from "../../src/domain/game-session/room-code.js";
 import type { SessionId } from "../../src/domain/game-session/session-id.js";

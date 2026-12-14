@@ -1,4 +1,4 @@
-import type { SeededRandomPort } from "../../application/ports/board-randomness.port.js";
+import type { SeededRandomPort } from "../../application/ports/outbound/board-randomness.port.js";
 import type { SeededRandom } from "../../domain/game-session/round-board.types.js";
 import seedrandom from "seedrandom";
 

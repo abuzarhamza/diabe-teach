@@ -1,4 +1,4 @@
-import type { GameSessionRepositoryPort } from "../../src/application/ports/game-session-repository.port.js";
+import type { GameSessionRepositoryPort } from "../../src/application/ports/outbound/persistence/game-session-repository.port.js";
 import type { LikertRating } from "../../src/domain/game-session/game-session.types.js";
 import type { RoundBoard } from "../../src/domain/game-session/round-board.types.js";
 import mongoose from "mongoose";

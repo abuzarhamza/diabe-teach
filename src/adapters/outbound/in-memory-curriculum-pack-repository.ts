@@ -1,4 +1,4 @@
-import type { CurriculumPackRepositoryPort } from "../../application/ports/curriculum-pack-repository.port.js";
+import type { CurriculumPackRepositoryPort } from "../../application/ports/outbound/persistence/curriculum-pack-repository.port.js";
 import type { CurriculumPack } from "../../domain/curriculum-pack/curriculum-pack.js";
 import type { PackId } from "../../domain/curriculum-pack/pack-id.js";
 import { DIABE_TEACH_PACK } from "../../domain/curriculum-pack/diabe-teach-pack.js";
@@ -30,7 +30,9 @@ implements CurriculumPackRepositoryPort {
   }
 
   public async findAll(): Promise<readonly CurriculumPack[]> {
-    return [...this.#versionsById.keys()]
+    return [
+      ...this.#versionsById.keys(),
+    ]
       .map(id => this.#latest(id))
       .filter((pack): pack is CurriculumPack => pack !== null);
   }
@@ -63,7 +65,9 @@ implements CurriculumPackRepositoryPort {
   #latest(packId: string): CurriculumPack | null {
     const versions = this.#versionsById.get(packId);
     return versions
-      ? PackVersionOrder.latest([...versions.values()])
+      ? PackVersionOrder.latest([
+          ...versions.values(),
+        ])
       : null;
   }
 }
