@@ -74,7 +74,6 @@
       <tr><th>File</th><th>What it does</th></tr>
       <tr><td><code>render-app.tsx</code></td><td><code>renderApp(path)</code>: the real routes and a fresh <code>QueryClient</code> (<code>retry: false</code>) in a memory router</td></tr>
       <tr><td><code>fake-fetch.ts</code></td><td><code>installFakeFetch({ "METHOD /path": reply })</code>: answers with contract-shaped JSON and records requests</td></tr>
-      <tr><td><code>jsdom-environment.ts</code></td><td>A custom Vitest environment, because <code>jsdom</code> is installed only in <code>web/</code></td></tr>
       <tr><td><code>setup.ts</code></td><td>After each test: unmount and clear <code>localStorage</code> / <code>sessionStorage</code></td></tr>
     </table>
   </main>
