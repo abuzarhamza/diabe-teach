@@ -41,7 +41,7 @@ import {
   CURRICULUM_PACK_MODEL_NAME,
   CURRICULUM_PACKS_COLLECTION,
   curriculumPackSchema,
-} from "../src/adapters/outbound/curriculum-pack.schema.js";
+} from "../src/adapters/outbound/mongo/curriculum-pack.schema.js";
 import { DIABE_TEACH_PACK } from "../src/domain/curriculum-pack/diabe-teach-pack.js";
 
 const DEV_PORT = Number(process.env.DEV_LOCAL_PORT || 8888);

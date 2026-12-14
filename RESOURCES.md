@@ -11,7 +11,7 @@
 - [Specification: OpenAPI 3.1.0 Specification](https://spec.openapis.org/oas/v3.1.0)
   Official OAS 3.1.0 standard. Use for: `operationId`, `securitySchemes` (`ApiKeyAuth`, `BearerAuth`), and path parameter schemas in `docs/api/openapi.yaml`.
 - [Documentation: MongoDB Node.js Driver Connection Pooling in Serverless](https://www.mongodb.com/docs/drivers/node/current/fundamentals/connection/)
-  Official MongoDB guide on reusing `MongoClient` promises across warm AWS Lambda / Netlify Function containers. Use for: `src/adapters/outbound/mongo-client-singleton.ts`.
+  Official MongoDB guide on reusing `MongoClient` promises across warm AWS Lambda / Netlify Function containers. Use for: `src/adapters/outbound/mongo/mongo-client-singleton.ts`.
 
 ## Knowledge: React web app (`web/`)
 

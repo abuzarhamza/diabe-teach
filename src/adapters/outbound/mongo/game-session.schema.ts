@@ -1,5 +1,5 @@
 import { Schema } from "mongoose";
-import { PHASE_ORDER } from "../../domain/game-session/game-session.types.js";
+import { PHASE_ORDER } from "../../../domain/game-session/game-session.types.js";
 
 export const GAME_SESSION_MODEL_NAME = "GameSession";
 export const GAME_SESSIONS_COLLECTION = "game_sessions";

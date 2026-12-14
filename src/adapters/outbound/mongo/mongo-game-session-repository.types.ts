@@ -3,7 +3,7 @@ import type {
   ChainVerdict,
   GridCoord,
   PeerVote,
-} from "../../domain/game-session/concept-chain.js";
+} from "../../../domain/game-session/concept-chain.js";
 import type {
   AdjudicationMode,
   AssessmentStage,
@@ -12,7 +12,7 @@ import type {
   PhaseIdentifier,
   SessionMode,
   SessionTimerConfig,
-} from "../../domain/game-session/game-session.types.js";
+} from "../../../domain/game-session/game-session.types.js";
 
 export interface ParticipantDocument {
   participantId: string;

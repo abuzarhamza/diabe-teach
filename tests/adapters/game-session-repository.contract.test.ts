@@ -4,7 +4,7 @@ import type { RoundBoard } from "../../src/domain/game-session/round-board.types
 import mongoose from "mongoose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { InMemoryGameSessionRepository } from "../../src/adapters/outbound/in-memory-game-session-repository.js";
-import { MongoGameSessionRepository } from "../../src/adapters/outbound/mongo-game-session-repository.js";
+import { MongoGameSessionRepository } from "../../src/adapters/outbound/mongo/mongo-game-session-repository.js";
 import { PostgresGameSessionRepository } from "../../src/adapters/outbound/postgres/postgres-game-session-repository.js";
 import { DIABE_TEACH_PACK } from "../../src/domain/curriculum-pack/diabe-teach-pack.js";
 import { ConcurrentUpdateConflictError } from "../../src/domain/errors/domain-errors.js";

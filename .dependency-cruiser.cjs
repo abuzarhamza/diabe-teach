@@ -38,24 +38,24 @@ module.exports = {
       to: { path: "^src/adapters/inbound/" },
     },
     {
-      name: "mongodb-isolated-to-outbound-adapters",
+      name: "mongodb-isolated-to-mongo-adapter",
       comment:
-        "The mongodb/mongoose driver and mongo-client-singleton may only be imported inside Outbound Adapters (src/adapters/outbound).",
+        "The mongodb/mongoose driver and mongo-client-singleton may only be imported inside the MongoDB Outbound Adapter (src/adapters/outbound/mongo).",
       severity: "error",
       from: {
-        pathNot: "^src/adapters/outbound/",
+        pathNot: "^src/adapters/outbound/mongo/",
       },
       to: {
-        path: "(node_modules/(mongodb|mongoose)|^src/adapters/outbound/mongo-client-singleton)",
+        path: "(node_modules/(mongodb|mongoose)|^src/adapters/outbound/mongo/mongo-client-singleton)",
       },
     },
     {
-      name: "postgres-isolated-to-outbound-adapters",
+      name: "postgres-isolated-to-postgres-adapter",
       comment:
-        "Drizzle (drizzle-orm, drizzle-kit), the Postgres drivers (pg, @neondatabase/serverless, @electric-sql/pglite) and the Netlify Database packages (@netlify/database, @netlify/database-dev) may only be imported inside Outbound Adapters (src/adapters/outbound).",
+        "Drizzle (drizzle-orm, drizzle-kit), the Postgres drivers (pg, @neondatabase/serverless, @electric-sql/pglite) and the Netlify Database packages (@netlify/database, @netlify/database-dev) may only be imported inside the PostgreSQL Outbound Adapter (src/adapters/outbound/postgres).",
       severity: "error",
       from: {
-        pathNot: "^src/adapters/outbound/",
+        pathNot: "^src/adapters/outbound/postgres/",
       },
       to: {
         path: "node_modules/(drizzle-orm|drizzle-kit|pg|pg-pool|@neondatabase/serverless|@electric-sql/pglite|@netlify/database|@netlify/database-dev)/",

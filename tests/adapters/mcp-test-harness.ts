@@ -39,7 +39,9 @@ export function createInMemoryMcpDependencies(): {
   });
   const clock = new FakeClock(new Date("2026-12-11T10:00:00.000Z"));
   const capabilityTokens = new HmacCapabilityTokenAdapter(TEST_CAPABILITY_SECRET);
-  const accountTokens = new HmacAccountTokenAdapter(TEST_ACCOUNT_SECRET);
+  // Expiry is checked against the same fixed clock the tokens are signed with,
+  // so these tests do not start failing once the wall clock passes it.
+  const accountTokens = new HmacAccountTokenAdapter(TEST_ACCOUNT_SECRET, clock);
 
   const deps: McpServerDependencies = {
     packRepo: new InMemoryCurriculumPackRepository(),

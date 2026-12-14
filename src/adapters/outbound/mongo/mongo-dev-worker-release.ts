@@ -1,6 +1,6 @@
-import type { LoggerPort } from "../../application/ports/logger.port.js";
+import type { LoggerPort } from "../../../application/ports/logger.port.js";
 import { isMainThread } from "node:worker_threads";
-import { SilentLogger } from "../../application/services/silent-logger.js";
+import { SilentLogger } from "../../../application/services/silent-logger.js";
 import { MongoConnectionManager } from "./mongo-client-singleton.js";
 
 /**

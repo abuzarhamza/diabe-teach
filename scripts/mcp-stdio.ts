@@ -2,7 +2,7 @@ import type { McpServerDependencies } from "../src/adapters/inbound/mcp/mcp-serv
 import { pathToFileURL } from "node:url";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { createDiabeTeachMcpServer } from "../src/adapters/inbound/mcp/create-mcp-server.js";
-import { MongoConnectionManager } from "../src/adapters/outbound/mongo-client-singleton.js";
+import { MongoConnectionManager } from "../src/adapters/outbound/mongo/mongo-client-singleton.js";
 import { AppRuntime } from "../src/app-runtime.js";
 
 function toMcpDependencies(env: NodeJS.ProcessEnv): McpServerDependencies {

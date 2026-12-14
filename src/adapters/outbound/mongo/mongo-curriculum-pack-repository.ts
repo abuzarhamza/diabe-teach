@@ -1,7 +1,7 @@
 import type { Connection, Model } from "mongoose";
-import type { CurriculumPackRepositoryPort } from "../../application/ports/curriculum-pack-repository.port.js";
-import type { LoggerPort } from "../../application/ports/logger.port.js";
-import type { PackId } from "../../domain/curriculum-pack/pack-id.js";
+import type { CurriculumPackRepositoryPort } from "../../../application/ports/curriculum-pack-repository.port.js";
+import type { LoggerPort } from "../../../application/ports/logger.port.js";
+import type { PackId } from "../../../domain/curriculum-pack/pack-id.js";
 import type {
   CurriculumPackCollectionLike,
   CurriculumPackDocument,
@@ -9,8 +9,9 @@ import type {
   MongoCurriculumPackConnectionConfig,
   MongoCurriculumPackRepositoryOptions,
 } from "./mongo-curriculum-pack-repository.types.js";
-import { SilentLogger } from "../../application/services/silent-logger.js";
-import { CurriculumPack } from "../../domain/curriculum-pack/curriculum-pack.js";
+import { SilentLogger } from "../../../application/services/silent-logger.js";
+import { CurriculumPack } from "../../../domain/curriculum-pack/curriculum-pack.js";
+import { PackVersionOrder } from "../pack-version-order.js";
 import {
   CURRICULUM_PACK_MODEL_NAME,
   CURRICULUM_PACKS_COLLECTION,
@@ -18,7 +19,6 @@ import {
   DEFAULT_MONGODB_DB_NAME,
 } from "./curriculum-pack.schema.js";
 import { MongoConnectionManager } from "./mongo-client-singleton.js";
-import { PackVersionOrder } from "./pack-version-order.js";
 
 export {
   CURRICULUM_PACK_MODEL_NAME,
