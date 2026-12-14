@@ -1,9 +1,9 @@
 import type { LikertRating } from "../../src/domain/game-session/game-session.types.js";
 import mongoose from "mongoose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { gameSessionSchema } from "../../src/adapters/outbound/game-session.schema.js";
-import { MongoCurriculumPackRepository } from "../../src/adapters/outbound/mongo-curriculum-pack-repository.js";
-import { MongoGameSessionRepository } from "../../src/adapters/outbound/mongo-game-session-repository.js";
+import { gameSessionSchema } from "../../src/adapters/outbound/mongo/game-session.schema.js";
+import { MongoCurriculumPackRepository } from "../../src/adapters/outbound/mongo/mongo-curriculum-pack-repository.js";
+import { MongoGameSessionRepository } from "../../src/adapters/outbound/mongo/mongo-game-session-repository.js";
 import { SessionPackLoader } from "../../src/application/services/session-pack-loader.js";
 import { CurriculumPack } from "../../src/domain/curriculum-pack/curriculum-pack.js";
 import { DIABE_TEACH_PACK } from "../../src/domain/curriculum-pack/diabe-teach-pack.js";

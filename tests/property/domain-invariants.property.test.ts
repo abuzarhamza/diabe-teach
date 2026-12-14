@@ -3,7 +3,7 @@ import type { GridCoord } from "../../src/domain/game-session/concept-chain.js";
 import type { McqAnswerChoice } from "../../src/domain/game-session/game-session.types.js";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { MongoCredentialStripper } from "../../src/adapters/outbound/mongo-credential-stripper.js";
+import { MongoCredentialStripper } from "../../src/adapters/outbound/mongo/mongo-credential-stripper.js";
 import { SeedrandomSeededRandom } from "../../src/adapters/outbound/seedrandom-seeded-random.js";
 import { CohortAnalyticsService } from "../../src/application/services/cohort-analytics-service.js";
 import { LearnerAnalyticsService } from "../../src/application/services/learner-analytics-service.js";

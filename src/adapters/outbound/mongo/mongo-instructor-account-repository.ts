@@ -1,15 +1,15 @@
 import type { Connection, Model } from "mongoose";
-import type { InstructorAccountRepositoryPort } from "../../application/ports/instructor-account-repository.port.js";
-import type { LoggerPort } from "../../application/ports/logger.port.js";
+import type { InstructorAccountRepositoryPort } from "../../../application/ports/instructor-account-repository.port.js";
+import type { LoggerPort } from "../../../application/ports/logger.port.js";
 import type {
   InstructorAccountCollectionLike,
   InstructorAccountDocument,
   MongoInstructorAccountConnectionConfig,
   MongoInstructorAccountRepositoryOptions,
 } from "./mongo-instructor-account-repository.types.js";
-import { SilentLogger } from "../../application/services/silent-logger.js";
-import { EmailAlreadyRegisteredError } from "../../domain/errors/domain-errors.js";
-import { InstructorAccount } from "../../domain/instructor-account/instructor-account.js";
+import { SilentLogger } from "../../../application/services/silent-logger.js";
+import { EmailAlreadyRegisteredError } from "../../../domain/errors/domain-errors.js";
+import { InstructorAccount } from "../../../domain/instructor-account/instructor-account.js";
 import { DEFAULT_MONGODB_DB_NAME } from "./curriculum-pack.schema.js";
 import {
   INSTRUCTOR_ACCOUNT_MODEL_NAME,

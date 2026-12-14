@@ -62,7 +62,7 @@ ADR-0003's `concept_chain` database name applies to **MongoDB only**. For Postgr
 
 ### 9. Boundaries, logs and data protection
 
-- The dependency-cruiser rule `postgres-isolated-to-outbound-adapters` allows `drizzle-orm`, `drizzle-kit`, `pg`, `pg-pool`, `@neondatabase/serverless`, `@electric-sql/pglite`, `@netlify/database` and `@netlify/database-dev` only in `src/adapters/outbound/`.
+- The dependency-cruiser rule `postgres-isolated-to-postgres-adapter` allows `drizzle-orm`, `drizzle-kit`, `pg`, `pg-pool`, `@neondatabase/serverless`, `@electric-sql/pglite`, `@netlify/database` and `@netlify/database-dev` only in `src/adapters/outbound/postgres/`. Its twin `mongodb-isolated-to-mongo-adapter` keeps `mongodb` / `mongoose` in `src/adapters/outbound/mongo/` (mongo-adapter-folder 01, 2026-12-13).
 - `PostgresCredentialStripper` removes `postgres(ql)://user:password@` from logged errors, after the MongoDB stripper, and `postgresUrl`, `databaseUrl` and `url` are logger redact keys. The connection manager never logs the URL.
 - Deploy previews must not receive copies of production learner data: preview database branching is turned off, or previews run on MongoDB (Q11; confirmed in ticket 08). Netlify Database's free-plan limits (5 GB, 48 compute units, sleep after 5 minutes) are accepted for the trial.
 

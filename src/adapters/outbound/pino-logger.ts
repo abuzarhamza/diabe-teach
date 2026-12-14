@@ -3,7 +3,7 @@ import type { LogFields, LoggerPort, LogLevel } from "../../application/ports/lo
 import type { PinoLoggerOptions, PrettyStreamFactory } from "./pino-logger.types.js";
 import { createRequire } from "node:module";
 import { pino } from "pino";
-import { MongoCredentialStripper } from "./mongo-credential-stripper.js";
+import { MongoCredentialStripper } from "./mongo/mongo-credential-stripper.js";
 import { PostgresCredentialStripper } from "./postgres/postgres-credential-stripper.js";
 
 export const LOG_SERVICE_NAME = "diabe-teach-api";

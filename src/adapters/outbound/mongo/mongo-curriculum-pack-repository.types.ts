@@ -1,4 +1,4 @@
-import type { CurriculumPackProps } from "../../domain/curriculum-pack/curriculum-pack.types.js";
+import type { CurriculumPackProps } from "../../../domain/curriculum-pack/curriculum-pack.types.js";
 
 /**
  * One stored Pack Version. Versions registered since version lookup existed

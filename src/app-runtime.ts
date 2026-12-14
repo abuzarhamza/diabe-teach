@@ -16,10 +16,10 @@ import { HmacCapabilityTokenAdapter } from "./adapters/outbound/hmac-capability-
 import {
   DEFAULT_MONGODB_DB_NAME,
   MongoCurriculumPackRepository,
-} from "./adapters/outbound/mongo-curriculum-pack-repository.js";
-import { MongoDevWorkerRelease } from "./adapters/outbound/mongo-dev-worker-release.js";
-import { MongoGameSessionRepository } from "./adapters/outbound/mongo-game-session-repository.js";
-import { MongoInstructorAccountRepository } from "./adapters/outbound/mongo-instructor-account-repository.js";
+} from "./adapters/outbound/mongo/mongo-curriculum-pack-repository.js";
+import { MongoDevWorkerRelease } from "./adapters/outbound/mongo/mongo-dev-worker-release.js";
+import { MongoGameSessionRepository } from "./adapters/outbound/mongo/mongo-game-session-repository.js";
+import { MongoInstructorAccountRepository } from "./adapters/outbound/mongo/mongo-instructor-account-repository.js";
 import { PinoLogger } from "./adapters/outbound/pino-logger.js";
 import {
   DEFAULT_POSTGRES_POOL_OPTIONS,

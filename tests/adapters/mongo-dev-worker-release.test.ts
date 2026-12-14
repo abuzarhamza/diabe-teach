@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MongoConnectionManager } from "../../src/adapters/outbound/mongo-client-singleton.js";
-import { MongoDevWorkerRelease } from "../../src/adapters/outbound/mongo-dev-worker-release.js";
+import { MongoConnectionManager } from "../../src/adapters/outbound/mongo/mongo-client-singleton.js";
+import { MongoDevWorkerRelease } from "../../src/adapters/outbound/mongo/mongo-dev-worker-release.js";
 
 describe("mongoDevWorkerRelease.afterInvocation", () => {
   afterEach(() => {
