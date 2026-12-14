@@ -1,8 +1,8 @@
-import type { CurriculumPackDocument } from "../src/adapters/outbound/mongo-curriculum-pack-repository.types.js";
+import type { CurriculumPackDocument } from "../src/adapters/outbound/mongo/mongo-curriculum-pack-repository.types.js";
 import type { CurriculumPack } from "../src/domain/curriculum-pack/curriculum-pack.js";
-import { DEFAULT_MONGODB_DB_NAME } from "../src/adapters/outbound/curriculum-pack.schema.js";
-import { MongoConnectionManager } from "../src/adapters/outbound/mongo-client-singleton.js";
-import { MongoCurriculumPackRepository } from "../src/adapters/outbound/mongo-curriculum-pack-repository.js";
+import { DEFAULT_MONGODB_DB_NAME } from "../src/adapters/outbound/mongo/curriculum-pack.schema.js";
+import { MongoConnectionManager } from "../src/adapters/outbound/mongo/mongo-client-singleton.js";
+import { MongoCurriculumPackRepository } from "../src/adapters/outbound/mongo/mongo-curriculum-pack-repository.js";
 import { AppRuntime } from "../src/app-runtime.js";
 import { DIABE_TEACH_PACK } from "../src/domain/curriculum-pack/diabe-teach-pack.js";
 

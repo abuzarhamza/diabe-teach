@@ -1,9 +1,9 @@
-import type { InstructorAccountRepositoryPort } from "../../src/application/ports/instructor-account-repository.port.js";
+import type { InstructorAccountRepositoryPort } from "../../src/application/ports/outbound/persistence/instructor-account-repository.port.js";
 import mongoose from "mongoose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Argon2PasswordHasher } from "../../src/adapters/outbound/argon2-password-hasher.js";
 import { InMemoryInstructorAccountRepository } from "../../src/adapters/outbound/in-memory-instructor-account-repository.js";
-import { MongoInstructorAccountRepository } from "../../src/adapters/outbound/mongo-instructor-account-repository.js";
+import { MongoInstructorAccountRepository } from "../../src/adapters/outbound/mongo/mongo-instructor-account-repository.js";
 import { PostgresInstructorAccountRepository } from "../../src/adapters/outbound/postgres/postgres-instructor-account-repository.js";
 import { instructorAccounts } from "../../src/adapters/outbound/postgres/schema.js";
 import { EmailAlreadyRegisteredError } from "../../src/domain/errors/domain-errors.js";

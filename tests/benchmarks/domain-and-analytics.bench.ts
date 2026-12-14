@@ -1,7 +1,7 @@
 import type { GridCoord } from "../../src/domain/game-session/concept-chain.js";
 import type { McqAnswerChoice } from "../../src/domain/game-session/game-session.types.js";
 import type { RoundBoard } from "../../src/domain/game-session/round-board.types.js";
-import { bench, describe } from "vitest";
+import { describe, it } from "vitest";
 import { SeedrandomSeededRandom } from "../../src/adapters/outbound/seedrandom-seeded-random.js";
 import { CohortAnalyticsService } from "../../src/application/services/cohort-analytics-service.js";
 import { DIABE_TEACH_PACK } from "../../src/domain/curriculum-pack/diabe-teach-pack.js";
@@ -74,27 +74,31 @@ function sessionInChainMapping(learnerCount: number): { session: GameSession; le
 const CHAIN_PATHS = snakePaths(20, 6);
 
 describe("boardDealer.deal", () => {
-  bench("deal a 7×7 (49-card) DIABE_TEACH_PACK board with a fixed seed", () => {
-    dealBoard(1);
+  it("deal a 7×7 (49-card) DIABE_TEACH_PACK board with a fixed seed", async ({ bench }) => {
+    await bench("deal", () => {
+      dealBoard(1);
+    }).run();
   });
 });
 
 describe("gameSession + ConceptChain", () => {
-  bench("validate and record 20 Chebyshev-8 Concept Chains on a 7×7 board", () => {
-    const { session, learnerIds } = sessionInChainMapping(5);
-    CHAIN_PATHS.forEach((path, idx) => {
-      ChainTopology.assertValid(path, MIN_CHAIN_LENGTH);
-      session.addChain(
-        ConceptChain.create({
-          participantId: learnerIds[idx % learnerIds.length]!,
-          roundNumber: 1,
-          path,
-          keywordIds: [],
-          narrativeExplanation: `Chain ${idx}`,
-        }),
-        NOW,
-      );
-    });
+  it("validate and record 20 Chebyshev-8 Concept Chains on a 7×7 board", async ({ bench }) => {
+    await bench("validate and record", () => {
+      const { session, learnerIds } = sessionInChainMapping(5);
+      CHAIN_PATHS.forEach((path, idx) => {
+        ChainTopology.assertValid(path, MIN_CHAIN_LENGTH);
+        session.addChain(
+          ConceptChain.create({
+            participantId: learnerIds[idx % learnerIds.length]!,
+            roundNumber: 1,
+            path,
+            keywordIds: [],
+            narrativeExplanation: `Chain ${idx}`,
+          }),
+          NOW,
+        );
+      });
+    }).run();
   });
 });
 
@@ -125,7 +129,9 @@ describe("cohortAnalyticsService.buildSummary", () => {
   });
   const analytics = new CohortAnalyticsService();
 
-  bench("30-learner Board Neglect Heatmap, pre/posttest means and Chain Diversity Index", () => {
-    analytics.buildSummary(session, DIABE_TEACH_PACK);
+  it("30-learner Board Neglect Heatmap, pre/posttest means and Chain Diversity Index", async ({ bench }) => {
+    await bench("buildSummary", () => {
+      analytics.buildSummary(session, DIABE_TEACH_PACK);
+    }).run();
   });
 });

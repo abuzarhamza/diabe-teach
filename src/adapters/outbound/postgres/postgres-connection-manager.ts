@@ -1,4 +1,4 @@
-import type { LoggerPort } from "../../../application/ports/logger.port.js";
+import type { LoggerPort } from "../../../application/ports/outbound/logger.port.js";
 import type { PostgresPoolOptions } from "./postgres-connection-manager.types.js";
 import type { PostgresDatabase } from "./postgres-database.types.js";
 import { drizzle } from "drizzle-orm/node-postgres";

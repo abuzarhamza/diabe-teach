@@ -3,7 +3,7 @@ import type {
   AccountTokenVerifierPort,
   IssuedAccountToken,
   VerifiedAccount,
-} from "../../application/ports/account-token.port.js";
+} from "../../application/ports/outbound/account-token.port.js";
 
 /**
  * In-memory Account Tokens for tests and for local development without an

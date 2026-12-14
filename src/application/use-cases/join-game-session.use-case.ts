@@ -1,12 +1,12 @@
-import type { CapabilityTokenSignerPort } from "../ports/capability-token.port.js";
-import type { GameSessionRepositoryPort } from "../ports/game-session-repository.port.js";
 import type {
   JoinGameSessionCommand,
   JoinGameSessionDependencies,
   JoinGameSessionResult,
   JoinGameSessionUseCasePort,
-} from "../ports/join-game-session.port.js";
-import type { LoggerPort } from "../ports/logger.port.js";
+} from "../ports/inbound/join-game-session.port.js";
+import type { CapabilityTokenSignerPort } from "../ports/outbound/capability-token.port.js";
+import type { LoggerPort } from "../ports/outbound/logger.port.js";
+import type { GameSessionRepositoryPort } from "../ports/outbound/persistence/game-session-repository.port.js";
 import { RoomCodeNotFoundError, SoloSessionNotJoinableError } from "../../domain/errors/domain-errors.js";
 import { RoomCode } from "../../domain/game-session/room-code.js";
 import { PublicSessionStateProjector } from "../dtos/public-session-state-projector.js";

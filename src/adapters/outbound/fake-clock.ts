@@ -1,4 +1,4 @@
-import type { ClockPort } from "../../application/ports/clock.port.js";
+import type { ClockPort } from "../../application/ports/outbound/clock.port.js";
 
 export class FakeClock implements ClockPort {
   #currentMs: number;

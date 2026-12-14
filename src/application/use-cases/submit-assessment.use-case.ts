@@ -5,8 +5,6 @@ import type {
   AssessmentAttempt,
   McqAnswerChoice,
 } from "../../domain/game-session/game-session.types.js";
-import type { GameSessionRepositoryPort } from "../ports/game-session-repository.port.js";
-import type { LoggerPort } from "../ports/logger.port.js";
 import type {
   PosttestSubmissionResult,
   PretestSubmissionReceipt,
@@ -15,7 +13,9 @@ import type {
   SubmitAssessmentDependencies,
   SubmitAssessmentResult,
   SubmitAssessmentUseCasePort,
-} from "../ports/submit-assessment.port.js";
+} from "../ports/inbound/submit-assessment.port.js";
+import type { LoggerPort } from "../ports/outbound/logger.port.js";
+import type { GameSessionRepositoryPort } from "../ports/outbound/persistence/game-session-repository.port.js";
 import {
   AssessmentIncompleteError,
   ForbiddenRoleError,

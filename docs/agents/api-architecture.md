@@ -20,7 +20,10 @@ src/
 │   ├── instructor-account/   InstructorAccount, AccountEmail, AccountPasswordPolicy
 │   └── errors/               domain-errors.ts (+ .types.ts)
 ├── application/
-│   ├── ports/*.port.ts       Inbound (use-case command/result) and outbound port contracts
+│   ├── ports/
+│   │   ├── inbound/*.port.ts            use-case command/result contracts; HTTP routes and MCP tools call these
+│   │   └── outbound/*.port.ts           what outbound adapters implement (clock, tokens, logger, ...)
+│   │       └── persistence/*.port.ts    the three repositories (a mongo/ and a postgres/ implementation each)
 │   ├── use-cases/*.use-case.ts
 │   ├── services/             SessionPackLoader, GameSessionUpdateRetrier, pack validator
 │   └── dtos/                 *.dto.ts contracts + projector classes (role-aware redaction)
@@ -49,8 +52,9 @@ netlify/functions/
 - `src/domain/` imports only `src/domain/` (no npm packages, no `node:*`). Time and randomness come in as values or ports.
 - `src/application/` imports only `src/application/` and `src/domain/`.
 - `src/adapters/inbound/` and `src/adapters/outbound/` never import each other.
-- `mongodb` / `mongoose` and `mongo-client-singleton` only inside `src/adapters/outbound/`.
-- `drizzle-orm`, `drizzle-kit`, `pg`, `pg-pool`, `@neondatabase/serverless`, `@electric-sql/pglite`, `@netlify/database` and `@netlify/database-dev` only inside `src/adapters/outbound/` (rule `postgres-isolated-to-outbound-adapters`). `tests/`, `scripts/` and `drizzle.config.ts` are not cruised.
+- `src/adapters/outbound/` and `src/application/ports/outbound/` never import `src/application/ports/inbound/` (rules `outbound-adapters-never-import-inbound-ports`, `outbound-ports-never-import-inbound-ports`): the dependency runs inbound → outbound only. Inbound ports may import outbound ports (their `…Dependencies` interfaces list the repositories, clock and tokens a use case needs).
+- `mongodb` / `mongoose` and `mongo-client-singleton` only inside `src/adapters/outbound/mongo/` (rule `mongodb-isolated-to-mongo-adapter`).
+- `drizzle-orm`, `drizzle-kit`, `pg`, `pg-pool`, `@neondatabase/serverless`, `@electric-sql/pglite`, `@netlify/database` and `@netlify/database-dev` only inside `src/adapters/outbound/postgres/` (rule `postgres-isolated-to-postgres-adapter`). `tests/`, `scripts/` and `drizzle.config.ts` are not cruised.
 - Nothing under `src/domain|application|adapters` imports `src/app-runtime*`.
 - `@netlify/functions` only under `netlify/functions/`, never `src/`.
 - No circular imports.
@@ -61,13 +65,13 @@ The composition roots are `src/app-runtime.ts`, the handler files under `netlify
 
 - Domain aggregates/value objects, use cases, projectors, application services and outbound adapters are classes (`CurriculumPack`, `GameSession`, `InstructorAccount`, `*UseCase`, `Mongo*Repository`, `Postgres*Repository`, `InMemory*Repository`, `Hmac*TokenAdapter`, `AppRuntime`, ...).
 - The HTTP side is **not** class-based: route handlers are factory functions (`create<Route>Handler(deps?)`) and middlewares are functions returning middy `MiddlewareObj`s.
-- Keep `interface`/`type` contracts in their own files in domain, application and outbound: `*.types.ts`, `application/ports/*.port.ts`, `application/dtos/*.dto.ts`, `adapters/outbound/*.types.ts`. Known exceptions: middleware option types live in the middleware file (`auth.middleware.ts`), and some handlers declare their `*HandlerDependencies` interface inline.
+- Keep `interface`/`type` contracts in their own files in domain, application and outbound: `*.types.ts`, `application/ports/{inbound,outbound,outbound/persistence}/*.port.ts`, `application/dtos/*.dto.ts`, `adapters/outbound/*.types.ts`. Known exceptions: middleware option types live in the middleware file (`auth.middleware.ts`), and some handlers declare their `*HandlerDependencies` interface inline.
 
 ## 2. Domain and application
 
 - **Aggregates**: `GameSession` (participants, rounds, chains, verdicts, assessments, survey, phase state machine, pinned `packVersion`), `CurriculumPack` (identified by `PackId` + `version`; system/archived flags, `createdBy`), `InstructorAccount` (email, password hash, sign-in lock).
 - Domain code returns values or throws `DomainError` subclasses (`src/domain/errors/domain-errors.ts`), never HTTP status codes.
-- **Outbound ports** (`src/application/ports/`): `CurriculumPackRepositoryPort`, `GameSessionRepositoryPort`, `InstructorAccountRepositoryPort`, `CapabilityTokenPort` / `CapabilityTokenSignerPort`, `AccountTokenSignerPort` / `AccountTokenVerifierPort`, `PasswordHasherPort`, `ClockPort`, `WriteConflictBackoffPort`, `IdGeneratorPort`, `SeededRandomPort` / `BoardSeedGeneratorPort`, `LoggerPort`. There is no narrative-adjudicator or event-publisher port.
+- **Outbound ports** (`src/application/ports/outbound/`; the three repositories in `outbound/persistence/`): `CurriculumPackRepositoryPort`, `GameSessionRepositoryPort`, `InstructorAccountRepositoryPort`, `CapabilityTokenPort` / `CapabilityTokenSignerPort`, `AccountTokenSignerPort` / `AccountTokenVerifierPort`, `PasswordHasherPort`, `ClockPort`, `WriteConflictBackoffPort`, `IdGeneratorPort`, `SeededRandomPort` / `BoardSeedGeneratorPort`, `LoggerPort`. There is no narrative-adjudicator or event-publisher port.
 - **Role-aware projection**: `curriculum-pack-projector.ts` and `public-session-state-projector.ts` strip answers (`correctIndex`, `explanation`) and private state unless the caller's token allows it. Never mutate the aggregate to hide fields.
 - **Pack Version pinning** (ADR-0007): sessions store `packVersion`; `SessionPackLoader` loads the pinned version and falls back to the latest one for old sessions.
 
@@ -119,7 +123,8 @@ Every `/api/v1` route uses this one middy chain. `before` steps run in this orde
   - `getProductionDependencies` caches that wiring per warm container;
   - `setProductionDependencies` lets tests swap it.
 - Many `ProductionDependencies` fields are optional, and handlers force them with `!`. A missing dependency therefore fails at runtime, not at compile time (environment backlog, 2026-11-19).
-- MongoDB goes through mongoose (`*.schema.ts`), with `MongoConnectionManager` in `mongo-client-singleton.ts` caching the connection.
+- Each store's adapter has its own folder: `src/adapters/outbound/mongo/` and `src/adapters/outbound/postgres/`. Store-neutral adapters (clock, tokens, logger, YAML config loader, in-memory repositories, `pack-version-order`) stay in `src/adapters/outbound/`.
+- MongoDB goes through mongoose (`src/adapters/outbound/mongo/*.schema.ts`), with `MongoConnectionManager` in `mongo/mongo-client-singleton.ts` caching the connection.
 - `DATABASE_PROVIDER` (`mongo` by default, or `postgres` with `DATABASE_URL` / `NETLIFY_DB_URL`) picks the store behind the three repositories; nothing else differs. With `postgres`, `AppRuntime` builds `Postgres*Repository` (one of each per runtime; no MongoDB connection) over `PostgresConnectionManager` (`src/adapters/outbound/postgres/`), which caches one Drizzle database and `pg` Pool per URL and is the one place the driver is chosen. Repositories take a function returning the current database, so they survive a pool being ended and reopened. Under `netlify dev` the pool has one connection, and `PostgresDevWorkerRelease` ends it after each invocation, like the Mongo release. `PostgresCredentialStripper` cleans logged errors, and `postgresUrl`, `databaseUrl` and `url` are redacted keys.
 - Postgres schema (ADR-0010): `src/adapters/outbound/postgres/schema.ts`, 22 tables, plain columns (no JSONB), `text` ids, `timestamptz`, enums for closed unions, a `position` column wherever list order is observable, `text[]` for short plain-string lists, `has_*` flags or a nullable count (`pack_versions.calibration_board_row_count`) for absent vs empty. Name every column explicitly in `snake_case`. Child tables cascade to their own aggregate's parent only; there are no foreign keys between sessions, packs and accounts. Lookups by a value containing a NUL byte return "not found" without querying (Postgres `text` rejects `\u0000`). Drizzle is pinned at `1.0.0-rc.6`; adapters take the generic `PostgresDatabase` type and use the query builder.
 - Changing the Postgres schema: edit `schema.ts`, run `npm run db:generate -- --name <what>` (needs no database), and commit the new folder in `drizzle/migrations/`. Tests and `dev:local:postgres` apply the folder with Drizzle's migrator. The deployed build step (`drizzle-kit migrate` only when `DATABASE_PROVIDER=postgres`) and the deployed driver are postgres-adapter tickets 08 and 01, not built yet: until then Postgres runs locally and in tests only.
@@ -132,7 +137,7 @@ Every `/api/v1` route uses this one middy chain. `before` steps run in this orde
 ## 5. How to add a route
 
 1. **Domain**: add the behaviour to the aggregate. Add any new error as a `DomainError` subclass in `domain-errors.ts`.
-2. **Application**: add the command/result contract in `src/application/ports/<name>.port.ts`, and the use case class in `src/application/use-cases/<name>.use-case.ts`. It depends only on ports.
+2. **Application**: add the command/result contract in `src/application/ports/inbound/<name>.port.ts`, and the use case class in `src/application/use-cases/<name>.use-case.ts`. It depends only on ports.
 3. **Outbound**: if the use case needs a new port method, implement it in **all three** adapters (in-memory, Mongo and Postgres), and extend the matching repository contract suite in `tests/adapters/`, which runs against all three (ADR-0010). If the method needs new data on Postgres, change `schema.ts` and generate a migration (`npm run db:generate`).
 4. **Handler**: create `netlify/functions/<area>/<route>.ts` following the handler shape above. Choose `bearerScheme` (`BearerAuth` / `AccountAuth` / `BearerOrAccountAuth` / `none`) and set `tokenRequired: true` if the route must refuse anonymous callers.
 5. **Entrypoint**: create `netlify/functions/<route>.ts` that re-exports `lambdaHandler` and `create<Route>Handler`, declares `config = { path, method }`, and ends with `export default wrapLambdaHandler(lambdaHandler, config);` (a test checks every route file does this). **Do not add a `netlify.toml` redirect** (a test refuses any `/api/v1` redirect).
@@ -167,7 +172,7 @@ See `.scratch/structured-logging/spec.md` and the research note `.scratch/resear
 
 ### Port and adapters
 
-- **`LoggerPort`** (`src/application/ports/logger.port.ts`): outbound port with `debug`, `info`, `warn` and `error` taking `(fields: LogFields, msg: string)`, plus `child(fields)` returning a logger that attaches those fields to every line. Domain code (`src/domain/`) never imports a logger; application use cases and services depend only on `LoggerPort`.
+- **`LoggerPort`** (`src/application/ports/outbound/logger.port.ts`): outbound port with `debug`, `info`, `warn` and `error` taking `(fields: LogFields, msg: string)`, plus `child(fields)` returning a logger that attaches those fields to every line. Domain code (`src/domain/`) never imports a logger; application use cases and services depend only on `LoggerPort`.
 - **`PinoLogger`** (`src/adapters/outbound/pino-logger.ts`): production adapter backed by `pino`, writing one JSON object per line synchronously to stdout (`pino.destination({ dest: 1, sync: true })`), with no worker-thread transports. Every line carries `level` (as a string label: `"debug"`, `"info"`, `"warn"`, `"error"`), `time`, `msg`, and `service: "diabe-teach-api"` (`pid` and `hostname` are omitted). Under `NETLIFY_DEV=true` with pretty mode enabled, it loads `pino-pretty` dynamically via `createRequire` as an in-process synchronous stream (`pretty({ sync: true, colorize })`) and falls back to JSON if `pino-pretty` is absent.
 - **`SilentLogger`** (`src/application/services/silent-logger.ts`): no-op implementation used as the default in `wrapLambdaHandler`, middlewares, use cases and application services so existing unit and handler tests require no logger setup.
 - **`requestLoggerOf(event)`** (`src/adapters/inbound/http/request-logger.ts`): reads the per-invocation child logger from `event.logger` (falling back to `SilentLogger` when a handler is called directly in tests) so route handlers can pass it into use cases and services.
@@ -189,7 +194,7 @@ See `.scratch/structured-logging/spec.md` and the research note `.scratch/resear
 
 - **Call-site rule:** log identifiers (`sessionId`, `packId`, `accountId`, `participantId`, `chainId`, `roundNumber`) and outcomes (`status`, `errorCode`, `durationMs`, `mode`, `from`, `to`, `approved`, `decision`) only. **Never** pass `event`, `headers`, request or response `body`, whole domain objects, Capability Tokens, Account Tokens, `Authorization` headers, passwords, password hashes, teacher emails, learner display names, chain narratives, or MongoDB or Postgres connection strings.
 - **Pino `redact` backstop:** `PinoLogger` configures `redact: { paths: REDACT_PATHS, remove: true }` across 14 sensitive key names (`authorization`, `token`, `accountToken`, `instructorToken`, `participantToken`, `password`, `passwordHash`, `email`, `body`, `mongodbUri`, `uri`, `postgresUrl`, `databaseUrl`, `url`) at depths 0, 1 and 2 (`key`, `*.key`, `*.*.key` — 42 paths total, including `headers.authorization` and `req.headers.authorization`). This is a safety net for accidental nesting up to two objects deep, not permission to log raw objects.
-- **MongoDB credential stripping:** `MongoCredentialStripper.strip(text)` (`src/adapters/outbound/mongo-credential-stripper.ts`) replaces `mongodb(+srv)://<userinfo>@` with `mongodb(+srv)://<redacted>@` in error messages and stacks inside `PinoLogger`'s `err` serializer before any error is written. `PostgresCredentialStripper` (`src/adapters/outbound/postgres/`) then removes `postgres(ql)://user[:password]@` the same way, keeping the host.
+- **MongoDB credential stripping:** `MongoCredentialStripper.strip(text)` (`src/adapters/outbound/mongo/mongo-credential-stripper.ts`) replaces `mongodb(+srv)://<userinfo>@` with `mongodb(+srv)://<redacted>@` in error messages and stacks inside `PinoLogger`'s `err` serializer before any error is written. `PostgresCredentialStripper` (`src/adapters/outbound/postgres/`) then removes `postgres(ql)://user[:password]@` the same way, keeping the host.
 
 ### Event catalogue (Ticket 06)
 

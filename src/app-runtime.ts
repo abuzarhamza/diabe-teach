@@ -4,7 +4,7 @@ import type {
   ProductionDependencies,
   RuntimeEnvConfig,
 } from "./app-runtime.types.js";
-import type { LoggerPort, LogLevel } from "./application/ports/logger.port.js";
+import type { LoggerPort, LogLevel } from "./application/ports/outbound/logger.port.js";
 import { Argon2PasswordHasher } from "./adapters/outbound/argon2-password-hasher.js";
 import { CryptoBoardSeedGenerator } from "./adapters/outbound/crypto-board-seed-generator.js";
 import { CryptoIdGenerator } from "./adapters/outbound/crypto-id-generator.js";
@@ -16,10 +16,10 @@ import { HmacCapabilityTokenAdapter } from "./adapters/outbound/hmac-capability-
 import {
   DEFAULT_MONGODB_DB_NAME,
   MongoCurriculumPackRepository,
-} from "./adapters/outbound/mongo-curriculum-pack-repository.js";
-import { MongoDevWorkerRelease } from "./adapters/outbound/mongo-dev-worker-release.js";
-import { MongoGameSessionRepository } from "./adapters/outbound/mongo-game-session-repository.js";
-import { MongoInstructorAccountRepository } from "./adapters/outbound/mongo-instructor-account-repository.js";
+} from "./adapters/outbound/mongo/mongo-curriculum-pack-repository.js";
+import { MongoDevWorkerRelease } from "./adapters/outbound/mongo/mongo-dev-worker-release.js";
+import { MongoGameSessionRepository } from "./adapters/outbound/mongo/mongo-game-session-repository.js";
+import { MongoInstructorAccountRepository } from "./adapters/outbound/mongo/mongo-instructor-account-repository.js";
 import { PinoLogger } from "./adapters/outbound/pino-logger.js";
 import {
   DEFAULT_POSTGRES_POOL_OPTIONS,

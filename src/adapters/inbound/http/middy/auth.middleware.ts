@@ -3,12 +3,12 @@ import type { APIGatewayProxyEvent } from "aws-lambda";
 import type {
   AccountTokenVerifierPort,
   VerifiedAccount,
-} from "../../../../application/ports/account-token.port.js";
+} from "../../../../application/ports/outbound/account-token.port.js";
 import type {
   CapabilityTokenPort,
   VerifiedCapability,
-} from "../../../../application/ports/capability-token.port.js";
-import type { LoggerPort } from "../../../../application/ports/logger.port.js";
+} from "../../../../application/ports/outbound/capability-token.port.js";
+import type { LoggerPort } from "../../../../application/ports/outbound/logger.port.js";
 import { timingSafeEqual } from "node:crypto";
 import { decodeJwt } from "jose";
 import { UnauthorizedTokenError } from "../../../../domain/errors/domain-errors.js";

@@ -1,10 +1,10 @@
-import type { GameSessionRepositoryPort } from "../ports/game-session-repository.port.js";
 import type {
   GetGameSessionStateDependencies,
   GetGameSessionStateQuery,
   GetGameSessionStateResult,
   GetGameSessionStateUseCasePort,
-} from "../ports/get-game-session-state.port.js";
+} from "../ports/inbound/get-game-session-state.port.js";
+import type { GameSessionRepositoryPort } from "../ports/outbound/persistence/game-session-repository.port.js";
 import { SessionNotFoundError } from "../../domain/errors/domain-errors.js";
 import { SessionId } from "../../domain/game-session/session-id.js";
 import { PublicSessionStateProjector } from "../dtos/public-session-state-projector.js";

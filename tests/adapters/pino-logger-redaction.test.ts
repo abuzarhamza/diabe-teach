@@ -1,10 +1,10 @@
-import type { LoggerPort } from "../../src/application/ports/logger.port.js";
+import type { LoggerPort } from "../../src/application/ports/outbound/logger.port.js";
 import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { Argon2PasswordHasher } from "../../src/adapters/outbound/argon2-password-hasher.js";
 import { HmacAccountTokenAdapter } from "../../src/adapters/outbound/hmac-account-token-adapter.js";
 import { HmacCapabilityTokenAdapter } from "../../src/adapters/outbound/hmac-capability-token-adapter.js";
-import { MongoCredentialStripper } from "../../src/adapters/outbound/mongo-credential-stripper.js";
+import { MongoCredentialStripper } from "../../src/adapters/outbound/mongo/mongo-credential-stripper.js";
 import { PinoLogger, REDACT_PATHS } from "../../src/adapters/outbound/pino-logger.js";
 import { PostgresCredentialStripper } from "../../src/adapters/outbound/postgres/postgres-credential-stripper.js";
 import { AppRuntime } from "../../src/app-runtime.js";

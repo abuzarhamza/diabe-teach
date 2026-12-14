@@ -1,7 +1,7 @@
 import type { GameSession } from "../../domain/game-session/game-session.js";
 import type { LikertRating } from "../../domain/game-session/game-session.types.js";
-import type { GameSessionRepositoryPort } from "../ports/game-session-repository.port.js";
-import type { LoggerPort } from "../ports/logger.port.js";
+import type { LoggerPort } from "../ports/outbound/logger.port.js";
+import type { GameSessionRepositoryPort } from "../ports/outbound/persistence/game-session-repository.port.js";
 import type {
   SubmitPerceptionSurveyCommand,
   SubmitPerceptionSurveyDependencies,

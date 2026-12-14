@@ -1,9 +1,9 @@
 import type { LikertRating } from "../../domain/game-session/game-session.types.js";
-import type { VerifiedCapability } from "../ports/capability-token.port.js";
-import type { CurriculumPackRepositoryPort } from "../ports/curriculum-pack-repository.port.js";
-import type { GameSessionRepositoryPort } from "../ports/game-session-repository.port.js";
-import type { LoggerPort } from "../ports/logger.port.js";
-import type { WriteConflictBackoffPort } from "../ports/write-conflict-backoff.port.js";
+import type { VerifiedCapability } from "../ports/outbound/capability-token.port.js";
+import type { LoggerPort } from "../ports/outbound/logger.port.js";
+import type { CurriculumPackRepositoryPort } from "../ports/outbound/persistence/curriculum-pack-repository.port.js";
+import type { GameSessionRepositoryPort } from "../ports/outbound/persistence/game-session-repository.port.js";
+import type { WriteConflictBackoffPort } from "../ports/outbound/write-conflict-backoff.port.js";
 
 export interface SubmitPerceptionSurveyDependencies {
   readonly sessionRepo: GameSessionRepositoryPort;

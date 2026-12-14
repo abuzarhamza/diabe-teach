@@ -1,14 +1,14 @@
 import type { GameSession } from "../../domain/game-session/game-session.js";
-import type { ClockPort } from "../ports/clock.port.js";
-import type { GameSessionRepositoryPort } from "../ports/game-session-repository.port.js";
-import type { LoggerPort } from "../ports/logger.port.js";
 import type {
   SubmitConceptChainCommand,
   SubmitConceptChainDependencies,
   SubmitConceptChainResult,
   SubmitConceptChainUseCasePort,
   SubmittedChainDto,
-} from "../ports/submit-concept-chain.port.js";
+} from "../ports/inbound/submit-concept-chain.port.js";
+import type { ClockPort } from "../ports/outbound/clock.port.js";
+import type { LoggerPort } from "../ports/outbound/logger.port.js";
+import type { GameSessionRepositoryPort } from "../ports/outbound/persistence/game-session-repository.port.js";
 import {
   ForbiddenRoleError,
   SessionNotFoundError,

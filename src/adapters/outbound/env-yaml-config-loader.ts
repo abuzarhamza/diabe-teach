@@ -10,7 +10,7 @@ import type {
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
-import { DEFAULT_MONGODB_DB_NAME } from "./curriculum-pack.schema.js";
+import { DEFAULT_MONGODB_DB_NAME } from "./mongo/curriculum-pack.schema.js";
 
 export class EnvYamlConfigLoader {
   public static parseYamlString(content: string): EnvYamlConfig {

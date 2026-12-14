@@ -1,5 +1,5 @@
 import type { SQL } from "drizzle-orm";
-import type { GameSessionRepositoryPort } from "../../../application/ports/game-session-repository.port.js";
+import type { GameSessionRepositoryPort } from "../../../application/ports/outbound/persistence/game-session-repository.port.js";
 import type { ChainVerdict, ConceptChainSnapshot, PeerVote } from "../../../domain/game-session/concept-chain.js";
 import type {
   AssessmentAttempt,

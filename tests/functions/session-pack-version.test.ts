@@ -1,5 +1,5 @@
 import type { APIGatewayProxyEvent } from "aws-lambda";
-import type { PosttestSubmissionResult } from "../../src/application/ports/submit-assessment.port.js";
+import type { PosttestSubmissionResult } from "../../src/application/ports/inbound/submit-assessment.port.js";
 import type { CurriculumPack } from "../../src/domain/curriculum-pack/curriculum-pack.js";
 import { describe, expect, it } from "vitest";
 import { createRegisterPackHandler } from "../../netlify/functions/packs/register-pack.js";

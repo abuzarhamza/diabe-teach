@@ -1,6 +1,6 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyResult, Context } from "aws-lambda";
 import type { CreateSessionHandlerDependencies } from "../../../netlify/functions/sessions/create-session.js";
-import type { VerifiedAccount } from "../../../src/application/ports/account-token.port.js";
+import type { VerifiedAccount } from "../../../src/application/ports/outbound/account-token.port.js";
 import { createCreateSessionHandler } from "../../../netlify/functions/sessions/create-session.js";
 import { FakeAccountTokenAdapter } from "../../../src/adapters/outbound/fake-account-token-adapter.js";
 

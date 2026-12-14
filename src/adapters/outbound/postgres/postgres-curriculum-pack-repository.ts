@@ -1,5 +1,5 @@
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import type { CurriculumPackRepositoryPort } from "../../../application/ports/curriculum-pack-repository.port.js";
+import type { CurriculumPackRepositoryPort } from "../../../application/ports/outbound/persistence/curriculum-pack-repository.port.js";
 import type {
   AdjudicationRubric,
   AssessmentQuestion,

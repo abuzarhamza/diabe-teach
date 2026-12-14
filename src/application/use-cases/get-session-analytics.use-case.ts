@@ -1,11 +1,11 @@
-import type { GameSessionRepositoryPort } from "../ports/game-session-repository.port.js";
 import type {
   GetSessionAnalyticsDependencies,
   GetSessionAnalyticsQuery,
   GetSessionAnalyticsResult,
   GetSessionAnalyticsUseCasePort,
-} from "../ports/get-session-analytics.port.js";
-import type { LoggerPort } from "../ports/logger.port.js";
+} from "../ports/inbound/get-session-analytics.port.js";
+import type { LoggerPort } from "../ports/outbound/logger.port.js";
+import type { GameSessionRepositoryPort } from "../ports/outbound/persistence/game-session-repository.port.js";
 import { ForbiddenRoleError, SessionNotFoundError } from "../../domain/errors/domain-errors.js";
 import { SessionId } from "../../domain/game-session/session-id.js";
 import { CapabilitySessionGuard } from "../services/capability-session-guard.js";

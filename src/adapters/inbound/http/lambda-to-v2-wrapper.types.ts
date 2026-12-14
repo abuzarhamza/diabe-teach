@@ -1,4 +1,4 @@
-import type { LoggerPort } from "../../../application/ports/logger.port.js";
+import type { LoggerPort } from "../../../application/ports/outbound/logger.port.js";
 
 /**
  * The part of a Netlify Functions v2 `config` the wrapper needs: the route's

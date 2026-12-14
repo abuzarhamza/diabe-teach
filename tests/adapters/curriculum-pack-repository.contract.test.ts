@@ -1,8 +1,8 @@
-import type { CurriculumPackRepositoryPort } from "../../src/application/ports/curriculum-pack-repository.port.js";
+import type { CurriculumPackRepositoryPort } from "../../src/application/ports/outbound/persistence/curriculum-pack-repository.port.js";
 import mongoose from "mongoose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { InMemoryCurriculumPackRepository } from "../../src/adapters/outbound/in-memory-curriculum-pack-repository.js";
-import { MongoCurriculumPackRepository } from "../../src/adapters/outbound/mongo-curriculum-pack-repository.js";
+import { MongoCurriculumPackRepository } from "../../src/adapters/outbound/mongo/mongo-curriculum-pack-repository.js";
 import { PostgresCurriculumPackRepository } from "../../src/adapters/outbound/postgres/postgres-curriculum-pack-repository.js";
 import { CurriculumPack } from "../../src/domain/curriculum-pack/curriculum-pack.js";
 import { DIABE_TEACH_PACK } from "../../src/domain/curriculum-pack/diabe-teach-pack.js";

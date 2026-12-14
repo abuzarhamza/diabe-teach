@@ -1,5 +1,5 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
-import type { VerifiedAccount } from "../../src/application/ports/account-token.port.js";
+import type { VerifiedAccount } from "../../src/application/ports/outbound/account-token.port.js";
 import { describe, expect, it } from "vitest";
 import { createArchivePackHandler } from "../../netlify/functions/packs/archive-pack.js";
 import { createListPacksHandler } from "../../netlify/functions/packs/list-packs.js";

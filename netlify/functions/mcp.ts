@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { Config, Context } from "@netlify/functions";
 import type { McpServerDependencies } from "../../src/adapters/inbound/mcp/mcp-server.types.js";
-import type { LoggerPort } from "../../src/application/ports/logger.port.js";
+import type { LoggerPort } from "../../src/application/ports/outbound/logger.port.js";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/server";

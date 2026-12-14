@@ -1,12 +1,12 @@
-import type { GameSessionRepositoryPort } from "../ports/game-session-repository.port.js";
 import type {
   ListedChainDto,
   ListRoundChainsDependencies,
   ListRoundChainsQuery,
   ListRoundChainsResult,
   ListRoundChainsUseCasePort,
-} from "../ports/list-round-chains.port.js";
-import type { LoggerPort } from "../ports/logger.port.js";
+} from "../ports/inbound/list-round-chains.port.js";
+import type { LoggerPort } from "../ports/outbound/logger.port.js";
+import type { GameSessionRepositoryPort } from "../ports/outbound/persistence/game-session-repository.port.js";
 import { SessionNotFoundError } from "../../domain/errors/domain-errors.js";
 import { SessionId } from "../../domain/game-session/session-id.js";
 import { CapabilitySessionGuard } from "../services/capability-session-guard.js";

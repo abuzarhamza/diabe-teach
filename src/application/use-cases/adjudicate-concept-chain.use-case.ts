@@ -6,8 +6,8 @@ import type {
   AdjudicateConceptChainResult,
   AdjudicateConceptChainUseCasePort,
   AdjudicatedChainDto,
-} from "../ports/adjudicate-concept-chain.port.js";
-import type { LoggerPort } from "../ports/logger.port.js";
+} from "../ports/inbound/adjudicate-concept-chain.port.js";
+import type { LoggerPort } from "../ports/outbound/logger.port.js";
 import {
   AdjudicationLockedError,
   CannotVoteOnOwnChainError,

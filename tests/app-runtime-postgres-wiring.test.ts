@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { MongoCurriculumPackRepository } from "../src/adapters/outbound/mongo-curriculum-pack-repository.js";
-import { MongoGameSessionRepository } from "../src/adapters/outbound/mongo-game-session-repository.js";
-import { MongoInstructorAccountRepository } from "../src/adapters/outbound/mongo-instructor-account-repository.js";
+import { MongoCurriculumPackRepository } from "../src/adapters/outbound/mongo/mongo-curriculum-pack-repository.js";
+import { MongoGameSessionRepository } from "../src/adapters/outbound/mongo/mongo-game-session-repository.js";
+import { MongoInstructorAccountRepository } from "../src/adapters/outbound/mongo/mongo-instructor-account-repository.js";
 import { PostgresConnectionManager } from "../src/adapters/outbound/postgres/postgres-connection-manager.js";
 import { PostgresCurriculumPackRepository } from "../src/adapters/outbound/postgres/postgres-curriculum-pack-repository.js";
 import { PostgresGameSessionRepository } from "../src/adapters/outbound/postgres/postgres-game-session-repository.js";

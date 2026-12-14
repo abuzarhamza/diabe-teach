@@ -1,11 +1,11 @@
-import type { ClockPort } from "../ports/clock.port.js";
 import type {
   LeaveGameSessionCommand,
   LeaveGameSessionDependencies,
   LeaveGameSessionResult,
   LeaveGameSessionUseCasePort,
-} from "../ports/leave-game-session.port.js";
-import type { LoggerPort } from "../ports/logger.port.js";
+} from "../ports/inbound/leave-game-session.port.js";
+import type { ClockPort } from "../ports/outbound/clock.port.js";
+import type { LoggerPort } from "../ports/outbound/logger.port.js";
 import { ForbiddenRoleError } from "../../domain/errors/domain-errors.js";
 import { SessionId } from "../../domain/game-session/session-id.js";
 import { PublicSessionStateProjector } from "../dtos/public-session-state-projector.js";

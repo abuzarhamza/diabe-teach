@@ -1,4 +1,4 @@
-import type { InstructorAccountRepositoryPort } from "../../../application/ports/instructor-account-repository.port.js";
+import type { InstructorAccountRepositoryPort } from "../../../application/ports/outbound/persistence/instructor-account-repository.port.js";
 import type { PostgresDatabase, PostgresDatabaseSource } from "./postgres-database.types.js";
 import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
 import { EmailAlreadyRegisteredError } from "../../../domain/errors/domain-errors.js";

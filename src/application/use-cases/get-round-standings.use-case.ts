@@ -1,11 +1,11 @@
-import type { GameSessionRepositoryPort } from "../ports/game-session-repository.port.js";
 import type {
   GetRoundStandingsDependencies,
   GetRoundStandingsQuery,
   GetRoundStandingsResult,
   GetRoundStandingsUseCasePort,
   PlayerRoundStandingDto,
-} from "../ports/get-round-standings.port.js";
+} from "../ports/inbound/get-round-standings.port.js";
+import type { GameSessionRepositoryPort } from "../ports/outbound/persistence/game-session-repository.port.js";
 import { SessionNotFoundError } from "../../domain/errors/domain-errors.js";
 import { SessionId } from "../../domain/game-session/session-id.js";
 import { CapabilitySessionGuard } from "../services/capability-session-guard.js";

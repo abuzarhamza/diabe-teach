@@ -3,8 +3,8 @@ import type {
   GetCurrentInstructorAccountQuery,
   GetCurrentInstructorAccountResult,
   GetCurrentInstructorAccountUseCasePort,
-} from "../ports/get-current-instructor-account.port.js";
-import type { InstructorAccountRepositoryPort } from "../ports/instructor-account-repository.port.js";
+} from "../ports/inbound/get-current-instructor-account.port.js";
+import type { InstructorAccountRepositoryPort } from "../ports/outbound/persistence/instructor-account-repository.port.js";
 import { UnauthorizedTokenError } from "../../domain/errors/domain-errors.js";
 
 /** The Instructor Account a verified Account Token belongs to. */
