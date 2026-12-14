@@ -71,7 +71,7 @@ The tests do not check component internals or hook calls.
  └── support/
      ├── render-app.tsx          # renderApp(path): real routes + real QueryClient in a memory router
      ├── fake-fetch.ts           # installFakeFetch({ "POST /api/v1/...": reply }) -> recorded requests
-     ├── jsdom-environment.ts    # custom jsdom environment (jsdom is installed only in web/)
+     │                           # (environment: Vitest's built-in "jsdom"; jsdom is also a root devDependency)
      └── setup.ts                # cleanup + clear localStorage and sessionStorage after each test
 ```
 

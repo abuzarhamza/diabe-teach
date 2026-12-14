@@ -12,7 +12,11 @@ export default defineProject({
   test: {
     name: "web",
     include: ["tests/**/*.test.{ts,tsx}"],
-    environment: "./tests/support/jsdom-environment.ts",
+    // Vitest's built-in jsdom environment (jsdom is also a root devDependency so Vitest can load it).
+    environment: "jsdom",
+    environmentOptions: {
+      jsdom: { url: "http://localhost:5173/", pretendToBeVisual: true },
+    },
     setupFiles: ["./tests/support/setup.ts"],
   },
 });
