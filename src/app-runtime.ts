@@ -1,4 +1,5 @@
 import type { WrapLambdaHandlerOptions } from "./adapters/inbound/http/lambda-to-v2-wrapper.types.js";
+import type { ResolvedEnvConfig } from "./adapters/outbound/env-yaml-config-loader.types.js";
 import type {
   ProductionDependencies,
   RuntimeEnvConfig,
@@ -20,6 +21,14 @@ import { MongoDevWorkerRelease } from "./adapters/outbound/mongo-dev-worker-rele
 import { MongoGameSessionRepository } from "./adapters/outbound/mongo-game-session-repository.js";
 import { MongoInstructorAccountRepository } from "./adapters/outbound/mongo-instructor-account-repository.js";
 import { PinoLogger } from "./adapters/outbound/pino-logger.js";
+import {
+  DEFAULT_POSTGRES_POOL_OPTIONS,
+  PostgresConnectionManager,
+} from "./adapters/outbound/postgres/postgres-connection-manager.js";
+import { PostgresCurriculumPackRepository } from "./adapters/outbound/postgres/postgres-curriculum-pack-repository.js";
+import { PostgresDevWorkerRelease } from "./adapters/outbound/postgres/postgres-dev-worker-release.js";
+import { PostgresGameSessionRepository } from "./adapters/outbound/postgres/postgres-game-session-repository.js";
+import { PostgresInstructorAccountRepository } from "./adapters/outbound/postgres/postgres-instructor-account-repository.js";
 import { SeedrandomSeededRandom } from "./adapters/outbound/seedrandom-seeded-random.js";
 import { SystemClock } from "./adapters/outbound/system-clock.js";
 import { TimerWriteConflictBackoff } from "./adapters/outbound/timer-write-conflict-backoff.js";
@@ -43,17 +52,19 @@ export class AppRuntime {
 
   /**
    * Passed by every route to `wrapLambdaHandler`. Under `netlify dev`, the
-   * Mongo connections are closed after each invocation so the worker thread
-   * netlify-cli started for it can exit (see `MongoDevWorkerRelease`).
+   * Mongo connections and Postgres pools are closed after each invocation so
+   * the worker thread netlify-cli started for it can exit (see
+   * `MongoDevWorkerRelease`, `PostgresDevWorkerRelease`). Each does nothing
+   * when its store has no cached connection.
    * `logger` is read per invocation (a getter), so it is the production
    * logger currently cached, built on first use.
    */
   public static readonly invocationOptions: WrapLambdaHandlerOptions = {
-    afterInvocation: async () => MongoDevWorkerRelease.afterInvocation(
-      process.env,
-      undefined,
-      AppRuntime.getProductionDependencies().logger,
-    ),
+    afterInvocation: async () => {
+      const logger = AppRuntime.getProductionDependencies().logger;
+      await MongoDevWorkerRelease.afterInvocation(process.env, undefined, logger);
+      await PostgresDevWorkerRelease.afterInvocation(process.env, undefined, logger);
+    },
     get logger(): LoggerPort | undefined {
       return AppRuntime.getProductionDependencies().logger;
     },
@@ -72,6 +83,7 @@ export class AppRuntime {
     const resolvedYaml = EnvYamlConfigLoader.toRuntimeEnvConfig(yamlConfig);
 
     return {
+      ...AppRuntime.#resolveDatabase(env, resolvedYaml),
       mongoUri: AppRuntime.#trimOrFallback(
         env.MONGODB_URI,
         resolvedYaml.mongoUri,
@@ -95,6 +107,42 @@ export class AppRuntime {
       ...AppRuntime.#resolveLogLevel(env, resolvedYaml.logLevel),
       logPretty: AppRuntime.#resolveLogPretty(env, resolvedYaml.logPretty),
     };
+  }
+
+  /**
+   * DATABASE_PROVIDER picks the one store behind the three repositories:
+   * `mongo` (the default) or `postgres`. Anything else, or `postgres` without
+   * a connection string, is a startup error, so a typo never silently falls
+   * back to MongoDB. The Postgres URL comes from DATABASE_URL, falling back
+   * to NETLIFY_DB_URL (Netlify Database); `database.provider` and
+   * `postgres.url` in the YAML dev config apply when the variables are unset.
+   */
+  static #resolveDatabase(
+    env: NodeJS.ProcessEnv,
+    yaml: Pick<ResolvedEnvConfig, "databaseProvider" | "postgresUrl">,
+  ): Pick<RuntimeEnvConfig, "databaseProvider" | "postgresUrl"> {
+    const provider = AppRuntime.#trimOrFallback(
+      env.DATABASE_PROVIDER,
+      yaml.databaseProvider?.trim() || undefined,
+    )?.toLowerCase() ?? "mongo";
+    if (provider === "mongo") {
+      return { databaseProvider: "mongo" };
+    }
+    if (provider !== "postgres") {
+      throw new Error(
+        `DATABASE_PROVIDER "${provider}" is not supported: use "mongo" (the default) or "postgres".`,
+      );
+    }
+    const postgresUrl = AppRuntime.#trimOrFallback(
+      env.DATABASE_URL,
+      AppRuntime.#trimOrFallback(env.NETLIFY_DB_URL, yaml.postgresUrl?.trim() || undefined),
+    );
+    if (postgresUrl === undefined) {
+      throw new Error(
+        "DATABASE_PROVIDER is postgres but no connection string is set: set DATABASE_URL (or NETLIFY_DB_URL, which Netlify Database provides).",
+      );
+    }
+    return { databaseProvider: "postgres", postgresUrl };
   }
 
   /**
@@ -201,15 +249,13 @@ export class AppRuntime {
     });
 
     return {
-      packRepo: MongoCurriculumPackRepository.fromConfig(config, logger),
-      sessionRepo: MongoGameSessionRepository.fromConfig(config, logger),
+      ...AppRuntime.#buildRepositories(config, env, logger),
       tokenSigner: tokenAdapter,
       tokenVerifier: tokenAdapter,
       clock: new SystemClock(),
       writeConflictBackoff: new TimerWriteConflictBackoff(),
       seededRandom: new SeedrandomSeededRandom(),
       seedGenerator: new CryptoBoardSeedGenerator(),
-      accountRepo: MongoInstructorAccountRepository.fromConfig(config, logger),
       passwordHasher: new Argon2PasswordHasher(),
       accountTokenSigner: accountTokenAdapter,
       accountTokenVerifier: accountTokenAdapter,
@@ -218,6 +264,46 @@ export class AppRuntime {
       requireApiKey: Boolean(config.apiKey),
       logger,
     };
+  }
+
+  /**
+   * The three repositories, all from the one store DATABASE_PROVIDER picks.
+   * `mongo` builds exactly what it always did. `postgres` opens no MongoDB
+   * connection; it builds one repository of each kind per runtime (the
+   * session repository's diff baseline lives in its instance).
+   */
+  static #buildRepositories(
+    config: RuntimeEnvConfig,
+    env: NodeJS.ProcessEnv,
+    logger: LoggerPort,
+  ): Pick<ProductionDependencies, "packRepo" | "sessionRepo" | "accountRepo"> {
+    if (config.databaseProvider === "postgres") {
+      const url = config.postgresUrl!;
+      const poolOptions = AppRuntime.#postgresPoolOptions(env);
+      const database = () => PostgresConnectionManager.getDatabase(url, poolOptions, logger);
+      return {
+        packRepo: new PostgresCurriculumPackRepository(database),
+        sessionRepo: new PostgresGameSessionRepository(database),
+        accountRepo: new PostgresInstructorAccountRepository(database),
+      };
+    }
+    return {
+      packRepo: MongoCurriculumPackRepository.fromConfig(config, logger),
+      sessionRepo: MongoGameSessionRepository.fromConfig(config, logger),
+      accountRepo: MongoInstructorAccountRepository.fromConfig(config, logger),
+    };
+  }
+
+  /**
+   * Under `netlify dev` every invocation runs in its own worker thread and
+   * ends its pool afterwards, so one connection is enough; it also keeps an
+   * invocation from holding two sessions of the single-session local
+   * Postgres (`dev:local:postgres`). Idle connections close after a second.
+   */
+  static #postgresPoolOptions(env: NodeJS.ProcessEnv) {
+    return env.NETLIFY_DEV === "true"
+      ? { maxConnections: 1, idleTimeoutMs: 1_000 }
+      : DEFAULT_POSTGRES_POOL_OPTIONS;
   }
 
   public static getProductionDependencies(): ProductionDependencies {

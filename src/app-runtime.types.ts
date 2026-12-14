@@ -10,7 +10,14 @@ import type { LoggerPort, LogLevel } from "./application/ports/logger.port.js";
 import type { PasswordHasherPort } from "./application/ports/password-hasher.port.js";
 import type { WriteConflictBackoffPort } from "./application/ports/write-conflict-backoff.port.js";
 
+/** Which store backs the three repositories; one per deployment (ADR-0010). */
+export type DatabaseProvider = "mongo" | "postgres";
+
 export interface RuntimeEnvConfig {
+  /** From DATABASE_PROVIDER / `database.provider`; `mongo` when unset. */
+  readonly databaseProvider: DatabaseProvider;
+  /** From DATABASE_URL, else NETLIFY_DB_URL, else `postgres.url`; only read when the provider is postgres. */
+  readonly postgresUrl?: string;
   readonly mongoUri?: string;
   readonly mongoDbName: string;
   readonly capabilityTokenSecret?: string;

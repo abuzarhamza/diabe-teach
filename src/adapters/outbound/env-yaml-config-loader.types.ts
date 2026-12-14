@@ -3,6 +3,16 @@ export interface EnvYamlMongoConfig {
   readonly database?: string;
 }
 
+/** `database.provider`: mongo (default) or postgres, like DATABASE_PROVIDER. */
+export interface EnvYamlDatabaseConfig {
+  readonly provider?: string;
+}
+
+/** `postgres.url`: the connection string, like DATABASE_URL. */
+export interface EnvYamlPostgresConfig {
+  readonly url?: string;
+}
+
 export interface EnvYamlAuthConfig {
   readonly capability_token_secret?: string;
   readonly account_token_secret?: string;
@@ -15,12 +25,16 @@ export interface EnvYamlLoggingConfig {
 }
 
 export interface EnvYamlConfig {
+  readonly database?: EnvYamlDatabaseConfig;
   readonly mongodb?: EnvYamlMongoConfig;
+  readonly postgres?: EnvYamlPostgresConfig;
   readonly auth?: EnvYamlAuthConfig;
   readonly logging?: EnvYamlLoggingConfig;
 }
 
 export interface ResolvedEnvConfig {
+  readonly databaseProvider?: string;
+  readonly postgresUrl?: string;
   readonly mongoUri?: string;
   readonly mongoDbName: string;
   readonly capabilityTokenSecret?: string;

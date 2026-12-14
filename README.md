@@ -132,8 +132,9 @@ A complete, Git-tracked **Bruno** collection covering all **24 implemented endpo
 | Command | Description |
 |---|---|
 | `npm run dev:local` | Start Netlify Functions v2 + in-memory MongoDB on `http://localhost:8888` (with `x-api-key` enabled) |
+| `npm run dev:local:postgres` | Same server on an in-memory Postgres instead (`DATABASE_PROVIDER=postgres`, migrations applied, System Pack seeded; [ADR-0010](docs/adr/0010-postgresql-adapter-beside-mongodb.md)) |
 | `npm run dev:prototype` | Start local server on `http://localhost:8888` with `x-api-key` disabled for prototype browser testing |
-| `npm run dev:local:stop` | Stop `dev:local` / `dev:prototype` process tree and free port `8888` |
+| `npm run dev:local:stop` | Stop `dev:local` / `dev:local:postgres` / `dev:prototype` process tree and free port `8888` |
 | `npm run dev:web` | Start the standalone React + Vite dev server (`web/`) on `http://localhost:5173` |
 | `npm run build:web` | Build the production React bundle to `web/dist/` |
 | `npm run typecheck` | Typecheck backend (`src/`, `netlify/`, `tests/`) |
@@ -142,7 +143,9 @@ A complete, Git-tracked **Bruno** collection covering all **24 implemented endpo
 | `npm run lint:web` | Run standalone Antfu React ESLint in `web/` (enforces `no-useEffect`) |
 | `npm run lint:boundaries` | Enforce Hexagonal DDD (`src/`) and 3-layer UI DDD (`web/src/`) architecture boundaries |
 | `npx vitest run --no-file-parallelism` | Run all Vitest unit, handler, contract, and architecture guard tests |
-| `npm run test:bdd` | Run all 5 Cucumber BDD features sequentially against a running `npm run dev:local` server |
+| `npm run test:postgres:real` | Opt-in: rerun the account contract and the classroom stampede on a real Postgres in Docker (`@testcontainers/postgresql`) |
+| `npm run db:generate` | Generate a Postgres migration in `drizzle/migrations/` from the Drizzle schema (commit the output) |
+| `npm run test:bdd` | Run all 5 Cucumber BDD features sequentially against a running `npm run dev:local` (or `dev:local:postgres`) server |
 | `npm run generate:request-schemas` | Regenerate Ajv 2020-12 request schemas from [`docs/api/openapi.yaml`](docs/api/openapi.yaml) |
 | `npm run generate:api-docs` | Regenerate standalone Bruno HTML docs ([`docs/api/api-docs.html`](docs/api/api-docs.html)) from [`docs/api/bruno/`](docs/api/bruno/) |
 
@@ -161,4 +164,5 @@ A complete, Git-tracked **Bruno** collection covering all **24 implemented endpo
   - [ADR-0006: Curriculum Pack Registration & Lifecycle](docs/adr/0006-curriculum-pack-registration-and-lifecycle.md)
   - [ADR-0007: Instructor Accounts, Account Tokens, Shared Pack Library & Pack Version Pinning](docs/adr/0007-instructor-accounts-and-shared-pack-library.md)
   - [ADR-0008: Simple Three-Layer DDD React + Vite Frontend (`web/src/{domain,api,features}`)](docs/adr/0008-simple-three-layer-ddd-react-vite-frontend.md)
+  - [ADR-0010: PostgreSQL Adapter Beside MongoDB (`DATABASE_PROVIDER`)](docs/adr/0010-postgresql-adapter-beside-mongodb.md)
 

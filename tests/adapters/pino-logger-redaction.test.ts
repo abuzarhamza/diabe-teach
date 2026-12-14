@@ -6,6 +6,8 @@ import { HmacAccountTokenAdapter } from "../../src/adapters/outbound/hmac-accoun
 import { HmacCapabilityTokenAdapter } from "../../src/adapters/outbound/hmac-capability-token-adapter.js";
 import { MongoCredentialStripper } from "../../src/adapters/outbound/mongo-credential-stripper.js";
 import { PinoLogger, REDACT_PATHS } from "../../src/adapters/outbound/pino-logger.js";
+import { PostgresCredentialStripper } from "../../src/adapters/outbound/postgres/postgres-credential-stripper.js";
+import { AppRuntime } from "../../src/app-runtime.js";
 import { InMemoryLogSink } from "../support/in-memory-log-sink.js";
 
 const WRITE_METHODS = ["debug", "info", "warn", "error"] as const;
@@ -179,5 +181,76 @@ describe("mongoCredentialStripper", () => {
     ["no uri at all", "no uri at all"],
   ])("strips %j", (input, expected) => {
     expect(MongoCredentialStripper.strip(input)).toBe(expected);
+  });
+});
+
+describe("postgres connection strings in logs (postgres-adapter 07)", () => {
+  function postgresSecrets(): { user: string; password: string; url: string } {
+    const user = `pguser${randomBytes(4).toString("hex")}`;
+    const password = `pgpass${randomBytes(8).toString("hex")}`;
+    return { user, password, url: `postgres://${user}:${password}@db.example.net:5432/diabe?sslmode=require` };
+  }
+
+  it("never writes the password of a Postgres URL held in the logged runtime config", () => {
+    const { user, password, url } = postgresSecrets();
+    const config = AppRuntime.loadEnvConfig({
+      DATABASE_PROVIDER: "postgres",
+      DATABASE_URL: url,
+    }, { yamlFilePath: false });
+    const sink = new InMemoryLogSink();
+    const logger = PinoLogger.create({ level: "debug", destination: sink });
+
+    logger.info({ config }, "runtime config");
+    logger.info({ ...config }, "runtime config, top level");
+    logger.info({
+      databaseUrl: url,
+      postgres: { url },
+    }, "postgres settings");
+
+    expect(sink.lines()).toHaveLength(3);
+    expect(sink.raw).not.toContain(password);
+    expect(sink.raw).not.toContain(user);
+  });
+
+  it("strips Postgres credentials from a logged error's message and stack", () => {
+    const { user, password, url } = postgresSecrets();
+    const sink = new InMemoryLogSink();
+    const logger = PinoLogger.create({ level: "error", destination: sink });
+
+    logger.error({
+      err: new Error(`connect failed for ${url}`),
+    }, "postgres down");
+
+    expect(sink.raw).not.toContain(password);
+    expect(sink.raw).not.toContain(user);
+    const [line] = sink.lines();
+    expect((line?.err as { message: string }).message)
+      .toBe("connect failed for postgres://db.example.net:5432/diabe?sslmode=require");
+  });
+});
+
+describe("postgresCredentialStripper", () => {
+  it.each([
+    [
+      "error: postgres://app:s3cret@db.example.net:5432/diabe",
+      "error: postgres://db.example.net:5432/diabe",
+    ],
+    [
+      "POSTGRESQL://admin:p%40ss@localhost/db?sslmode=require",
+      "POSTGRESQL://localhost/db?sslmode=require",
+    ],
+    [
+      "unencoded @ in password: postgresql://user:pa@ss@host/db and more",
+      "unencoded @ in password: postgresql://host/db and more",
+    ],
+    [
+      "two: postgres://a:b@h1/x then postgresql://c:d@h2/y",
+      "two: postgres://h1/x then postgresql://h2/y",
+    ],
+    ["user only: postgres://postgres@localhost:5432/postgres", "user only: postgres://localhost:5432/postgres"],
+    ["no credentials: postgres://localhost:5432/db", "no credentials: postgres://localhost:5432/db"],
+    ["no url at all", "no url at all"],
+  ])("strips %j", (input, expected) => {
+    expect(PostgresCredentialStripper.strip(input)).toBe(expected);
   });
 });

@@ -1,0 +1,2095 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9da86569-77cb-421f-b74c-40c4196cad30",
+  "prevIds": [
+    "911e64e3-fd6e-4339-8d2b-c8e9e320d949"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "adjacency_rule"
+      ],
+      "writes": [
+        "s|enum|public.adjacency_rule",
+        "n|enum|public.adjacency_rule",
+        "e|enum|public.adjacency_rule",
+        "n|type|public.adjacency_rule"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "pack_assessment_questions"
+      ],
+      "writes": [
+        "s|tbl|public.pack_assessment_questions",
+        "n|tbl|public.pack_assessment_questions",
+        "e|tbl|public.pack_assessment_questions",
+        "n|rel|public.pack_assessment_questions",
+        "n|type|public.pack_assessment_questions",
+        "n|rel|public.pack_assessment_questions_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "pack_calibration_board_cells"
+      ],
+      "writes": [
+        "s|tbl|public.pack_calibration_board_cells",
+        "n|tbl|public.pack_calibration_board_cells",
+        "e|tbl|public.pack_calibration_board_cells",
+        "n|rel|public.pack_calibration_board_cells",
+        "n|type|public.pack_calibration_board_cells",
+        "n|rel|public.pack_calibration_board_cells_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "pack_calibration_example_path"
+      ],
+      "writes": [
+        "s|tbl|public.pack_calibration_example_path",
+        "n|tbl|public.pack_calibration_example_path",
+        "e|tbl|public.pack_calibration_example_path",
+        "n|rel|public.pack_calibration_example_path",
+        "n|type|public.pack_calibration_example_path",
+        "n|rel|public.pack_calibration_example_path_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "pack_calibration_examples"
+      ],
+      "writes": [
+        "s|tbl|public.pack_calibration_examples",
+        "n|tbl|public.pack_calibration_examples",
+        "e|tbl|public.pack_calibration_examples",
+        "n|rel|public.pack_calibration_examples",
+        "n|type|public.pack_calibration_examples",
+        "n|rel|public.pack_calibration_examples_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "pack_cards"
+      ],
+      "writes": [
+        "s|tbl|public.pack_cards",
+        "n|tbl|public.pack_cards",
+        "e|tbl|public.pack_cards",
+        "n|rel|public.pack_cards",
+        "n|type|public.pack_cards",
+        "n|rel|public.pack_cards_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "pack_domains"
+      ],
+      "writes": [
+        "s|tbl|public.pack_domains",
+        "n|tbl|public.pack_domains",
+        "e|tbl|public.pack_domains",
+        "n|rel|public.pack_domains",
+        "n|type|public.pack_domains",
+        "n|rel|public.pack_domains_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "pack_rubric_criteria"
+      ],
+      "writes": [
+        "s|tbl|public.pack_rubric_criteria",
+        "n|tbl|public.pack_rubric_criteria",
+        "e|tbl|public.pack_rubric_criteria",
+        "n|rel|public.pack_rubric_criteria",
+        "n|type|public.pack_rubric_criteria",
+        "n|rel|public.pack_rubric_criteria_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "pack_survey_items"
+      ],
+      "writes": [
+        "s|tbl|public.pack_survey_items",
+        "n|tbl|public.pack_survey_items",
+        "e|tbl|public.pack_survey_items",
+        "n|rel|public.pack_survey_items",
+        "n|type|public.pack_survey_items",
+        "n|rel|public.pack_survey_items_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "pack_versions"
+      ],
+      "writes": [
+        "s|tbl|public.pack_versions",
+        "n|tbl|public.pack_versions",
+        "e|tbl|public.pack_versions",
+        "n|rel|public.pack_versions",
+        "n|type|public.pack_versions",
+        "n|rel|public.pack_versions_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.adjacency_rule"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "pack_assessment_questions"
+      ],
+      "writes": [
+        "s|fk|public.pack_assessment_questions.pack_assessment_questions_pack_version_fk",
+        "n|fk|public.pack_assessment_questions.pack_assessment_questions_pack_version_fk",
+        "e|fk|public.pack_assessment_questions.pack_assessment_questions_pack_version_fk",
+        "n|con|public.pack_assessment_questions.pack_assessment_questions_pack_version_fk"
+      ],
+      "reads": [
+        "n|tbl|public.pack_assessment_questions",
+        "n|sch|public",
+        "n|tbl|public.pack_versions",
+        "n|sch|public",
+        "n|col|public.pack_assessment_questions.pack_id",
+        "n|col|public.pack_assessment_questions.version",
+        "n|col|public.pack_versions.pack_id",
+        "n|col|public.pack_versions.version",
+        "e|uniqueness|public.pack_versions.pack_id.version"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "pack_calibration_board_cells"
+      ],
+      "writes": [
+        "s|fk|public.pack_calibration_board_cells.pack_calibration_board_cells_pack_version_fk",
+        "n|fk|public.pack_calibration_board_cells.pack_calibration_board_cells_pack_version_fk",
+        "e|fk|public.pack_calibration_board_cells.pack_calibration_board_cells_pack_version_fk",
+        "n|con|public.pack_calibration_board_cells.pack_calibration_board_cells_pack_version_fk"
+      ],
+      "reads": [
+        "n|tbl|public.pack_calibration_board_cells",
+        "n|sch|public",
+        "n|tbl|public.pack_versions",
+        "n|sch|public",
+        "n|col|public.pack_calibration_board_cells.pack_id",
+        "n|col|public.pack_calibration_board_cells.version",
+        "n|col|public.pack_versions.pack_id",
+        "n|col|public.pack_versions.version",
+        "e|uniqueness|public.pack_versions.pack_id.version"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "pack_calibration_example_path"
+      ],
+      "writes": [
+        "s|fk|public.pack_calibration_example_path.pack_calibration_example_path_example_fk",
+        "n|fk|public.pack_calibration_example_path.pack_calibration_example_path_example_fk",
+        "e|fk|public.pack_calibration_example_path.pack_calibration_example_path_example_fk",
+        "n|con|public.pack_calibration_example_path.pack_calibration_example_path_example_fk"
+      ],
+      "reads": [
+        "n|tbl|public.pack_calibration_example_path",
+        "n|sch|public",
+        "n|tbl|public.pack_calibration_examples",
+        "n|sch|public",
+        "n|col|public.pack_calibration_example_path.pack_id",
+        "n|col|public.pack_calibration_example_path.version",
+        "n|col|public.pack_calibration_example_path.example_id",
+        "n|col|public.pack_calibration_examples.pack_id",
+        "n|col|public.pack_calibration_examples.version",
+        "n|col|public.pack_calibration_examples.example_id",
+        "e|uniqueness|public.pack_calibration_examples.example_id.pack_id.version"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "pack_calibration_examples"
+      ],
+      "writes": [
+        "s|fk|public.pack_calibration_examples.pack_calibration_examples_pack_version_fk",
+        "n|fk|public.pack_calibration_examples.pack_calibration_examples_pack_version_fk",
+        "e|fk|public.pack_calibration_examples.pack_calibration_examples_pack_version_fk",
+        "n|con|public.pack_calibration_examples.pack_calibration_examples_pack_version_fk"
+      ],
+      "reads": [
+        "n|tbl|public.pack_calibration_examples",
+        "n|sch|public",
+        "n|tbl|public.pack_versions",
+        "n|sch|public",
+        "n|col|public.pack_calibration_examples.pack_id",
+        "n|col|public.pack_calibration_examples.version",
+        "n|col|public.pack_versions.pack_id",
+        "n|col|public.pack_versions.version",
+        "e|uniqueness|public.pack_versions.pack_id.version"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "pack_cards"
+      ],
+      "writes": [
+        "s|fk|public.pack_cards.pack_cards_pack_version_fk",
+        "n|fk|public.pack_cards.pack_cards_pack_version_fk",
+        "e|fk|public.pack_cards.pack_cards_pack_version_fk",
+        "n|con|public.pack_cards.pack_cards_pack_version_fk"
+      ],
+      "reads": [
+        "n|tbl|public.pack_cards",
+        "n|sch|public",
+        "n|tbl|public.pack_versions",
+        "n|sch|public",
+        "n|col|public.pack_cards.pack_id",
+        "n|col|public.pack_cards.version",
+        "n|col|public.pack_versions.pack_id",
+        "n|col|public.pack_versions.version",
+        "e|uniqueness|public.pack_versions.pack_id.version"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "pack_domains"
+      ],
+      "writes": [
+        "s|fk|public.pack_domains.pack_domains_pack_version_fk",
+        "n|fk|public.pack_domains.pack_domains_pack_version_fk",
+        "e|fk|public.pack_domains.pack_domains_pack_version_fk",
+        "n|con|public.pack_domains.pack_domains_pack_version_fk"
+      ],
+      "reads": [
+        "n|tbl|public.pack_domains",
+        "n|sch|public",
+        "n|tbl|public.pack_versions",
+        "n|sch|public",
+        "n|col|public.pack_domains.pack_id",
+        "n|col|public.pack_domains.version",
+        "n|col|public.pack_versions.pack_id",
+        "n|col|public.pack_versions.version",
+        "e|uniqueness|public.pack_versions.pack_id.version"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "pack_rubric_criteria"
+      ],
+      "writes": [
+        "s|fk|public.pack_rubric_criteria.pack_rubric_criteria_pack_version_fk",
+        "n|fk|public.pack_rubric_criteria.pack_rubric_criteria_pack_version_fk",
+        "e|fk|public.pack_rubric_criteria.pack_rubric_criteria_pack_version_fk",
+        "n|con|public.pack_rubric_criteria.pack_rubric_criteria_pack_version_fk"
+      ],
+      "reads": [
+        "n|tbl|public.pack_rubric_criteria",
+        "n|sch|public",
+        "n|tbl|public.pack_versions",
+        "n|sch|public",
+        "n|col|public.pack_rubric_criteria.pack_id",
+        "n|col|public.pack_rubric_criteria.version",
+        "n|col|public.pack_versions.pack_id",
+        "n|col|public.pack_versions.version",
+        "e|uniqueness|public.pack_versions.pack_id.version"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "pack_survey_items"
+      ],
+      "writes": [
+        "s|fk|public.pack_survey_items.pack_survey_items_pack_version_fk",
+        "n|fk|public.pack_survey_items.pack_survey_items_pack_version_fk",
+        "e|fk|public.pack_survey_items.pack_survey_items_pack_version_fk",
+        "n|con|public.pack_survey_items.pack_survey_items_pack_version_fk"
+      ],
+      "reads": [
+        "n|tbl|public.pack_survey_items",
+        "n|sch|public",
+        "n|tbl|public.pack_versions",
+        "n|sch|public",
+        "n|col|public.pack_survey_items.pack_id",
+        "n|col|public.pack_survey_items.version",
+        "n|col|public.pack_versions.pack_id",
+        "n|col|public.pack_versions.version",
+        "e|uniqueness|public.pack_versions.pack_id.version"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "pack_assessment_questions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "pack_calibration_board_cells",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "pack_calibration_example_path",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "pack_calibration_examples",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "pack_cards",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "pack_domains",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "pack_rubric_criteria",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "pack_survey_items",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "pack_versions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "adjacency_rule",
+        "values": [
+          "chebyshev-8",
+          "orthogonal-4"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_assessment_questions",
+        "name": "pack_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_assessment_questions",
+        "name": "version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_assessment_questions",
+        "name": "question_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_assessment_questions",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_assessment_questions",
+        "name": "bloom_level",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_assessment_questions",
+        "name": "stem",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_assessment_questions",
+        "name": "option_0",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_assessment_questions",
+        "name": "option_1",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_assessment_questions",
+        "name": "option_2",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_assessment_questions",
+        "name": "option_3",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_assessment_questions",
+        "name": "correct_index",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_assessment_questions",
+        "name": "related_keyword_ids",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_assessment_questions",
+        "name": "explanation",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_board_cells",
+        "name": "pack_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_board_cells",
+        "name": "version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_board_cells",
+        "name": "row",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_board_cells",
+        "name": "col",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_board_cells",
+        "name": "card_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_example_path",
+        "name": "pack_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_example_path",
+        "name": "version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_example_path",
+        "name": "example_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_example_path",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_example_path",
+        "name": "row",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_example_path",
+        "name": "col",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_examples",
+        "name": "pack_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_examples",
+        "name": "version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_examples",
+        "name": "example_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_examples",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_examples",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_examples",
+        "name": "narrative_explanation",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_examples",
+        "name": "is_valid",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_examples",
+        "name": "invalid_reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_examples",
+        "name": "keyword_ids",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_cards",
+        "name": "pack_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_cards",
+        "name": "version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_cards",
+        "name": "card_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_cards",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_cards",
+        "name": "verbatim_label",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_cards",
+        "name": "display_label",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_cards",
+        "name": "aliases",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_cards",
+        "name": "domain_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_cards",
+        "name": "summary",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_domains",
+        "name": "pack_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_domains",
+        "name": "version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_domains",
+        "name": "domain_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_domains",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_domains",
+        "name": "label",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_domains",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_rubric_criteria",
+        "name": "pack_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_rubric_criteria",
+        "name": "version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_rubric_criteria",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_rubric_criteria",
+        "name": "criterion",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_survey_items",
+        "name": "pack_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_survey_items",
+        "name": "version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_survey_items",
+        "name": "item_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_survey_items",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_survey_items",
+        "name": "prompt",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "pack_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "board_rows",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "board_cols",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "board_min_chain_length",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "board_adjacency_rule",
+        "type": "adjacency_rule",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "rubric_evaluator_persona",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "rubric_subject_domain",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "calibration_board_row_count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "has_assessment_instrument",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "has_perception_survey",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "is_system_pack",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "is_archived",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "created_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "author_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "archived_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "archived_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "unarchived_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "unarchived_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_assessment_questions",
+        "name": "pack_assessment_questions_pack_version_fk",
+        "nameExplicit": true,
+        "columns": [
+          "pack_id",
+          "version"
+        ],
+        "schemaTo": "public",
+        "tableTo": "pack_versions",
+        "columnsTo": [
+          "pack_id",
+          "version"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_board_cells",
+        "name": "pack_calibration_board_cells_pack_version_fk",
+        "nameExplicit": true,
+        "columns": [
+          "pack_id",
+          "version"
+        ],
+        "schemaTo": "public",
+        "tableTo": "pack_versions",
+        "columnsTo": [
+          "pack_id",
+          "version"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_example_path",
+        "name": "pack_calibration_example_path_example_fk",
+        "nameExplicit": true,
+        "columns": [
+          "pack_id",
+          "version",
+          "example_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "pack_calibration_examples",
+        "columnsTo": [
+          "pack_id",
+          "version",
+          "example_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_examples",
+        "name": "pack_calibration_examples_pack_version_fk",
+        "nameExplicit": true,
+        "columns": [
+          "pack_id",
+          "version"
+        ],
+        "schemaTo": "public",
+        "tableTo": "pack_versions",
+        "columnsTo": [
+          "pack_id",
+          "version"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_cards",
+        "name": "pack_cards_pack_version_fk",
+        "nameExplicit": true,
+        "columns": [
+          "pack_id",
+          "version"
+        ],
+        "schemaTo": "public",
+        "tableTo": "pack_versions",
+        "columnsTo": [
+          "pack_id",
+          "version"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_domains",
+        "name": "pack_domains_pack_version_fk",
+        "nameExplicit": true,
+        "columns": [
+          "pack_id",
+          "version"
+        ],
+        "schemaTo": "public",
+        "tableTo": "pack_versions",
+        "columnsTo": [
+          "pack_id",
+          "version"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_rubric_criteria",
+        "name": "pack_rubric_criteria_pack_version_fk",
+        "nameExplicit": true,
+        "columns": [
+          "pack_id",
+          "version"
+        ],
+        "schemaTo": "public",
+        "tableTo": "pack_versions",
+        "columnsTo": [
+          "pack_id",
+          "version"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_survey_items",
+        "name": "pack_survey_items_pack_version_fk",
+        "nameExplicit": true,
+        "columns": [
+          "pack_id",
+          "version"
+        ],
+        "schemaTo": "public",
+        "tableTo": "pack_versions",
+        "columnsTo": [
+          "pack_id",
+          "version"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_assessment_questions",
+        "name": "pack_assessment_questions_pkey",
+        "columns": [
+          "pack_id",
+          "version",
+          "question_id"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_board_cells",
+        "name": "pack_calibration_board_cells_pkey",
+        "columns": [
+          "pack_id",
+          "version",
+          "row",
+          "col"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_example_path",
+        "name": "pack_calibration_example_path_pkey",
+        "columns": [
+          "pack_id",
+          "version",
+          "example_id",
+          "position"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_calibration_examples",
+        "name": "pack_calibration_examples_pkey",
+        "columns": [
+          "pack_id",
+          "version",
+          "example_id"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_cards",
+        "name": "pack_cards_pkey",
+        "columns": [
+          "pack_id",
+          "version",
+          "card_id"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_domains",
+        "name": "pack_domains_pkey",
+        "columns": [
+          "pack_id",
+          "version",
+          "domain_id"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_rubric_criteria",
+        "name": "pack_rubric_criteria_pkey",
+        "columns": [
+          "pack_id",
+          "version",
+          "position"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_survey_items",
+        "name": "pack_survey_items_pkey",
+        "columns": [
+          "pack_id",
+          "version",
+          "item_id"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_versions",
+        "name": "pack_versions_pkey",
+        "columns": [
+          "pack_id",
+          "version"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_assessment_questions",
+        "name": "pack_assessment_questions_bloom_level_check",
+        "value": "\"bloom_level\" in (2, 3)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pack_assessment_questions",
+        "name": "pack_assessment_questions_correct_index_check",
+        "value": "\"correct_index\" between 0 and 3",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

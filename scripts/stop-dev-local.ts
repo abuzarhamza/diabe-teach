@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * Stops everything `npm run dev:local` started: the start script, the
- * npm/npx wrappers, `netlify dev` and its children, and the in-memory MongoDB.
+ * Stops everything `npm run dev:local` (or `npm run dev:local:postgres`)
+ * started: the start script, the npm/npx wrappers, `netlify dev` and its
+ * children, and the in-memory MongoDB (the in-memory Postgres runs inside the
+ * Postgres start script, so it stops with it).
  * Sends SIGTERM, waits a short grace period, then SIGKILLs what is left, and
  * finally checks that port 8888 is free.
  *
@@ -18,6 +20,7 @@ const GRACE_MS = 5_000;
 // Command-line patterns of the processes `dev:local` starts.
 const PATTERNS = [
   "start-dev-with-mongodb",
+  "start-dev-with-postgres",
   "netlify dev",
   "mongodb-memory-server",
   "mongodb-binaries",

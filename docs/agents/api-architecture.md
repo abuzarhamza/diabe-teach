@@ -4,7 +4,7 @@ How the backend is built **today**. Read this before designing, implementing or 
 
 Checked against the code at commit `b8ef47c` (2026-11-19; the last code change is `bcab708`, api-hardening 01). Source and tests win over this page: if they disagree, trust the code and fix this page.
 
-Decision records: ADR-0001 (subject-agnostic packs), ADR-0002 (hexagonal layers, Netlify, MongoDB), ADR-0004 (fail-closed bearer tokens, JWT), ADR-0005 (npm-first, middy), ADR-0006 (pack lifecycle), ADR-0007 (Instructor Accounts, Account Token, Pack Version pinning), ADR-0008 (Simple 3-layer DDD React + Vite frontend under `web/src/{domain,api,features}`). ADR-0002 and ADR-0004 also describe an `OpenApiHttpApp` router and a single `api.ts` entrypoint that commit `3c5f131` removed; see the "Superseded in part" note at the top of each.
+Decision records: ADR-0001 (subject-agnostic packs), ADR-0002 (hexagonal layers, Netlify, MongoDB), ADR-0004 (fail-closed bearer tokens, JWT), ADR-0005 (npm-first, middy), ADR-0006 (pack lifecycle), ADR-0007 (Instructor Accounts, Account Token, Pack Version pinning), ADR-0008 (Simple 3-layer DDD React + Vite frontend under `web/src/{domain,api,features}`), ADR-0009 (MCP inbound adapter), ADR-0010 (PostgreSQL adapter beside MongoDB, `DATABASE_PROVIDER`). ADR-0002 and ADR-0004 also describe an `OpenApiHttpApp` router and a single `api.ts` entrypoint that commit `3c5f131` removed; see the "Superseded in part" note at the top of each.
 
 **There is no central router.** There is no `OpenApiHttpApp`, no `openapi-backend`, no `src/adapters/inbound/http/create-app.ts`, no `netlify/functions/api.ts`, no `BaseHttpHandler`, and no SSE stream route. `docs/api/openapi.yaml` is the API contract, but nothing reads it at runtime.
 
@@ -31,8 +31,11 @@ src/
 │   │   ├── request-logger.ts         requestLoggerOf(event): per-invocation child logger (defaults to SilentLogger)
 │   │   └── json-object-body.ts       readJsonObjectBody / readOptionalJsonObjectBody
 │   └── outbound/             Mongo (mongoose) + in-memory repositories, token adapters,
-│                             clock, id/seed generators, argon2 hasher, YAML env loader,
-│                             PinoLogger + MongoCredentialStripper
+│       │                     clock, id/seed generators, argon2 hasher, YAML env loader,
+│       │                     PinoLogger + MongoCredentialStripper
+│       └── postgres/         Drizzle schema.ts, Postgres*Repository, PostgresConnectionManager,
+│                             PostgresSystemPackSeeder, PostgresCredentialStripper (ADR-0010)
+drizzle/migrations/           SQL migrations generated from schema.ts (`npm run db:generate`), committed
 netlify/functions/
 ├── <route>.ts                One per route: declares `config` (path + method), default-exports wrapLambdaHandler(lambdaHandler, config)
 ├── packs/<route>.ts          Handler implementations for pack routes
@@ -47,6 +50,7 @@ netlify/functions/
 - `src/application/` imports only `src/application/` and `src/domain/`.
 - `src/adapters/inbound/` and `src/adapters/outbound/` never import each other.
 - `mongodb` / `mongoose` and `mongo-client-singleton` only inside `src/adapters/outbound/`.
+- `drizzle-orm`, `drizzle-kit`, `pg`, `pg-pool`, `@neondatabase/serverless`, `@electric-sql/pglite`, `@netlify/database` and `@netlify/database-dev` only inside `src/adapters/outbound/` (rule `postgres-isolated-to-outbound-adapters`). `tests/`, `scripts/` and `drizzle.config.ts` are not cruised.
 - Nothing under `src/domain|application|adapters` imports `src/app-runtime*`.
 - `@netlify/functions` only under `netlify/functions/`, never `src/`.
 - No circular imports.
@@ -55,7 +59,7 @@ The composition roots are `src/app-runtime.ts`, the handler files under `netlify
 
 ### Classes and contract files
 
-- Domain aggregates/value objects, use cases, projectors, application services and outbound adapters are classes (`CurriculumPack`, `GameSession`, `InstructorAccount`, `*UseCase`, `Mongo*Repository`, `InMemory*Repository`, `Hmac*TokenAdapter`, `AppRuntime`, ...).
+- Domain aggregates/value objects, use cases, projectors, application services and outbound adapters are classes (`CurriculumPack`, `GameSession`, `InstructorAccount`, `*UseCase`, `Mongo*Repository`, `Postgres*Repository`, `InMemory*Repository`, `Hmac*TokenAdapter`, `AppRuntime`, ...).
 - The HTTP side is **not** class-based: route handlers are factory functions (`create<Route>Handler(deps?)`) and middlewares are functions returning middy `MiddlewareObj`s.
 - Keep `interface`/`type` contracts in their own files in domain, application and outbound: `*.types.ts`, `application/ports/*.port.ts`, `application/dtos/*.dto.ts`, `adapters/outbound/*.types.ts`. Known exceptions: middleware option types live in the middleware file (`auth.middleware.ts`), and some handlers declare their `*HandlerDependencies` interface inline.
 
@@ -110,12 +114,17 @@ Every `/api/v1` route uses this one middy chain. `before` steps run in this orde
 ## 4. Composition root and persistence
 
 - `AppRuntime` (`src/app-runtime.ts`) is a static class:
-  - `loadEnvConfig` reads env vars, falling back to `.env.dev.yaml` through `EnvYamlConfigLoader`: `MONGODB_URI`, `MONGODB_DB_NAME`, `CAPABILITY_TOKEN_SECRET`, `ACCOUNT_TOKEN_SECRET`, `API_KEY`, `LOG_LEVEL` (`logging.level`), `LOG_PRETTY` (`logging.pretty`);
-  - `buildProductionDependencies` wires the Mongo repositories, token adapters, clock, write-conflict backoff (`TimerWriteConflictBackoff`), seed/random, argon2 hasher, id generator and `PinoLogger` (`buildLogger`);
+  - `loadEnvConfig` reads env vars, falling back to `.env.dev.yaml` through `EnvYamlConfigLoader`: `DATABASE_PROVIDER` (`database.provider`; `mongo` or `postgres`, default `mongo`), `DATABASE_URL` then `NETLIFY_DB_URL` (`postgres.url`; read only for `postgres`, required then), `MONGODB_URI`, `MONGODB_DB_NAME`, `CAPABILITY_TOKEN_SECRET`, `ACCOUNT_TOKEN_SECRET`, `API_KEY`, `LOG_LEVEL` (`logging.level`), `LOG_PRETTY` (`logging.pretty`);
+  - `buildProductionDependencies` wires the Mongo or the Postgres repositories (by `DATABASE_PROVIDER`), token adapters, clock, write-conflict backoff (`TimerWriteConflictBackoff`), seed/random, argon2 hasher, id generator and `PinoLogger` (`buildLogger`);
   - `getProductionDependencies` caches that wiring per warm container;
   - `setProductionDependencies` lets tests swap it.
 - Many `ProductionDependencies` fields are optional, and handlers force them with `!`. A missing dependency therefore fails at runtime, not at compile time (environment backlog, 2026-11-19).
 - MongoDB goes through mongoose (`*.schema.ts`), with `MongoConnectionManager` in `mongo-client-singleton.ts` caching the connection.
+- `DATABASE_PROVIDER` (`mongo` by default, or `postgres` with `DATABASE_URL` / `NETLIFY_DB_URL`) picks the store behind the three repositories; nothing else differs. With `postgres`, `AppRuntime` builds `Postgres*Repository` (one of each per runtime; no MongoDB connection) over `PostgresConnectionManager` (`src/adapters/outbound/postgres/`), which caches one Drizzle database and `pg` Pool per URL and is the one place the driver is chosen. Repositories take a function returning the current database, so they survive a pool being ended and reopened. Under `netlify dev` the pool has one connection, and `PostgresDevWorkerRelease` ends it after each invocation, like the Mongo release. `PostgresCredentialStripper` cleans logged errors, and `postgresUrl`, `databaseUrl` and `url` are redacted keys.
+- Postgres schema (ADR-0010): `src/adapters/outbound/postgres/schema.ts`, 22 tables, plain columns (no JSONB), `text` ids, `timestamptz`, enums for closed unions, a `position` column wherever list order is observable, `text[]` for short plain-string lists, `has_*` flags or a nullable count (`pack_versions.calibration_board_row_count`) for absent vs empty. Name every column explicitly in `snake_case`. Child tables cascade to their own aggregate's parent only; there are no foreign keys between sessions, packs and accounts. Lookups by a value containing a NUL byte return "not found" without querying (Postgres `text` rejects `\u0000`). Drizzle is pinned at `1.0.0-rc.6`; adapters take the generic `PostgresDatabase` type and use the query builder.
+- Changing the Postgres schema: edit `schema.ts`, run `npm run db:generate -- --name <what>` (needs no database), and commit the new folder in `drizzle/migrations/`. Tests and `dev:local:postgres` apply the folder with Drizzle's migrator. The deployed build step (`drizzle-kit migrate` only when `DATABASE_PROVIDER=postgres`) and the deployed driver are postgres-adapter tickets 08 and 01, not built yet: until then Postgres runs locally and in tests only.
+- Postgres sessions save in one transaction whose first statement is the version-guarded header `UPDATE`, then write only the rows that changed since load. The baseline is a per-repository-instance `WeakMap`, which is why `AppRuntime` builds one repository of each kind per runtime; a session with no baseline is rewritten whole.
+- The System Pack on Postgres comes from `PostgresSystemPackSeeder` (idempotent `INSERT ... ON CONFLICT DO NOTHING`, never overwrites a stored version), run after the migrations.
 - Game Sessions use optimistic concurrency: a `version` field, and a conditional update on `{ _id, version }` that stores `version + 1`. A conflict throws `ConcurrentUpdateConflictError`, which `GameSessionUpdateRetrier` retries up to `MAX_ATTEMPTS` (10) attempts in total, waiting an exponential, fully jittered backoff (base 20 ms, cap 500 ms) through `WriteConflictBackoffPort` before each retry. Handlers built with test dependencies and no backoff retry at once; tests inject `FakeWriteConflictBackoff`.
 - Pack versions are stored under `_id` `<packId>@<version>`; the latest version is picked with `semver`.
 - `netlify.toml`: functions directory `netlify/functions`, esbuild, `external_node_modules = ["mongoose", "mongodb", "@node-rs/argon2"]`; `[dev]` port 8888.
@@ -124,7 +133,7 @@ Every `/api/v1` route uses this one middy chain. `before` steps run in this orde
 
 1. **Domain**: add the behaviour to the aggregate. Add any new error as a `DomainError` subclass in `domain-errors.ts`.
 2. **Application**: add the command/result contract in `src/application/ports/<name>.port.ts`, and the use case class in `src/application/use-cases/<name>.use-case.ts`. It depends only on ports.
-3. **Outbound**: if the use case needs a new port method, implement it in **both** the Mongo and the in-memory adapter, and extend the matching repository contract suite in `tests/adapters/`.
+3. **Outbound**: if the use case needs a new port method, implement it in **all three** adapters (in-memory, Mongo and Postgres), and extend the matching repository contract suite in `tests/adapters/`, which runs against all three (ADR-0010). If the method needs new data on Postgres, change `schema.ts` and generate a migration (`npm run db:generate`).
 4. **Handler**: create `netlify/functions/<area>/<route>.ts` following the handler shape above. Choose `bearerScheme` (`BearerAuth` / `AccountAuth` / `BearerOrAccountAuth` / `none`) and set `tokenRequired: true` if the route must refuse anonymous callers.
 5. **Entrypoint**: create `netlify/functions/<route>.ts` that re-exports `lambdaHandler` and `create<Route>Handler`, declares `config = { path, method }`, and ends with `export default wrapLambdaHandler(lambdaHandler, config);` (a test checks every route file does this). **Do not add a `netlify.toml` redirect** (a test refuses any `/api/v1` redirect).
 6. **Errors**: map any new `DomainError` in `domainErrorMiddleware`.
@@ -135,7 +144,8 @@ Every `/api/v1` route uses this one middy chain. `before` steps run in this orde
 ## 6. Test seams
 
 - **Handler tests** (`tests/functions/*.test.ts`, vitest): import `create<Route>Handler` from `netlify/functions/<area>/<route>.js`, pass in-memory repositories and token adapters, and call `handler(event, {})` with a Lambda-style event (`pathParameters`, `headers`, `body` as a string). They need no network and no Netlify CLI. `tests/functions/support/signed-in-teacher.ts` gives you an Account Token. `tests/middy-middlewares.test.ts` and `tests/functions/bad-request-body.test.ts` cover the shared chain.
-- **Repository contract suites** (`tests/adapters/*.contract.test.ts`): one suite runs against both the in-memory and the Mongo adapter (in-memory MongoDB via `tests/integration/support/mongo-test-server.ts`). They cover curriculum packs, game sessions and instructor accounts.
+- **Repository contract suites** (`tests/adapters/*.contract.test.ts`): one suite runs against the in-memory, the Mongo and the Postgres adapter (in-memory MongoDB via `tests/integration/support/mongo-test-server.ts`; in-memory Postgres via `tests/integration/support/postgres-test-server.ts`, migrations applied, tables truncated between tests). Postgres-only behaviour (unique-violation mapping, rows written by a diff save, System Pack seeding) is tested through the repository in `tests/adapters/postgres-*.test.ts`. They cover curriculum packs, game sessions and instructor accounts.
+- **Real Postgres (opt-in)**: the Postgres registrations above run on Netlify's in-memory Postgres (`tests/integration/support/postgres-test-server.ts`), which is one session shared by every connection, so concurrent writers never contend for a row lock there. `npm run test:postgres:real` (sets `POSTGRES_REAL_TEST=1`; needs Docker running) reruns the instructor account contract and the classroom stampede (`tests/chaos/real-postgres-stampede.test.ts`) against a throwaway `postgres` container started by `@testcontainers/postgresql` on a random port with a per-run random password, then removes it. Without the flag those cases are skipped. Details in `tests/integration/support/real-postgres-test-server.ts`.
 - **Domain tests** (`tests/domain/`): pure aggregate behaviour.
 - **BDD** (`tests/integration/features/*.feature`, cucumber): real HTTP against a running dev server (`http://localhost:8888`, or `NETLIFY_DEV_URL`).
 
@@ -144,6 +154,9 @@ Every `/api/v1` route uses this one middy chain. `before` steps run in this orde
 - `npm run dev:local`: Netlify dev with an in-memory MongoDB. **Wait for the line `DEV READY http://localhost:8888`** before sending requests or running BDD; port 8888 can answer 404 before the functions have loaded. Everything the server and functions print also goes to `.netlify/dev-local.log` (emptied at each start). Every route passes `AppRuntime.invocationOptions` to `wrapLambdaHandler`: under `netlify dev` each invocation runs in a worker thread that netlify-cli never terminates, so the Mongo connections are closed after each invocation to let it exit (otherwise every request leaked a thread and its connections until the server stalled).
 - `npm run test:bdd`: runs the features one at a time, each in its own cucumber process, against the running dev server. It waits up to 60s for the server, checks `GET /api/health` before each feature (stopping the run if it fails), and kills a feature that runs past 5 minutes (`BDD_FEATURE_TIMEOUT_MS`), pointing at `.netlify/dev-local.log`. Run a single feature with `npm run test:bdd -- tests/integration/features/<name>.feature`. `npm run test:bdd:mongodb` is the same with `BDD_USE_MONGODB=true`.
 - `npm run dev:prototype`: the same server with the x-api-key check off (`DEV_DISABLE_API_KEY=true`, honoured by `AppRuntime.loadEnvConfig` only when `NETLIFY_DEV=true`). It serves the Concept Chain prototype from the repo root on the same origin: http://localhost:8888/claudPoc/concept-chain/login.html. Its pages call the account and pack routes and never hold the API key. Don't run BDD against it; stop it with `npm run dev:local:stop`.
+- `npm run dev:local:postgres`: the same server on Postgres (postgres-adapter 07). It starts Netlify's in-memory Postgres (`@netlify/database-dev`), applies `drizzle/migrations/`, adds the System Pack, and runs `netlify dev` with `DATABASE_PROVIDER=postgres`. That Postgres is one PGlite session shared by every connection, so `DATABASE_URL` points at a relay in the script that admits one client connection at a time (each invocation holds one connection and closes it when done). Same `DEV READY` line and log file. "test:bdd:postgres" is just `npm run test:bdd` against it. Stop it with `npm run dev:local:stop`.
+- `npm run test:postgres:real`: the opt-in real-Postgres run (Docker) described in §6.
+- `npm run db:generate`: generates a migration in `drizzle/migrations/` from `schema.ts` (`drizzle-kit generate`); commit its output.
 - `npm run dev:local:stop`: stops the whole dev process tree and checks that port 8888 is free. Always run it when you are done; `pkill -f "netlify dev"` leaves processes behind.
 - `npx vitest run --no-file-parallelism`: unit, handler and contract tests, one file at a time (parallel runs have exhausted memory on dev machines).
 - `npm run typecheck`, `npm run lint` (baseline ≤ 29 errors; ESLint `no-console` is an error in `src/**` and `netlify/**`), `npm run lint:boundaries` (baseline ≤ 6).
@@ -174,9 +187,9 @@ See `.scratch/structured-logging/spec.md` and the research note `.scratch/resear
 
 ### Never-log rule and redaction safety net
 
-- **Call-site rule:** log identifiers (`sessionId`, `packId`, `accountId`, `participantId`, `chainId`, `roundNumber`) and outcomes (`status`, `errorCode`, `durationMs`, `mode`, `from`, `to`, `approved`, `decision`) only. **Never** pass `event`, `headers`, request or response `body`, whole domain objects, Capability Tokens, Account Tokens, `Authorization` headers, passwords, password hashes, teacher emails, learner display names, chain narratives, or MongoDB connection strings.
-- **Pino `redact` backstop:** `PinoLogger` configures `redact: { paths: REDACT_PATHS, remove: true }` across 11 sensitive key names (`authorization`, `token`, `accountToken`, `instructorToken`, `participantToken`, `password`, `passwordHash`, `email`, `body`, `mongodbUri`, `uri`) at depths 0, 1 and 2 (`key`, `*.key`, `*.*.key` — 33 paths total, including `headers.authorization` and `req.headers.authorization`). This is a safety net for accidental nesting up to two objects deep, not permission to log raw objects.
-- **MongoDB credential stripping:** `MongoCredentialStripper.strip(text)` (`src/adapters/outbound/mongo-credential-stripper.ts`) replaces `mongodb(+srv)://<userinfo>@` with `mongodb(+srv)://<redacted>@` in error messages and stacks inside `PinoLogger`'s `err` serializer before any error is written.
+- **Call-site rule:** log identifiers (`sessionId`, `packId`, `accountId`, `participantId`, `chainId`, `roundNumber`) and outcomes (`status`, `errorCode`, `durationMs`, `mode`, `from`, `to`, `approved`, `decision`) only. **Never** pass `event`, `headers`, request or response `body`, whole domain objects, Capability Tokens, Account Tokens, `Authorization` headers, passwords, password hashes, teacher emails, learner display names, chain narratives, or MongoDB or Postgres connection strings.
+- **Pino `redact` backstop:** `PinoLogger` configures `redact: { paths: REDACT_PATHS, remove: true }` across 14 sensitive key names (`authorization`, `token`, `accountToken`, `instructorToken`, `participantToken`, `password`, `passwordHash`, `email`, `body`, `mongodbUri`, `uri`, `postgresUrl`, `databaseUrl`, `url`) at depths 0, 1 and 2 (`key`, `*.key`, `*.*.key` — 42 paths total, including `headers.authorization` and `req.headers.authorization`). This is a safety net for accidental nesting up to two objects deep, not permission to log raw objects.
+- **MongoDB credential stripping:** `MongoCredentialStripper.strip(text)` (`src/adapters/outbound/mongo-credential-stripper.ts`) replaces `mongodb(+srv)://<userinfo>@` with `mongodb(+srv)://<redacted>@` in error messages and stacks inside `PinoLogger`'s `err` serializer before any error is written. `PostgresCredentialStripper` (`src/adapters/outbound/postgres/`) then removes `postgres(ql)://user[:password]@` the same way, keeping the host.
 
 ### Event catalogue (Ticket 06)
 
@@ -215,6 +228,7 @@ Every line below is emitted through the request's child logger, so it also carri
 | Request schema | `"request body rejected"` | `field`, `reason` |
 | Chain visibility | `"chain visibility applied"` | `sessionId`, `roundNumber`, `viewer`, `count` |
 | Mongo lifecycle | `"mongo connection opened"` / `"mongo connection reused"` / `"mongo connection closed"` | `dbName` (never the URI) |
+| Postgres lifecycle | `"postgres pool opened"` / `"postgres pool closed"` (a dropped idle connection logs `warn` `"postgres idle connection failed"`) | `maxConnections` (never the URL) |
 
 **`warn` — recoverable anomalies and suspicious refusals**
 
