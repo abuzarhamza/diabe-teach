@@ -1,4 +1,4 @@
-import type { SeededRandom } from "../../domain/game-session/round-board.types.js";
+import type { SeededRandom } from "../../../domain/game-session/round-board.types.js";
 
 /**
  * Outbound port for the seeded pseudo-random generator that shuffles a

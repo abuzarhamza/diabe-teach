@@ -1,14 +1,14 @@
-import type { CapabilityTokenSignerPort } from "../ports/capability-token.port.js";
-import type { ClockPort } from "../ports/clock.port.js";
 import type {
   CreateGameSessionCommand,
   CreateGameSessionDependencies,
   CreateGameSessionResult,
   CreateGameSessionUseCasePort,
-} from "../ports/create-game-session.port.js";
-import type { CurriculumPackRepositoryPort } from "../ports/curriculum-pack-repository.port.js";
-import type { GameSessionRepositoryPort } from "../ports/game-session-repository.port.js";
-import type { LoggerPort } from "../ports/logger.port.js";
+} from "../ports/inbound/create-game-session.port.js";
+import type { CapabilityTokenSignerPort } from "../ports/outbound/capability-token.port.js";
+import type { ClockPort } from "../ports/outbound/clock.port.js";
+import type { LoggerPort } from "../ports/outbound/logger.port.js";
+import type { CurriculumPackRepositoryPort } from "../ports/outbound/persistence/curriculum-pack-repository.port.js";
+import type { GameSessionRepositoryPort } from "../ports/outbound/persistence/game-session-repository.port.js";
 import { PackId } from "../../domain/curriculum-pack/pack-id.js";
 import { PackCannotFillBoardError, PackNotFoundError, UnauthorizedTokenError } from "../../domain/errors/domain-errors.js";
 import { GameSession } from "../../domain/game-session/game-session.js";

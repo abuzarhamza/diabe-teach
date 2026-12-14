@@ -1,6 +1,6 @@
 import type { Connection, Model } from "mongoose";
-import type { GameSessionRepositoryPort } from "../../../application/ports/game-session-repository.port.js";
-import type { LoggerPort } from "../../../application/ports/logger.port.js";
+import type { LoggerPort } from "../../../application/ports/outbound/logger.port.js";
+import type { GameSessionRepositoryPort } from "../../../application/ports/outbound/persistence/game-session-repository.port.js";
 import type { AssessmentAttempt, LikertRating, McqAnswerChoice, SurveyResponse } from "../../../domain/game-session/game-session.types.js";
 import type { RoomCode } from "../../../domain/game-session/room-code.js";
 import type { RoundBoard } from "../../../domain/game-session/round-board.types.js";

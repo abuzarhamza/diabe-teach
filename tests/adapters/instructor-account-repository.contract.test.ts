@@ -1,4 +1,4 @@
-import type { InstructorAccountRepositoryPort } from "../../src/application/ports/instructor-account-repository.port.js";
+import type { InstructorAccountRepositoryPort } from "../../src/application/ports/outbound/persistence/instructor-account-repository.port.js";
 import mongoose from "mongoose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Argon2PasswordHasher } from "../../src/adapters/outbound/argon2-password-hasher.js";

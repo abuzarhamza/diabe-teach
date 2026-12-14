@@ -1,12 +1,12 @@
-import type { McqAnswerChoice } from "../../domain/game-session/game-session.types.js";
-import type { LearnerMetacognitiveReport } from "../dtos/session-analytics.dto.js";
-import type { VerifiedCapability } from "./capability-token.port.js";
-import type { CurriculumPackRepositoryPort } from "./curriculum-pack-repository.port.js";
-import type { GameSessionRepositoryPort } from "./game-session-repository.port.js";
-import type { LoggerPort } from "./logger.port.js";
-import type { WriteConflictBackoffPort } from "./write-conflict-backoff.port.js";
+import type { McqAnswerChoice } from "../../../domain/game-session/game-session.types.js";
+import type { LearnerMetacognitiveReport } from "../../dtos/session-analytics.dto.js";
+import type { VerifiedCapability } from "../outbound/capability-token.port.js";
+import type { LoggerPort } from "../outbound/logger.port.js";
+import type { CurriculumPackRepositoryPort } from "../outbound/persistence/curriculum-pack-repository.port.js";
+import type { GameSessionRepositoryPort } from "../outbound/persistence/game-session-repository.port.js";
+import type { WriteConflictBackoffPort } from "../outbound/write-conflict-backoff.port.js";
 
-export type { AssessmentStageSummary, LearnerMetacognitiveReport } from "../dtos/session-analytics.dto.js";
+export type { AssessmentStageSummary, LearnerMetacognitiveReport } from "../../dtos/session-analytics.dto.js";
 
 export interface SubmitAssessmentDependencies {
   readonly sessionRepo: GameSessionRepositoryPort;

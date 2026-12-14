@@ -1,7 +1,7 @@
 import type { GameSession } from "../../domain/game-session/game-session.js";
 import type { Participant } from "../../domain/game-session/game-session.types.js";
 import type { RoundBoard } from "../../domain/game-session/round-board.types.js";
-import type { PublicSessionStateDto } from "../ports/create-game-session.port.js";
+import type { PublicSessionStateDto } from "../ports/inbound/create-game-session.port.js";
 import type { BoardGridViewDto } from "./board-grid-view.dto.js";
 import type { SessionParticipantViewDto } from "./session-participant-view.dto.js";
 

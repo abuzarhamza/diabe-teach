@@ -1,15 +1,15 @@
 import type { PhaseIdentifier } from "../../domain/game-session/game-session.types.js";
 import type { RoundBoard } from "../../domain/game-session/round-board.types.js";
-import type { BoardSeedGeneratorPort, SeededRandomPort } from "../ports/board-randomness.port.js";
-import type { ClockPort } from "../ports/clock.port.js";
-import type { GameSessionRepositoryPort } from "../ports/game-session-repository.port.js";
-import type { LoggerPort } from "../ports/logger.port.js";
 import type {
   TransitionSessionPhaseCommand,
   TransitionSessionPhaseDependencies,
   TransitionSessionPhaseResult,
   TransitionSessionPhaseUseCasePort,
-} from "../ports/transition-session-phase.port.js";
+} from "../ports/inbound/transition-session-phase.port.js";
+import type { BoardSeedGeneratorPort, SeededRandomPort } from "../ports/outbound/board-randomness.port.js";
+import type { ClockPort } from "../ports/outbound/clock.port.js";
+import type { LoggerPort } from "../ports/outbound/logger.port.js";
+import type { GameSessionRepositoryPort } from "../ports/outbound/persistence/game-session-repository.port.js";
 import {
   ForbiddenRoleError,
   InvalidPhaseTransitionError,

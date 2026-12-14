@@ -1,4 +1,4 @@
-import type { VerifiedCapability } from "../../src/application/ports/capability-token.port.js";
+import type { VerifiedCapability } from "../../src/application/ports/outbound/capability-token.port.js";
 import { describe, expect, it } from "vitest";
 import { CryptoBoardSeedGenerator } from "../../src/adapters/outbound/crypto-board-seed-generator.js";
 import { FakeCapabilityTokenAdapter } from "../../src/adapters/outbound/fake-capability-token-adapter.js";

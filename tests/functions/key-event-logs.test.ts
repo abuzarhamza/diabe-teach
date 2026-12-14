@@ -1,6 +1,6 @@
 import type { Context } from "@netlify/functions";
 import type { APIGatewayProxyEvent, APIGatewayProxyResult, Context as LambdaContext } from "aws-lambda";
-import type { LoggerPort } from "../../src/application/ports/logger.port.js";
+import type { LoggerPort } from "../../src/application/ports/outbound/logger.port.js";
 import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { createSignInHandler } from "../../netlify/functions/accounts/sign-in.js";

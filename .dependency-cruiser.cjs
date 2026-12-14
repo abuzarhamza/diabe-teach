@@ -62,6 +62,30 @@ module.exports = {
       },
     },
     {
+      name: "outbound-adapters-never-import-inbound-ports",
+      comment:
+        "Outbound Adapters (src/adapters/outbound: mongo/, postgres/, clock, tokens, logger, ...) implement outbound ports only; they never depend on a use-case (inbound) port.",
+      severity: "error",
+      from: {
+        path: "^src/adapters/outbound/",
+      },
+      to: {
+        path: "^src/application/ports/inbound/",
+      },
+    },
+    {
+      name: "outbound-ports-never-import-inbound-ports",
+      comment:
+        "Outbound ports (src/application/ports/outbound) never depend on inbound (use-case) ports: the dependency runs inbound -> outbound only.",
+      severity: "error",
+      from: {
+        path: "^src/application/ports/outbound/",
+      },
+      to: {
+        path: "^src/application/ports/inbound/",
+      },
+    },
+    {
       name: "app-runtime-is-only-composition-root-in-src",
       comment:
         "Domain, Application, Inbound Adapters, and Outbound Adapters must never import from src/app-runtime*.",

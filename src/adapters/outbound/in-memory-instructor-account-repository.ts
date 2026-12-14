@@ -1,4 +1,4 @@
-import type { InstructorAccountRepositoryPort } from "../../application/ports/instructor-account-repository.port.js";
+import type { InstructorAccountRepositoryPort } from "../../application/ports/outbound/persistence/instructor-account-repository.port.js";
 import { EmailAlreadyRegisteredError } from "../../domain/errors/domain-errors.js";
 import { InstructorAccount } from "../../domain/instructor-account/instructor-account.js";
 

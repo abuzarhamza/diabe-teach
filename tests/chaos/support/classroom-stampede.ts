@@ -1,6 +1,6 @@
 import type { Context } from "@netlify/functions";
 import type { APIGatewayProxyEvent, APIGatewayProxyResult, Context as LambdaContext } from "aws-lambda";
-import type { GameSessionRepositoryPort } from "../../../src/application/ports/game-session-repository.port.js";
+import type { GameSessionRepositoryPort } from "../../../src/application/ports/outbound/persistence/game-session-repository.port.js";
 import { randomBytes } from "node:crypto";
 import { expect } from "vitest";
 import { createCreateSessionHandler } from "../../../netlify/functions/sessions/create-session.js";

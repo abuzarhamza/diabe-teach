@@ -1,8 +1,8 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
-import type { CapabilityTokenPort, VerifiedCapability } from "../../../src/application/ports/capability-token.port.js";
-import type { CurriculumPackRepositoryPort } from "../../../src/application/ports/curriculum-pack-repository.port.js";
-import type { GameSessionRepositoryPort } from "../../../src/application/ports/game-session-repository.port.js";
-import type { WriteConflictBackoffPort } from "../../../src/application/ports/write-conflict-backoff.port.js";
+import type { CapabilityTokenPort, VerifiedCapability } from "../../../src/application/ports/outbound/capability-token.port.js";
+import type { CurriculumPackRepositoryPort } from "../../../src/application/ports/outbound/persistence/curriculum-pack-repository.port.js";
+import type { GameSessionRepositoryPort } from "../../../src/application/ports/outbound/persistence/game-session-repository.port.js";
+import type { WriteConflictBackoffPort } from "../../../src/application/ports/outbound/write-conflict-backoff.port.js";
 import type { McqAnswerChoice } from "../../../src/domain/game-session/game-session.types.js";
 import { readOptionalJsonObjectBody } from "../../../src/adapters/inbound/http/json-object-body.js";
 import { createApiHandler } from "../../../src/adapters/inbound/http/middy/api-handler.js";

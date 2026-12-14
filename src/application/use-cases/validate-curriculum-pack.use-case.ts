@@ -1,9 +1,9 @@
-import type { LoggerPort } from "../ports/logger.port.js";
 import type {
   ValidateCurriculumPackInput,
   ValidateCurriculumPackResult,
   ValidateCurriculumPackUseCasePort,
-} from "../ports/validate-curriculum-pack.port.js";
+} from "../ports/inbound/validate-curriculum-pack.port.js";
+import type { LoggerPort } from "../ports/outbound/logger.port.js";
 import { PackValidator } from "../services/pack-validator.js";
 import { SilentLogger } from "../services/silent-logger.js";
 

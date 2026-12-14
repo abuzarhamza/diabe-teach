@@ -1,4 +1,4 @@
-import type { LoggerPort } from "../../src/application/ports/logger.port.js";
+import type { LoggerPort } from "../../src/application/ports/outbound/logger.port.js";
 import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { Argon2PasswordHasher } from "../../src/adapters/outbound/argon2-password-hasher.js";

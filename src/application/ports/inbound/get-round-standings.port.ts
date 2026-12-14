@@ -1,5 +1,5 @@
-import type { VerifiedCapability } from "./capability-token.port.js";
-import type { GameSessionRepositoryPort } from "./game-session-repository.port.js";
+import type { VerifiedCapability } from "../outbound/capability-token.port.js";
+import type { GameSessionRepositoryPort } from "../outbound/persistence/game-session-repository.port.js";
 
 export interface GetRoundStandingsDependencies {
   readonly sessionRepo: GameSessionRepositoryPort;

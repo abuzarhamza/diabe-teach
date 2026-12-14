@@ -1,6 +1,6 @@
 import type { Connection, Model } from "mongoose";
-import type { CurriculumPackRepositoryPort } from "../../../application/ports/curriculum-pack-repository.port.js";
-import type { LoggerPort } from "../../../application/ports/logger.port.js";
+import type { LoggerPort } from "../../../application/ports/outbound/logger.port.js";
+import type { CurriculumPackRepositoryPort } from "../../../application/ports/outbound/persistence/curriculum-pack-repository.port.js";
 import type { PackId } from "../../../domain/curriculum-pack/pack-id.js";
 import type {
   CurriculumPackCollectionLike,

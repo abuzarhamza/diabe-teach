@@ -1,6 +1,6 @@
 import type { Connection, Model } from "mongoose";
-import type { InstructorAccountRepositoryPort } from "../../../application/ports/instructor-account-repository.port.js";
-import type { LoggerPort } from "../../../application/ports/logger.port.js";
+import type { LoggerPort } from "../../../application/ports/outbound/logger.port.js";
+import type { InstructorAccountRepositoryPort } from "../../../application/ports/outbound/persistence/instructor-account-repository.port.js";
 import type {
   InstructorAccountCollectionLike,
   InstructorAccountDocument,

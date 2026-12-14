@@ -1,8 +1,8 @@
 import type { GameSession } from "../../domain/game-session/game-session.js";
 import type { SessionId } from "../../domain/game-session/session-id.js";
-import type { GameSessionRepositoryPort } from "../ports/game-session-repository.port.js";
-import type { LoggerPort } from "../ports/logger.port.js";
-import type { WriteConflictBackoffPort } from "../ports/write-conflict-backoff.port.js";
+import type { LoggerPort } from "../ports/outbound/logger.port.js";
+import type { GameSessionRepositoryPort } from "../ports/outbound/persistence/game-session-repository.port.js";
+import type { WriteConflictBackoffPort } from "../ports/outbound/write-conflict-backoff.port.js";
 import {
   ConcurrentUpdateConflictError,
   SessionNotFoundError,

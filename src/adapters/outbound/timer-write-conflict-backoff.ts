@@ -1,4 +1,4 @@
-import type { WriteConflictBackoffPort } from "../../application/ports/write-conflict-backoff.port.js";
+import type { WriteConflictBackoffPort } from "../../application/ports/outbound/write-conflict-backoff.port.js";
 import { setTimeout as sleep } from "node:timers/promises";
 
 /**

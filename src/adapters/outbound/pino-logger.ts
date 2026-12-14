@@ -1,5 +1,5 @@
 import type { DestinationStream, Logger } from "pino";
-import type { LogFields, LoggerPort, LogLevel } from "../../application/ports/logger.port.js";
+import type { LogFields, LoggerPort, LogLevel } from "../../application/ports/outbound/logger.port.js";
 import type { PinoLoggerOptions, PrettyStreamFactory } from "./pino-logger.types.js";
 import { createRequire } from "node:module";
 import { pino } from "pino";

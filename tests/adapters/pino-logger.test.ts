@@ -1,4 +1,4 @@
-import type { LogLevel } from "../../src/application/ports/logger.port.js";
+import type { LogLevel } from "../../src/application/ports/outbound/logger.port.js";
 import { describe, expect, it } from "vitest";
 import { PinoLogger } from "../../src/adapters/outbound/pino-logger.js";
 import { SilentLogger } from "../../src/application/services/silent-logger.js";

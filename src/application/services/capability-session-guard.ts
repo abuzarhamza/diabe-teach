@@ -1,4 +1,4 @@
-import type { VerifiedCapability } from "../ports/capability-token.port.js";
+import type { VerifiedCapability } from "../ports/outbound/capability-token.port.js";
 import { ForbiddenRoleError } from "../../domain/errors/domain-errors.js";
 
 /**

@@ -1,5 +1,5 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
-import type { GameSessionRepositoryPort } from "../../src/application/ports/game-session-repository.port.js";
+import type { GameSessionRepositoryPort } from "../../src/application/ports/outbound/persistence/game-session-repository.port.js";
 import { Buffer } from "node:buffer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSignUpHandler } from "../../netlify/functions/accounts/sign-up.js";

@@ -1,11 +1,11 @@
 import type { APIGatewayProxyResult } from "aws-lambda";
 import type { AuthenticatedEvent } from "../../../src/adapters/inbound/http/middy/auth.middleware.js";
-import type { AccountTokenVerifierPort } from "../../../src/application/ports/account-token.port.js";
-import type { CapabilityTokenSignerPort } from "../../../src/application/ports/capability-token.port.js";
-import type { ClockPort } from "../../../src/application/ports/clock.port.js";
-import type { CreateGameSessionCommand } from "../../../src/application/ports/create-game-session.port.js";
-import type { CurriculumPackRepositoryPort } from "../../../src/application/ports/curriculum-pack-repository.port.js";
-import type { GameSessionRepositoryPort } from "../../../src/application/ports/game-session-repository.port.js";
+import type { CreateGameSessionCommand } from "../../../src/application/ports/inbound/create-game-session.port.js";
+import type { AccountTokenVerifierPort } from "../../../src/application/ports/outbound/account-token.port.js";
+import type { CapabilityTokenSignerPort } from "../../../src/application/ports/outbound/capability-token.port.js";
+import type { ClockPort } from "../../../src/application/ports/outbound/clock.port.js";
+import type { CurriculumPackRepositoryPort } from "../../../src/application/ports/outbound/persistence/curriculum-pack-repository.port.js";
+import type { GameSessionRepositoryPort } from "../../../src/application/ports/outbound/persistence/game-session-repository.port.js";
 import { readOptionalJsonObjectBody } from "../../../src/adapters/inbound/http/json-object-body.js";
 import { createApiHandler } from "../../../src/adapters/inbound/http/middy/api-handler.js";
 import { requestLoggerOf } from "../../../src/adapters/inbound/http/request-logger.js";

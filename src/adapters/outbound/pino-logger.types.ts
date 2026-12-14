@@ -1,5 +1,5 @@
 import type { DestinationStream } from "pino";
-import type { LogLevel } from "../../application/ports/logger.port.js";
+import type { LogLevel } from "../../application/ports/outbound/logger.port.js";
 
 export interface PinoLoggerOptions {
   readonly level: LogLevel;

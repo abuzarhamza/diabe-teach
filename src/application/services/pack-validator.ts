@@ -4,11 +4,11 @@ import type {
   KeywordCard,
   SemanticDomain,
 } from "../../domain/curriculum-pack/curriculum-pack.types.js";
-import type { LoggerPort } from "../ports/logger.port.js";
 import type {
   ValidationError,
   ValidationWarning,
-} from "../ports/validate-curriculum-pack.port.js";
+} from "../ports/inbound/validate-curriculum-pack.port.js";
+import type { LoggerPort } from "../ports/outbound/logger.port.js";
 import { SilentLogger } from "./silent-logger.js";
 
 type PackInput = Omit<

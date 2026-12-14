@@ -1,12 +1,12 @@
 import type { CurriculumPack } from "../../domain/curriculum-pack/curriculum-pack.js";
-import type { CurriculumPackRepositoryPort } from "../ports/curriculum-pack-repository.port.js";
-import type { InstructorAccountRepositoryPort } from "../ports/instructor-account-repository.port.js";
 import type {
   ListCurriculumPacksDependencies,
   ListCurriculumPacksInput,
   ListCurriculumPacksResult,
   ListCurriculumPacksUseCasePort,
-} from "../ports/list-curriculum-packs.port.js";
+} from "../ports/inbound/list-curriculum-packs.port.js";
+import type { CurriculumPackRepositoryPort } from "../ports/outbound/persistence/curriculum-pack-repository.port.js";
+import type { InstructorAccountRepositoryPort } from "../ports/outbound/persistence/instructor-account-repository.port.js";
 import { CurriculumPackProjector } from "../dtos/curriculum-pack-projector.js";
 
 /**

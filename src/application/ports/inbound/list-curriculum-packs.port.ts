@@ -1,6 +1,6 @@
-import type { CurriculumPackListItemDto } from "../dtos/curriculum-pack.dto.js";
-import type { CurriculumPackRepositoryPort } from "./curriculum-pack-repository.port.js";
-import type { InstructorAccountRepositoryPort } from "./instructor-account-repository.port.js";
+import type { CurriculumPackListItemDto } from "../../dtos/curriculum-pack.dto.js";
+import type { CurriculumPackRepositoryPort } from "../outbound/persistence/curriculum-pack-repository.port.js";
+import type { InstructorAccountRepositoryPort } from "../outbound/persistence/instructor-account-repository.port.js";
 
 export interface ListCurriculumPacksDependencies {
   readonly packRepo: CurriculumPackRepositoryPort;

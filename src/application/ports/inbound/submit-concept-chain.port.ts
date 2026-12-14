@@ -1,10 +1,10 @@
-import type { GridCoord } from "../../domain/game-session/concept-chain.js";
-import type { VerifiedCapability } from "./capability-token.port.js";
-import type { ClockPort } from "./clock.port.js";
-import type { CurriculumPackRepositoryPort } from "./curriculum-pack-repository.port.js";
-import type { GameSessionRepositoryPort } from "./game-session-repository.port.js";
-import type { LoggerPort } from "./logger.port.js";
-import type { WriteConflictBackoffPort } from "./write-conflict-backoff.port.js";
+import type { GridCoord } from "../../../domain/game-session/concept-chain.js";
+import type { VerifiedCapability } from "../outbound/capability-token.port.js";
+import type { ClockPort } from "../outbound/clock.port.js";
+import type { LoggerPort } from "../outbound/logger.port.js";
+import type { CurriculumPackRepositoryPort } from "../outbound/persistence/curriculum-pack-repository.port.js";
+import type { GameSessionRepositoryPort } from "../outbound/persistence/game-session-repository.port.js";
+import type { WriteConflictBackoffPort } from "../outbound/write-conflict-backoff.port.js";
 
 export interface SubmitConceptChainDependencies {
   readonly sessionRepo: GameSessionRepositoryPort;
