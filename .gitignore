@@ -17,3 +17,4 @@ reports/
 
 # Verification evidence from .agents/skills/verify-diabe-teach-api (kept across cleanup)
 .verification/
+.neon
