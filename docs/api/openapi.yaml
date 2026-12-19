@@ -1661,8 +1661,12 @@ components:
     EmailNotSentError:
       description: >-
         EMAIL_NOT_SENT. The email service refused or did not answer, so the
-        code was not emailed. The Pending Sign-up is kept; try
-        `POST /api/v1/accounts/sign-up/resend` in a few minutes.
+        code was not emailed. The Pending Sign-up is kept (with the password
+        just sent) and the failed send does not count towards the one a
+        minute / five an hour limit; try `POST /api/v1/accounts/sign-up/resend`
+        in a few minutes. A deployed site with no email service configured
+        answers this same 503 (its message says email is not configured)
+        until an operator sets one up.
       content:
         application/json:
           schema:
