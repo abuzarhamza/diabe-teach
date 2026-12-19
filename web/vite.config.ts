@@ -1,8 +1,12 @@
 import type { ServerResponse } from "node:http";
+import process from "node:process";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { assertNoApiKeyInNetlifyBuild } from "./build-guards";
 
 const API_TARGET = "http://localhost:8888";
+
+assertNoApiKeyInNetlifyBuild(process.env);
 
 // Dev only. When the API is not running, Vite's proxy would answer an empty 500, so fetch would not
 // reject and screens would say "Request failed (500)." Answer instead with the error body the HTTP

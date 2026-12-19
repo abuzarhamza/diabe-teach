@@ -1,5 +1,8 @@
+# Netlify installs the root packages only; web/ has its own lockfile, so the
+# build installs it, then builds the React app into web/dist (react-web-ui 14).
 [build]
-  command = "npm run typecheck"
+  command = "npm run typecheck && npm ci --prefix web && npm run build:web"
+  publish = "web/dist"
 
 # Node is pinned to one major version, the same in `.nvmrc`, `package.json`
 # `engines` and here (api-completion ticket 14).
@@ -27,3 +30,22 @@
 # (teacher-login 05, list-round-chains 01). The pack and chains redirects went
 # first; the session and account ones were removed in api-completion ticket 10.
 # A test (tests/adapters/netlify-toml-redirects.test.ts) fails if one returns.
+
+# Static hosting of the React app (react-web-ui ticket 14). Netlify runs a
+# function whose `config.path` matches before it reads these rules, so they
+# only see requests no function answered.
+# 1. Any other /api/ path (unknown route, or a known path with the wrong method)
+#    answers a JSON 404, never the app's HTML. The rule starts at /api/, not
+#    /api/v1, so it is not one of the route redirects the test above forbids.
+[[redirects]]
+  from = "/api/*"
+  to = "/_errors/api-not-found.json"
+  status = 404
+
+# 2. SPA fallback: deep links such as /login or /sessions/:id render
+#    index.html. Not forced, so real files (assets, the 404 JSON) still win.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+

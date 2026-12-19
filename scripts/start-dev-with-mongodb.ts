@@ -54,6 +54,9 @@ const LOG_FILE = DEV_PORT === 8888
   ? ".netlify/dev-local.log"
   : `.netlify/dev-local-${DEV_PORT}.log`;
 const NO_API_KEY = process.argv.includes("--no-api-key");
+// `--web` serves the built React app (web/dist) on the same origin, with the
+// production redirects from netlify.toml (react-web-ui 14): npm run dev:local:web.
+const SERVE_WEB = process.argv.includes("--web");
 const PROTOTYPE_URL = `${DEV_URL}/claudPoc/concept-chain/login.html`;
 // eslint-disable-next-line no-control-regex
 const ANSI = /\x1B\[[0-9;]*m/g;
@@ -173,6 +176,8 @@ function startNetlifyDev(mongoUri: string): void {
         "--staticServerPort",
         String(DEV_PORT + 1),
       ];
+  if (SERVE_WEB)
+    netlifyArgs.push("--dir", "web/dist");
   netlifyProcess = spawn("npx", netlifyArgs, {
     stdio: ["inherit", "pipe", "pipe"],
     detached: true,
