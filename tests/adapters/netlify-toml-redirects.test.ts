@@ -19,12 +19,30 @@ describe("netlify.toml has no /api/v1 redirects (api-completion 10)", () => {
     expect(apiRedirects).toEqual([]);
   });
 
+  const functionsDir = join(repoRoot, "netlify/functions");
+  const functionFiles = readdirSync(functionsDir, { withFileTypes: true })
+    .filter(entry => entry.isFile() && entry.name.endsWith(".ts"))
+    .map(entry => ({
+      name: entry.name,
+      source: readFileSync(join(functionsDir, entry.name), "utf8"),
+    }));
+  const scheduleOf = (source: string) => /schedule:\s*"([^"]+)"/.exec(source)?.[1];
+
+  it("the only scheduled function is the daily sign-up cleanup, and it has no path or method (no HTTP route)", () => {
+    const scheduled = functionFiles.filter(({ source }) => scheduleOf(source) !== undefined);
+    expect(scheduled.map(({ name }) => name)).toEqual(["delete-expired-sign-ups.ts"]);
+    for (const { name, source } of scheduled) {
+      expect(scheduleOf(source), name).toBe("@daily");
+      expect(source, name).not.toMatch(/\bpath:/);
+      expect(source, name).not.toMatch(/\bmethod:/);
+    }
+  });
+
   it("each route file declares a unique path and method", () => {
-    const functionsDir = join(repoRoot, "netlify/functions");
-    const routes = readdirSync(functionsDir, { withFileTypes: true })
-      .filter(entry => entry.isFile() && entry.name.endsWith(".ts"))
+    const routes = functionFiles
+      .filter(({ source }) => scheduleOf(source) === undefined)
       .map((entry) => {
-        const source = readFileSync(join(functionsDir, entry.name), "utf8");
+        const source = entry.source;
         const path = /path:\s*"([^"]+)"/.exec(source)?.[1];
         const method = /method:\s*"([^"]+)"/.exec(source)?.[1];
         if (entry.name === "mcp.ts") {

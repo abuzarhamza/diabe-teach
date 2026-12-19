@@ -100,14 +100,19 @@ function loadNetlifyFunctionRoutes(): Map<string, { file: string; rawRoute: stri
       continue;
     }
     const source = readFileSync(join(functionsDir, entry.name), "utf8");
+    // Scheduled functions (the daily sign-up cleanup) have no HTTP route, so no Bruno request.
+    if (/schedule:\s*"/.test(source)) {
+      continue;
+    }
     const path = /path:\s*"([^"]+)"/.exec(source)?.[1];
     const method = /method:\s*"([^"]+)"/.exec(source)?.[1];
-    if (path && method) {
-      map.set(normalizeRoute(method, path), {
-        file: entry.name,
-        rawRoute: `${method} ${path}`,
-      });
+    if (!path || !method) {
+      throw new Error(`${entry.name} declares neither a route (path and method) nor a schedule`);
     }
+    map.set(normalizeRoute(method, path), {
+      file: entry.name,
+      rawRoute: `${method} ${path}`,
+    });
   }
   return map;
 }

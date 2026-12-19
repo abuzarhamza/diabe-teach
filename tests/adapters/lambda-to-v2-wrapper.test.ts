@@ -136,8 +136,10 @@ describe("every wrapped route passes its own config to the wrapper", () => {
     .map(entry => entry.name);
 
   // Native v2 functions (health check and stateless MCP Streamable HTTP endpoint)
-  // do not use the AWS Lambda-to-v2 wrapper.
-  it.each(routeFiles.filter(name => name !== "health.ts" && name !== "mcp.ts"))("%s", (name) => {
+  // do not use the AWS Lambda-to-v2 wrapper, nor does the daily scheduled
+  // cleanup, which has no route (netlify-toml-redirects.test.ts checks it).
+  const notWrapped = new Set(["health.ts", "mcp.ts", "delete-expired-sign-ups.ts"]);
+  it.each(routeFiles.filter(name => !notWrapped.has(name)))("%s", (name) => {
     const source = readFileSync(join(functionsDir, name), "utf8");
     expect(source).toContain("export const config: Config = {");
     expect(source).toContain("export default wrapLambdaHandler(lambdaHandler, config, AppRuntime.invocationOptions);");

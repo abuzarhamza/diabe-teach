@@ -1,10 +1,20 @@
 import type { PendingSignUpRepositoryPort } from "../../src/application/ports/outbound/persistence/pending-sign-up-repository.port.js";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
+import { createDeleteExpiredSignUpsHandler } from "../../netlify/functions/accounts/delete-expired-sign-ups.js";
+import { config as scheduledConfig } from "../../netlify/functions/delete-expired-sign-ups.js";
 import { FakeClock } from "../../src/adapters/outbound/fake-clock.js";
 import { InMemoryPendingSignUpRepository } from "../../src/adapters/outbound/in-memory-pending-sign-up-repository.js";
+import { MongoPendingSignUpRepository } from "../../src/adapters/outbound/mongo/mongo-pending-sign-up-repository.js";
 import { PinoLogger } from "../../src/adapters/outbound/pino-logger.js";
+import { PostgresPendingSignUpRepository } from "../../src/adapters/outbound/postgres/postgres-pending-sign-up-repository.js";
 import { DeleteExpiredSignUpsUseCase } from "../../src/application/use-cases/delete-expired-sign-ups.use-case.js";
 import { PendingSignUp } from "../../src/domain/pending-sign-up/pending-sign-up.js";
+import { startMongoTestServer, stopMongoTestServer } from "../integration/support/mongo-test-server.js";
+import {
+  clearPostgresTestDatabase,
+  getPostgresTestDatabase,
+  stopPostgresTestServer,
+} from "../integration/support/postgres-test-server.js";
 import { InMemoryLogSink } from "../support/in-memory-log-sink.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -81,5 +91,77 @@ describe("deleteExpiredSignUpsUseCase", () => {
     expect(sink.lines()).toEqual([
       expect.objectContaining({ msg: "expired sign-ups deleted", count: 0 }),
     ]);
+  });
+});
+
+/** The body Netlify posts to a scheduled function. */
+function scheduledInvocation(): Request {
+  return new Request("http://localhost/.netlify/functions/delete-expired-sign-ups", {
+    method: "POST",
+    body: JSON.stringify({ next_run: "2026-12-20T00:00:00.000Z" }),
+  });
+}
+
+describe("delete-expired-sign-ups scheduled function", () => {
+  it("runs daily and has no HTTP route", () => {
+    expect(scheduledConfig).toEqual({ schedule: "@daily" });
+  });
+
+  const stores: Array<{
+    readonly name: string;
+    readonly open: () => Promise<PendingSignUpRepositoryPort>;
+    readonly close: () => Promise<void>;
+  }> = [
+    {
+      name: "MongoDB",
+      open: async () => MongoPendingSignUpRepository.fromConfig({
+        mongoUri: await startMongoTestServer(),
+        mongoDbName: "delete-expired-sign-ups",
+      }),
+      close: stopMongoTestServer,
+    },
+    {
+      name: "PostgreSQL",
+      open: async () => {
+        const db = await getPostgresTestDatabase();
+        await clearPostgresTestDatabase();
+        return new PostgresPendingSignUpRepository(db);
+      },
+      close: stopPostgresTestServer,
+    },
+  ];
+
+  describe.each(stores)("on $name", ({ open, close }) => {
+    afterAll(close, 60_000);
+
+    it("deletes the expired Pending Sign-ups, keeps the others, logs only the count, then releases the store", async () => {
+      const repo = await open();
+      await storeThreeSignUps(repo);
+      const { sink, logger } = capturingLogger();
+      let released = 0;
+      const handler = createDeleteExpiredSignUpsHandler(
+        {
+          pendingSignUpRepo: repo,
+          clock: new FakeClock(NOW),
+          logger,
+        },
+        {
+          afterInvocation: async () => {
+            released += 1;
+          },
+        },
+      );
+
+      await handler(scheduledInvocation());
+
+      expect(await repo.findByEmail("old@aku.edu")).toBeNull();
+      expect(await repo.findByEmail("thirty-days@aku.edu")).toBeNull();
+      expect(await repo.findByEmail("recent@aku.edu")).not.toBeNull();
+      expect(sink.lines()).toEqual([
+        expect.objectContaining({ msg: "expired sign-ups deleted", count: 2 }),
+      ]);
+      expect(sink.raw).not.toContain("@aku.edu");
+      expect(released).toBe(1);
+    }, 300_000);
   });
 });
