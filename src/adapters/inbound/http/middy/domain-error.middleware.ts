@@ -19,6 +19,7 @@ import {
   InvalidCredentialsError,
   InvalidPhaseExtensionError,
   InvalidPhaseTransitionError,
+  InvalidSignUpCodeError,
   InvalidSurveyResponseError,
   InvalidTimerConfigError,
   MalformedRequestBodyError,
@@ -32,11 +33,14 @@ import {
   PackValidationFailedError,
   ParticipantHasLeftError,
   PayloadTooLargeError,
+  PendingSignUpChangedError,
   PhaseClosedForSubmissionsError,
   PhaseHasNoTimerError,
   RoomCodeNotFoundError,
   SessionAlreadyCompletedError,
   SessionNotFoundError,
+  SignUpCodeWrongError,
+  SignUpNotFoundError,
   SoloSessionNotJoinableError,
   SurveyAlreadySubmittedError,
   SurveyCommentsTooLongError,
@@ -74,6 +78,8 @@ export function domainErrorMiddleware(): MiddlewareObj<any, any> {
           || error instanceof MalformedRequestBodyError
           || error instanceof InvalidAccountEmailError
           || error instanceof InvalidAccountPasswordError
+          || error instanceof InvalidSignUpCodeError
+          || error instanceof SignUpCodeWrongError
         ) {
           statusCode = 400;
         }
@@ -81,6 +87,7 @@ export function domainErrorMiddleware(): MiddlewareObj<any, any> {
           error instanceof PackNotFoundError
           || error instanceof SessionNotFoundError
           || error instanceof RoomCodeNotFoundError
+          || error instanceof SignUpNotFoundError
         ) {
           statusCode = 404;
         }
@@ -99,6 +106,7 @@ export function domainErrorMiddleware(): MiddlewareObj<any, any> {
           || error instanceof SessionAlreadyCompletedError
           || error instanceof PhaseHasNoTimerError
           || error instanceof SoloSessionNotJoinableError
+          || error instanceof PendingSignUpChangedError
         ) {
           statusCode = 409;
         }

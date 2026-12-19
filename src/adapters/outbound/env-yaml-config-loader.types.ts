@@ -16,6 +16,7 @@ export interface EnvYamlPostgresConfig {
 export interface EnvYamlAuthConfig {
   readonly capability_token_secret?: string;
   readonly account_token_secret?: string;
+  readonly sign_up_code_secret?: string;
   readonly api_key?: string;
 }
 
@@ -39,6 +40,7 @@ export interface ResolvedEnvConfig {
   readonly mongoDbName: string;
   readonly capabilityTokenSecret?: string;
   readonly accountTokenSecret?: string;
+  readonly signUpCodeSecret?: string;
   readonly apiKey?: string;
   readonly logLevel?: string;
   readonly logPretty?: boolean;

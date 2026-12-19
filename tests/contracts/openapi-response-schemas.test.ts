@@ -9,6 +9,7 @@ import { parse as parseYaml } from "yaml";
 import { createGetCurrentAccountHandler } from "../../netlify/functions/accounts/get-current-account.js";
 import { createSignInHandler } from "../../netlify/functions/accounts/sign-in.js";
 import { createSignUpHandler } from "../../netlify/functions/accounts/sign-up.js";
+import { createVerifySignUpHandler } from "../../netlify/functions/accounts/verify-sign-up.js";
 import { createArchivePackHandler } from "../../netlify/functions/packs/archive-pack.js";
 import { createGetPackByIdHandler } from "../../netlify/functions/packs/get-pack-by-id.js";
 import { createGetPackVersionHandler } from "../../netlify/functions/packs/get-pack-version.js";
@@ -34,12 +35,16 @@ import { OPENAPI_PATH } from "../../scripts/generate-request-schemas.js";
 import { wrapLambdaHandler } from "../../src/adapters/inbound/http/lambda-to-v2-wrapper.js";
 import { Argon2PasswordHasher } from "../../src/adapters/outbound/argon2-password-hasher.js";
 import { CryptoBoardSeedGenerator } from "../../src/adapters/outbound/crypto-board-seed-generator.js";
+import { FakeEmailSender } from "../../src/adapters/outbound/email/fake-email-sender.js";
 import { FakeClock } from "../../src/adapters/outbound/fake-clock.js";
+import { FixedSignUpCodeSource } from "../../src/adapters/outbound/fixed-sign-up-code-source.js";
 import { HmacAccountTokenAdapter } from "../../src/adapters/outbound/hmac-account-token-adapter.js";
+import { HmacAesSignUpCodeCipher } from "../../src/adapters/outbound/hmac-aes-sign-up-code-cipher.js";
 import { HmacCapabilityTokenAdapter } from "../../src/adapters/outbound/hmac-capability-token-adapter.js";
 import { InMemoryCurriculumPackRepository } from "../../src/adapters/outbound/in-memory-curriculum-pack-repository.js";
 import { InMemoryGameSessionRepository } from "../../src/adapters/outbound/in-memory-game-session-repository.js";
 import { InMemoryInstructorAccountRepository } from "../../src/adapters/outbound/in-memory-instructor-account-repository.js";
+import { InMemoryPendingSignUpRepository } from "../../src/adapters/outbound/in-memory-pending-sign-up-repository.js";
 import { SeedrandomSeededRandom } from "../../src/adapters/outbound/seedrandom-seeded-random.js";
 import { DIABE_TEACH_PACK } from "../../src/domain/curriculum-pack/diabe-teach-pack.js";
 
@@ -161,8 +166,8 @@ describe("openAPI response schema contract suite (api-testing-suite ticket 02)",
     expect(valid, `${operationId} HTTP ${status} response schema mismatch: ${JSON.stringify(validate.errors)}\nBody: ${JSON.stringify(body)}`).toBe(true);
   }
 
-  it("compiles all 24 implemented OpenAPI operation response schemas cleanly in Ajv 2020-12", () => {
-    expect(schemasByOperation.size).toBe(24);
+  it("compiles all 25 implemented OpenAPI operation response schemas cleanly in Ajv 2020-12", () => {
+    expect(schemasByOperation.size).toBe(25);
     for (const [operationId, op] of schemasByOperation.entries()) {
       expect(Object.keys(op.responses).length, operationId).toBeGreaterThan(0);
       for (const [status, schema] of Object.entries(op.responses)) {
@@ -171,7 +176,7 @@ describe("openAPI response schema contract suite (api-testing-suite ticket 02)",
     }
   });
 
-  it("validates 2xx and 4xx responses across all 20 implemented /api/v1/* operations against docs/api/openapi.yaml", async () => {
+  it("validates 2xx and 4xx responses across all 21 implemented /api/v1/* operations against docs/api/openapi.yaml", async () => {
     const clock = new FakeClock(new Date("2026-11-23T12:00:00.000Z"));
     const accountTokens = new HmacAccountTokenAdapter(randomBytes(32).toString("hex"), clock);
     const capabilityTokens = new HmacCapabilityTokenAdapter(randomBytes(32).toString("hex"));
@@ -182,6 +187,10 @@ describe("openAPI response schema contract suite (api-testing-suite ticket 02)",
 
     const deps = {
       accountRepo,
+      pendingSignUpRepo: new InMemoryPendingSignUpRepository(),
+      emailSender: new FakeEmailSender(),
+      signUpCodeSource: new FixedSignUpCodeSource(),
+      signUpCodeCipher: new HmacAesSignUpCodeCipher(randomBytes(32).toString("hex")),
       packRepo,
       sessionRepo,
       passwordHasher: new Argon2PasswordHasher(),
@@ -232,14 +241,33 @@ describe("openAPI response schema contract suite (api-testing-suite ticket 02)",
       };
     };
 
-    // 1. signUpInstructor (201 & 409)
+    // 1. signUpInstructor (202) and verifySignUp (400, 404, 201), then signUpInstructor 409
     const signUpRoute = wrap(createSignUpHandler(deps), "/api/v1/accounts/sign-up");
-    const signUp201 = await invoke(signUpRoute, "POST", "/api/v1/accounts/sign-up", {
+    const signUp202 = await invoke(signUpRoute, "POST", "/api/v1/accounts/sign-up", {
       body: { email: "rahman.s@aku.edu", password: "correct horse battery" },
     });
-    expect(signUp201.status).toBe(201);
-    assertResponseMatchesOpenApi("signUpInstructor", 201, signUp201.body);
-    const accountToken = signUp201.body.accountToken as string;
+    expect(signUp202.status).toBe(202);
+    assertResponseMatchesOpenApi("signUpInstructor", 202, signUp202.body);
+
+    const verifyRoute = wrap(createVerifySignUpHandler(deps), "/api/v1/accounts/sign-up/verify");
+    const verify400 = await invoke(verifyRoute, "POST", "/api/v1/accounts/sign-up/verify", {
+      body: { email: "rahman.s@aku.edu", code: "11111111" },
+    });
+    expect(verify400.status).toBe(400);
+    assertResponseMatchesOpenApi("verifySignUp", 400, verify400.body);
+
+    const verify404 = await invoke(verifyRoute, "POST", "/api/v1/accounts/sign-up/verify", {
+      body: { email: "nobody@aku.edu", code: FixedSignUpCodeSource.DEFAULT_CODE },
+    });
+    expect(verify404.status).toBe(404);
+    assertResponseMatchesOpenApi("verifySignUp", 404, verify404.body);
+
+    const verify201 = await invoke(verifyRoute, "POST", "/api/v1/accounts/sign-up/verify", {
+      body: { email: "rahman.s@aku.edu", code: FixedSignUpCodeSource.DEFAULT_CODE },
+    });
+    expect(verify201.status).toBe(201);
+    assertResponseMatchesOpenApi("verifySignUp", 201, verify201.body);
+    const accountToken = verify201.body.accountToken as string;
 
     const signUp409 = await invoke(signUpRoute, "POST", "/api/v1/accounts/sign-up", {
       body: { email: "rahman.s@aku.edu", password: "correct horse battery" },

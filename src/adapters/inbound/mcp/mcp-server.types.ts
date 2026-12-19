@@ -2,12 +2,15 @@ import type { AccountTokenSignerPort, AccountTokenVerifierPort } from "../../../
 import type { BoardSeedGeneratorPort, SeededRandomPort } from "../../../application/ports/outbound/board-randomness.port.js";
 import type { CapabilityTokenPort, CapabilityTokenSignerPort } from "../../../application/ports/outbound/capability-token.port.js";
 import type { ClockPort } from "../../../application/ports/outbound/clock.port.js";
+import type { EmailSenderPort } from "../../../application/ports/outbound/email-sender.port.js";
 import type { IdGeneratorPort } from "../../../application/ports/outbound/id-generator.port.js";
 import type { LoggerPort } from "../../../application/ports/outbound/logger.port.js";
 import type { PasswordHasherPort } from "../../../application/ports/outbound/password-hasher.port.js";
 import type { CurriculumPackRepositoryPort } from "../../../application/ports/outbound/persistence/curriculum-pack-repository.port.js";
 import type { GameSessionRepositoryPort } from "../../../application/ports/outbound/persistence/game-session-repository.port.js";
 import type { InstructorAccountRepositoryPort } from "../../../application/ports/outbound/persistence/instructor-account-repository.port.js";
+import type { PendingSignUpRepositoryPort } from "../../../application/ports/outbound/persistence/pending-sign-up-repository.port.js";
+import type { SignUpCodeCipherPort, SignUpCodeSourcePort } from "../../../application/ports/outbound/sign-up-code.port.js";
 import type { WriteConflictBackoffPort } from "../../../application/ports/outbound/write-conflict-backoff.port.js";
 
 /**
@@ -25,6 +28,10 @@ export interface McpServerDependencies {
   readonly seededRandom: SeededRandomPort;
   readonly seedGenerator: BoardSeedGeneratorPort;
   readonly accountRepo: InstructorAccountRepositoryPort;
+  readonly pendingSignUpRepo: PendingSignUpRepositoryPort;
+  readonly signUpCodeSource: SignUpCodeSourcePort;
+  readonly signUpCodeCipher: SignUpCodeCipherPort;
+  readonly emailSender: EmailSenderPort;
   readonly passwordHasher: PasswordHasherPort;
   readonly accountTokenSigner: AccountTokenSignerPort;
   readonly accountTokenVerifier: AccountTokenVerifierPort;

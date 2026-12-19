@@ -33,7 +33,7 @@ docs {
 
   | Token Kind | OpenAPI Security Scheme | Environment Variable(s) | Issued By | Accepted By |
   |---|---|---|---|---|
-  | **Account Token** (`AccountToken`) | `AccountAuth` | `{{accountToken}}` | `POST /api/v1/accounts/sign-up`<br>`POST /api/v1/accounts/sign-in` | `GET /api/v1/accounts/me`<br>`POST /api/v1/packs/validate`<br>`POST /api/v1/packs`<br>`POST /api/v1/packs/:packId/archive`<br>`POST /api/v1/packs/:packId/unarchive`<br>`POST /api/v1/sessions` (when `mode` is `classroom` or `study-rct`) |
+  | **Account Token** (`AccountToken`) | `AccountAuth` | `{{accountToken}}` | `POST /api/v1/accounts/sign-up/verify`<br>`POST /api/v1/accounts/sign-in` | `GET /api/v1/accounts/me`<br>`POST /api/v1/packs/validate`<br>`POST /api/v1/packs`<br>`POST /api/v1/packs/:packId/archive`<br>`POST /api/v1/packs/:packId/unarchive`<br>`POST /api/v1/sessions` (when `mode` is `classroom` or `study-rct`) |
   | **Capability Token** (`CapabilityToken`) | `BearerAuth` | `{{instructorToken}}` (`role: "instructor"`)<br>`{{participantToken}}` (`role: "participant"`) | `POST /api/v1/sessions`<br>`POST /api/v1/sessions/join` | All `/api/v1/sessions/:sessionId/*` routes and optional answer-key unredaction on `GET /api/v1/packs/:packId` |
 
   ---

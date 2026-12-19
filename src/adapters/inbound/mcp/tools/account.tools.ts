@@ -5,7 +5,8 @@ import type { McpToolExecutor } from "../mcp-tool-executor.js";
 import { z } from "zod";
 import { GetCurrentInstructorAccountUseCase } from "../../../../application/use-cases/get-current-instructor-account.use-case.js";
 import { SignInInstructorUseCase } from "../../../../application/use-cases/sign-in-instructor.use-case.js";
-import { SignUpInstructorUseCase } from "../../../../application/use-cases/sign-up-instructor.use-case.js";
+import { StartSignUpUseCase } from "../../../../application/use-cases/start-sign-up.use-case.js";
+import { VerifySignUpUseCase } from "../../../../application/use-cases/verify-sign-up.use-case.js";
 
 export function registerAccountTools(
   server: McpServer,
@@ -13,9 +14,20 @@ export function registerAccountTools(
   auth: McpAuthResolver,
   executor: McpToolExecutor,
 ): void {
-  const signUpUseCase = new SignUpInstructorUseCase({
+  const signUpUseCase = new StartSignUpUseCase({
     accountRepo: deps.accountRepo,
+    pendingSignUpRepo: deps.pendingSignUpRepo,
     passwordHasher: deps.passwordHasher,
+    signUpCodeSource: deps.signUpCodeSource,
+    signUpCodeCipher: deps.signUpCodeCipher,
+    emailSender: deps.emailSender,
+    clock: deps.clock,
+  });
+
+  const verifySignUpUseCase = new VerifySignUpUseCase({
+    accountRepo: deps.accountRepo,
+    pendingSignUpRepo: deps.pendingSignUpRepo,
+    signUpCodeCipher: deps.signUpCodeCipher,
     accountTokenSigner: deps.accountTokenSigner,
     idGenerator: deps.idGenerator,
     clock: deps.clock,
@@ -35,8 +47,8 @@ export function registerAccountTools(
   server.registerTool(
     "sign_up_instructor",
     {
-      title: "Sign Up Instructor Account",
-      description: "Register a new Instructor Account with email and password (minimum 10 characters) and return a 12-hour Account Token.",
+      title: "Start an Instructor Account Sign-up",
+      description: "Start creating an Instructor Account: emails an 8-digit code to the address (password minimum 10 characters). No account or Account Token yet; confirm the code with verify_sign_up.",
       inputSchema: z.object({
         email: z.string().describe("Instructor email address (trimmed and lower-cased)."),
         password: z.string().describe("Password (minimum 10 characters)."),
@@ -54,6 +66,36 @@ export function registerAccountTools(
         const body = { email: args.email, password: args.password };
         executor.validateRequestBody("signUpInstructor", body);
         const result = await signUpUseCase.execute(body, executor.logger);
+        return {
+          status: result.status,
+          resendAfterSec: result.resendAfterSec,
+        };
+      },
+    }),
+  );
+
+  server.registerTool(
+    "verify_sign_up",
+    {
+      title: "Verify an Instructor Account Sign-up",
+      description: "Confirm the 8-digit code emailed by sign_up_instructor: creates the Instructor Account and returns a 12-hour Account Token. A wrong code answers SIGN_UP_CODE_WRONG with triesLeft.",
+      inputSchema: z.object({
+        email: z.string().describe("The email the sign-up was started with."),
+        code: z.string().describe("The 8-digit code from the email; spaces and dashes are ignored."),
+      }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
+    },
+    async args => executor.execute({
+      toolName: "verify_sign_up",
+      run: async () => {
+        const body = { email: args.email, code: args.code };
+        executor.validateRequestBody("verifySignUp", body);
+        const result = await verifySignUpUseCase.execute(body, executor.logger);
         return {
           accountId: result.accountId,
           email: result.email,

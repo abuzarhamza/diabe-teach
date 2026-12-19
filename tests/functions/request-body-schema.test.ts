@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
 import { createSignInHandler } from "../../netlify/functions/accounts/sign-in.js";
 import { createSignUpHandler } from "../../netlify/functions/accounts/sign-up.js";
+import { createVerifySignUpHandler } from "../../netlify/functions/accounts/verify-sign-up.js";
 import { createRegisterPackHandler } from "../../netlify/functions/packs/register-pack.js";
 import { createValidatePackHandler } from "../../netlify/functions/packs/validate-pack.js";
 import { createAdjudicateChainHandler } from "../../netlify/functions/sessions/adjudicate-chain.js";
@@ -19,11 +20,15 @@ import { createSubmitSurveyHandler } from "../../netlify/functions/sessions/subm
 import { createTransitionPhaseHandler } from "../../netlify/functions/sessions/transition-phase.js";
 import { apiOperationIds, requestBodySchemas } from "../../src/adapters/inbound/http/request-schemas.generated.js";
 import { Argon2PasswordHasher } from "../../src/adapters/outbound/argon2-password-hasher.js";
+import { FakeEmailSender } from "../../src/adapters/outbound/email/fake-email-sender.js";
 import { FakeCapabilityTokenAdapter } from "../../src/adapters/outbound/fake-capability-token-adapter.js";
 import { FakeClock } from "../../src/adapters/outbound/fake-clock.js";
+import { FixedSignUpCodeSource } from "../../src/adapters/outbound/fixed-sign-up-code-source.js";
+import { HmacAesSignUpCodeCipher } from "../../src/adapters/outbound/hmac-aes-sign-up-code-cipher.js";
 import { InMemoryCurriculumPackRepository } from "../../src/adapters/outbound/in-memory-curriculum-pack-repository.js";
 import { InMemoryGameSessionRepository } from "../../src/adapters/outbound/in-memory-game-session-repository.js";
 import { InMemoryInstructorAccountRepository } from "../../src/adapters/outbound/in-memory-instructor-account-repository.js";
+import { InMemoryPendingSignUpRepository } from "../../src/adapters/outbound/in-memory-pending-sign-up-repository.js";
 import { DIABE_TEACH_PACK } from "../../src/domain/curriculum-pack/diabe-teach-pack.js";
 import { SignedInTeachers } from "./support/signed-in-teacher.js";
 
@@ -153,7 +158,28 @@ const ROUTES: readonly Route[] = [
     build: async () => ({
       handler: createSignUpHandler({
         accountRepo: new InMemoryInstructorAccountRepository(),
+        pendingSignUpRepo: new InMemoryPendingSignUpRepository(),
         passwordHasher: new Argon2PasswordHasher(),
+        signUpCodeSource: new FixedSignUpCodeSource(),
+        signUpCodeCipher: new HmacAesSignUpCodeCipher("request-schema-test-secret"),
+        emailSender: new FakeEmailSender(),
+        clock: new FakeClock(new Date("2026-11-19T08:00:00.000Z")),
+        apiKey: undefined,
+        requireApiKey: false,
+      }) as unknown as Handler,
+    }),
+  },
+  {
+    operationId: "verifySignUp",
+    path: "/api/v1/accounts/sign-up/verify",
+    needsToken: false,
+    validBody: () => ({ email: "schema.test@example.edu", code: FixedSignUpCodeSource.DEFAULT_CODE }),
+    // No Pending Sign-up exists, so a valid body gets past the schema to a 404.
+    build: async () => ({
+      handler: createVerifySignUpHandler({
+        accountRepo: new InMemoryInstructorAccountRepository(),
+        pendingSignUpRepo: new InMemoryPendingSignUpRepository(),
+        signUpCodeCipher: new HmacAesSignUpCodeCipher("request-schema-test-secret"),
         idGenerator: {
           generate: () => "account-1",
         },
@@ -436,8 +462,16 @@ function wrongTypeFor(property: JsonSchema): unknown {
 const schemaAjv = new Ajv2020({ strict: true, discriminator: true, validateFormats: false });
 
 describe("request bodies are validated against the OpenAPI request schema (api-hardening 06)", () => {
-  it("has a test route for every operation with a request body", () => {
-    expect(ROUTES.map(route => route.operationId).sort()).toEqual(Object.keys(requestBodySchemas).sort());
+  it("has a test route for every implemented operation with a request body", () => {
+    const spec = parseYaml(readFileSync(resolve(root, "docs/api/openapi.yaml"), "utf8")) as {
+      paths: Record<string, Record<string, { "operationId"?: string; "x-implemented"?: boolean }>>;
+    };
+    const unimplemented = new Set(Object.values(spec.paths)
+      .flatMap(item => Object.values(item))
+      .filter(operation => operation?.["x-implemented"] === false)
+      .map(operation => operation.operationId));
+    expect(ROUTES.map(route => route.operationId).sort())
+      .toEqual(Object.keys(requestBodySchemas).filter(id => !unimplemented.has(id)).sort());
   });
 
   describe.each(ROUTES)("$operationId", (route) => {
@@ -610,8 +644,8 @@ describe("request bodies are validated against the OpenAPI request schema (api-h
 
     it("sign-up still accepts a padded, mixed-case email (the domain trims and lower-cases it)", async () => {
       const res = await send(signUp, { email: "  Schema.Test@Example.EDU ", password: "long-enough-password" });
-      expect(res.status).toBe(201);
-      expect(res.body.email).toBe("schema.test@example.edu");
+      expect(res.status).toBe(202);
+      expect(res.body.status).toBe("code-sent");
     });
 
     it("sign-up still refuses an invalid email with 400 from the domain", async () => {

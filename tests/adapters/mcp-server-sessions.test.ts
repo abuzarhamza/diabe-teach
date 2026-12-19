@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { DIABE_TEACH_PACK } from "../../src/domain/curriculum-pack/diabe-teach-pack.js";
-import { createConnectedMcpHarness, parseToolJson } from "./mcp-test-harness.js";
+import {
+  createConnectedMcpHarness,
+  parseToolJson,
+  signUpTeacherViaMcp,
+} from "./mcp-test-harness.js";
 
 describe("mcp server: Game Session lifecycle tools", () => {
   it("lists all 7 Game Session lifecycle tools with accurate annotations", async () => {
@@ -54,12 +58,7 @@ describe("mcp server: Game Session lifecycle tools", () => {
   it("runs classroom, solo, reproducible seed, extend, leave, end, and role/cross-session refusals", async () => {
     const harness = await createConnectedMcpHarness();
     try {
-      const { accountToken } = parseToolJson<{ accountToken: string }>(
-        await harness.client.callTool({
-          name: "sign_up_instructor",
-          arguments: { email: "host@aku.edu", password: "valid-password-123" },
-        }),
-      );
+      const { accountToken } = await signUpTeacherViaMcp(harness.client, "host@aku.edu", "valid-password-123");
 
       // Classroom without AccountToken refused
       const anonClassroom = await harness.client.callTool({

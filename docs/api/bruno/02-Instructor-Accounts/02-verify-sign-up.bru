@@ -1,0 +1,53 @@
+meta {
+  name: Verify Sign-up
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/accounts/sign-up/verify
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{teacherEmail}}",
+    "code": "{{signUpCode}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body) {
+    bru.setEnvVar("accountToken", res.body.accountToken);
+    bru.setEnvVar("accountId", res.body.accountId);
+  }
+}
+
+tests {
+  test("creates the Instructor Account and issues an Account Token (201)", function() {
+    expect(res.status).to.equal(201);
+    expect(res.body.accountToken).to.be.a("string");
+    expect(res.body.accountId).to.be.a("string");
+  });
+}
+
+docs {
+  # POST /api/v1/accounts/sign-up/verify (`verifySignUp`)
+
+  Confirms the 8-digit code emailed by **Sign Up Instructor**. The right code creates the **Instructor Account** with the password chosen at sign-up, deletes the Pending Sign-up and returns a 12-hour **Account Token**. Spaces and dashes in the code are ignored. Set `{{signUpCode}}` first (under `netlify dev`, from `.netlify/dev-outbox.jsonl`).
+
+  ## Automatic Variable Chaining
+  On `201 Created`, `script:post-response` saves:
+  - `{{accountToken}}`
+  - `{{accountId}}`
+
+  ## Responses & Error Codes (`ApiErrorCode`)
+  - **`201 Created`**: `{ accountId, email, accountToken, expiresAt }`
+  - **`400 INVALID_REQUEST_BODY`**: Malformed JSON, or the email or code is missing or malformed (`details.field`).
+  - **`400 SIGN_UP_CODE_WRONG`**: The code does not match; `details.triesLeft` says how many tries remain.
+  - **`401 UNAUTHORIZED_TOKEN`**: Missing or invalid `x-api-key` when API key enforcement is active.
+  - **`404 SIGN_UP_NOT_FOUND`**: No Pending Sign-up for this email (never started or already used). Start again with sign-up.
+  - **`409 EMAIL_ALREADY_REGISTERED`**: An Instructor Account was created for this email in the meantime; the Pending Sign-up is deleted.
+  - **`413 PAYLOAD_TOO_LARGE`**: Request body exceeds 256 KB.
+}

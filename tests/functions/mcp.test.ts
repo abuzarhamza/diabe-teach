@@ -1,7 +1,7 @@
 import type { Context } from "@netlify/functions";
 import { describe, expect, it, vi } from "vitest";
 import { config, createMcpHttpHandler } from "../../netlify/functions/mcp.js";
-import { createInMemoryMcpDependencies } from "../adapters/mcp-test-harness.js";
+import { createInMemoryMcpDependencies, MCP_TEST_SIGN_UP_CODE } from "../adapters/mcp-test-harness.js";
 
 function makeMcpPostRequest(
   body: unknown,
@@ -47,7 +47,7 @@ describe("netlify function: stateless Streamable HTTP POST /mcp", () => {
     }));
     expect(listRes.status).toBe(200);
     const listJson = await listRes.json() as { result: { tools: Array<{ name: string }> } };
-    expect(listJson.result.tools).toHaveLength(25);
+    expect(listJson.result.tools).toHaveLength(26);
 
     const callRes = await handler(makeMcpPostRequest({
       jsonrpc: "2.0",
@@ -118,7 +118,7 @@ describe("netlify function: stateless Streamable HTTP POST /mcp", () => {
     const { deps } = createInMemoryMcpDependencies();
     const handler = createMcpHttpHandler({ deps });
 
-    const signUpRes = await handler(makeMcpPostRequest({
+    await handler(makeMcpPostRequest({
       jsonrpc: "2.0",
       id: 1,
       method: "tools/call",
@@ -127,15 +127,24 @@ describe("netlify function: stateless Streamable HTTP POST /mcp", () => {
         arguments: { email: "http-header@aku.edu", password: "valid-password-123" },
       },
     }));
-    const signUpJson = await signUpRes.json() as {
+    const verifyRes = await handler(makeMcpPostRequest({
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: {
+        name: "verify_sign_up",
+        arguments: { email: "http-header@aku.edu", code: MCP_TEST_SIGN_UP_CODE },
+      },
+    }));
+    const verifyJson = await verifyRes.json() as {
       result: { structuredContent: { accountId: string; accountToken: string } };
     };
-    const { accountId, accountToken } = signUpJson.result.structuredContent;
+    const { accountId, accountToken } = verifyJson.result.structuredContent;
 
     const meRes = await handler(makeMcpPostRequest(
       {
         jsonrpc: "2.0",
-        id: 2,
+        id: 3,
         method: "tools/call",
         params: {
           name: "get_current_instructor_account",

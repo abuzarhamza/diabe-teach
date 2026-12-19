@@ -194,8 +194,8 @@ describe("bruno manual testing collection and standalone HTML documentation (bru
     }
   });
 
-  it("covers all 25 implemented Netlify Function routes 1-to-1 with no missing or extra endpoints", () => {
-    expect(bruRequests).toHaveLength(25);
+  it("covers all 26 implemented Netlify Function routes 1-to-1 with no missing or extra endpoints", () => {
+    expect(bruRequests).toHaveLength(26);
     const bruRouteKeys = bruRequests.map(req => req.normalizedRoute).sort();
     const netlifyRouteKeys = [
       ...netlifyRoutes.keys(),
@@ -203,7 +203,7 @@ describe("bruno manual testing collection and standalone HTML documentation (bru
     expect(bruRouteKeys).toEqual(netlifyRouteKeys);
   });
 
-  it("covers all 24 implemented OpenAPI v1 operations plus GET /api/health", () => {
+  it("covers all 25 implemented OpenAPI v1 operations plus GET /api/health", () => {
     const bruV1Routes = bruRequests
       .map(req => req.normalizedRoute)
       .filter(route => route !== "GET /api/health")
@@ -221,10 +221,10 @@ describe("bruno manual testing collection and standalone HTML documentation (bru
     }
   });
 
-  it("auto-chains tokens and IDs in script:post-response on sign-up, sign-in, create-session, join-session, and submit-chain", () => {
+  it("auto-chains tokens and IDs in script:post-response on verify sign-up, sign-in, create-session, join-session, and submit-chain", () => {
     const byFile = new Map(bruRequests.map(req => [req.filePath, req]));
-    expect(byFile.get("02-Instructor-Accounts/01-sign-up-instructor.bru")?.postResponseScript).toContain("accountToken");
-    expect(byFile.get("02-Instructor-Accounts/02-sign-in-instructor.bru")?.postResponseScript).toContain("accountToken");
+    expect(byFile.get("02-Instructor-Accounts/02-verify-sign-up.bru")?.postResponseScript).toContain("accountToken");
+    expect(byFile.get("02-Instructor-Accounts/03-sign-in-instructor.bru")?.postResponseScript).toContain("accountToken");
     expect(byFile.get("04-Game-Sessions/01-create-session.bru")?.postResponseScript).toContain("instructorToken");
     expect(byFile.get("04-Game-Sessions/01-create-session.bru")?.postResponseScript).toContain("roomCode");
     expect(byFile.get("04-Game-Sessions/02-join-session.bru")?.postResponseScript).toContain("participantToken");
@@ -242,6 +242,7 @@ describe("bruno manual testing collection and standalone HTML documentation (bru
     const sampleVariables: Record<string, string> = {
       teacherEmail: "rahman.s@aku.edu",
       teacherPassword: "correct horse battery",
+      signUpCode: "48210937",
       packId: "diabe-teach",
       customPackId: "endocrine-intro",
       roomCode: "ABC123",

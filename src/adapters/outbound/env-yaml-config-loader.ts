@@ -67,6 +67,10 @@ export class EnvYamlConfigLoader {
             typeof auth.account_token_secret === "string"
               ? auth.account_token_secret
               : undefined,
+          sign_up_code_secret:
+            typeof auth.sign_up_code_secret === "string"
+              ? auth.sign_up_code_secret
+              : undefined,
           api_key: typeof auth.api_key === "string"
             ? auth.api_key
             : undefined,
@@ -122,6 +126,7 @@ export class EnvYamlConfigLoader {
       mongoDbName: config.mongodb?.database ?? DEFAULT_MONGODB_DB_NAME,
       capabilityTokenSecret: config.auth?.capability_token_secret,
       accountTokenSecret: config.auth?.account_token_secret,
+      signUpCodeSecret: config.auth?.sign_up_code_secret,
       apiKey: config.auth?.api_key,
       logLevel: config.logging?.level,
       logPretty: config.logging?.pretty,

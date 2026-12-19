@@ -160,7 +160,8 @@ paths:
         Re-sends the same 8-digit code of the Pending Sign-up for this email.
         At most one email a minute and five an hour per email, to protect the
         email quota. The 30-day expiry does not change. Any `Authorization`
-        header is ignored.
+        header is ignored. Not built yet (sign-up-email-code ticket 03).
+      x-implemented: false
       security:
         - ApiKeyAuth: []
       requestBody:
@@ -1776,6 +1777,10 @@ components:
         - PHASE_HAS_NO_TIMER
         - PARTICIPANT_HAS_LEFT
         - PAYLOAD_TOO_LARGE
+        - SIGN_UP_CODE_WRONG
+        - SIGN_UP_NOT_FOUND
+        - RESEND_TOO_SOON
+        - EMAIL_NOT_SENT
         - INTERNAL_ERROR
 
     ApiErrorResponse:

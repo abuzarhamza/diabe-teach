@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { DIABE_TEACH_PACK } from "../../src/domain/curriculum-pack/diabe-teach-pack.js";
-import { createConnectedMcpHarness, parseToolJson } from "./mcp-test-harness.js";
+import {
+  createConnectedMcpHarness,
+  parseToolJson,
+  signUpTeacherViaMcp,
+} from "./mcp-test-harness.js";
 
 describe("mcp server: Concept Chain, Narrative Adjudicator and standings tools", () => {
   it("lists all 4 Gameplay Round tools with accurate annotations", async () => {
@@ -41,12 +45,7 @@ describe("mcp server: Concept Chain, Narrative Adjudicator and standings tools",
     const harness = await createConnectedMcpHarness();
     const secretNarrative = "Insulin resistance leads to hyperglycemia and microvascular stress across kidneys.";
     try {
-      const { accountToken } = parseToolJson<{ accountToken: string }>(
-        await harness.client.callTool({
-          name: "sign_up_instructor",
-          arguments: { email: "chains@aku.edu", password: "valid-password-123" },
-        }),
-      );
+      const { accountToken } = await signUpTeacherViaMcp(harness.client, "chains@aku.edu", "valid-password-123");
       const session = parseToolJson<{
         sessionId: string;
         roomCode: string;

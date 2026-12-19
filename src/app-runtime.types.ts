@@ -9,6 +9,8 @@ import type { PasswordHasherPort } from "./application/ports/outbound/password-h
 import type { CurriculumPackRepositoryPort } from "./application/ports/outbound/persistence/curriculum-pack-repository.port.js";
 import type { GameSessionRepositoryPort } from "./application/ports/outbound/persistence/game-session-repository.port.js";
 import type { InstructorAccountRepositoryPort } from "./application/ports/outbound/persistence/instructor-account-repository.port.js";
+import type { PendingSignUpRepositoryPort } from "./application/ports/outbound/persistence/pending-sign-up-repository.port.js";
+import type { SignUpCodeCipherPort, SignUpCodeSourcePort } from "./application/ports/outbound/sign-up-code.port.js";
 import type { WriteConflictBackoffPort } from "./application/ports/outbound/write-conflict-backoff.port.js";
 
 /** Which store backs the three repositories; one per deployment (ADR-0010). */
@@ -49,6 +51,12 @@ export interface RuntimeEnvConfig {
   readonly logPretty: boolean;
   /** From EMAIL_PROVIDER, RESEND_API_KEY and EMAIL_FROM; the outbox under netlify dev. */
   readonly email: EmailConfig;
+  /**
+   * From SIGN_UP_CODE_SECRET / `auth.sign_up_code_secret`; under netlify dev
+   * a fixed dev-only value when neither is set. Undefined on a deployed site
+   * without one, where sign-up and verify fail closed.
+   */
+  readonly signUpCodeSecret?: string;
 }
 
 export interface ProductionDependencies {
@@ -62,6 +70,12 @@ export interface ProductionDependencies {
   readonly seededRandom?: SeededRandomPort;
   readonly seedGenerator?: BoardSeedGeneratorPort;
   readonly accountRepo: InstructorAccountRepositoryPort;
+  /** Pending Sign-ups (ADR-0011), from the same store as the other repositories. */
+  readonly pendingSignUpRepo?: PendingSignUpRepositoryPort;
+  /** Secure random 8-digit sign-up codes. */
+  readonly signUpCodeSource?: SignUpCodeSourcePort;
+  /** Scrambles sign-up codes with SIGN_UP_CODE_SECRET. */
+  readonly signUpCodeCipher?: SignUpCodeCipherPort;
   readonly passwordHasher?: PasswordHasherPort;
   readonly accountTokenSigner?: AccountTokenSignerPort;
   readonly accountTokenVerifier?: AccountTokenVerifierPort;
