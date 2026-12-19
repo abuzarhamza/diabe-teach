@@ -7,6 +7,7 @@ Put **pure UI domain rules and calculations** here (per [ADR-0008](../../../docs
 - Feedback survey rules: the five paper scale labels as named constants 1–5, completion checks, the submit body (trimmed comments omitted when blank), comment word counting (`word-count`, 1,000-word limit), the refusal sentences, and the teacher's answered count (excluding departed learners) and roster (`feedback-survey.ts`)
 - The teacher's roster during chain mapping: each learner's chain count this round, departed learners marked (`round-roster.ts`)
 - Trial Orientation and the Lobby's How to play: the rule lines from the pack's boardConfig (without the pack's numbers when it is unknown), the pack-read error sentence, the calibration board and the broken step of a Calibration Example, the practice deal (seeded with `seedrandom`, as the server's board dealer) and the practice check (`orientation.ts`)
+- Sign-up code ("Enter your code", ADR-0011): what a code looks like (8 characters, never 0, O, 1 or I), the checks before verify and resend, and the refusals as the teacher reads them (`sign-up-code.ts`)
 - Phase countdown, grace-period math and whether submissions are open (`phase-timer.ts`)
 - Game Session phase-to-view mapping (`session-phase.ts`)
 - Solo Practice: the create body (built-in pack, self-paced, no survey, trimmed name left out when blank) and the refused-start sentence (`solo-practice.ts`); which Capability Token each call sends from a seat, a solo seat holding both (`seat-token.ts`)

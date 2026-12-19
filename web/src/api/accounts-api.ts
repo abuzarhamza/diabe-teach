@@ -23,16 +23,42 @@ export async function signInInstructor(email: string, password: string): Promise
   return saveAccount(response);
 }
 
-// POST /api/v1/accounts/sign-up (201): creates the Instructor Account and signs it in at once.
-// The email is trimmed here; the server lower-cases it. The returned Account Token is saved.
-export async function signUpInstructor(email: string, password: string): Promise<StoredAccount> {
-  const response = await apiRequest<AccountTokenResponse>("POST", "/api/v1/accounts/sign-up", {
+export interface SignUpCodeSent {
+  status: "code-sent";
+  resendAfterSec: number;
+}
+
+// POST /api/v1/accounts/sign-up (202): stores a Pending Sign-up and emails an 8-character code (ADR-0011).
+// No account and no Account Token yet: the teacher confirms the code with verifySignUp.
+// The email is trimmed here; the server lower-cases it.
+export async function signUpInstructor(email: string, password: string): Promise<SignUpCodeSent> {
+  return apiRequest<SignUpCodeSent>("POST", "/api/v1/accounts/sign-up", {
     body: {
       email: email.trim(),
       password,
     },
   });
+}
+
+// POST /api/v1/accounts/sign-up/verify (201): the right code creates the Instructor Account and signs it in.
+// The code is sent as the teacher typed it, already in capitals without spaces or dashes. The Account Token is saved.
+export async function verifySignUp(email: string, code: string): Promise<StoredAccount> {
+  const response = await apiRequest<AccountTokenResponse>("POST", "/api/v1/accounts/sign-up/verify", {
+    body: {
+      email: email.trim(),
+      code,
+    },
+  });
   return saveAccount(response);
+}
+
+// POST /api/v1/accounts/sign-up/resend (202): emails the same code again (at most once a minute, five an hour).
+export async function resendSignUpCode(email: string): Promise<SignUpCodeSent> {
+  return apiRequest<SignUpCodeSent>("POST", "/api/v1/accounts/sign-up/resend", {
+    body: {
+      email: email.trim(),
+    },
+  });
 }
 
 // GET /api/v1/accounts/me (200) with the stored Account Token: confirms the server still accepts it.
