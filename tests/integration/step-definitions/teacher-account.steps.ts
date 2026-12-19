@@ -2,7 +2,9 @@ import type { TestWorld } from "../support/world.js";
 import { randomUUID } from "node:crypto";
 import { Given, Then, When } from "@cucumber/cucumber";
 import { expect } from "chai";
-import { getCurrentAccount, signInInstructor, signUpInstructor } from "../support/http-client.js";
+import { DevOutbox } from "../support/dev-outbox.js";
+import { getCurrentAccount, signInInstructor, signUpInstructor, verifySignUp } from "../support/http-client.js";
+import { createTeacherAccount } from "../support/teacher-sign-up.js";
 
 interface AccountTokenResponse {
   readonly accountId: string;
@@ -22,16 +24,79 @@ Given("a teacher with a new email address", function (this: TestWorld) {
   this.teacherEmail = `teacher-${randomUUID()}@example.edu`;
 });
 
+/** Keeps the account id and Account Token of a 201 verify response. */
+function rememberAccount(world: TestWorld): void {
+  if (world.lastResponse?.statusCode === 201) {
+    const body = world.lastResponseBody as AccountTokenResponse;
+    world.signedUpAccountId = body.accountId;
+    world.accountToken = body.accountToken;
+  }
+}
+
 When(
   "the teacher signs up with the password {string}",
   async function (this: TestWorld, password: string) {
+    this.emailsToTeacherBefore = DevOutbox.messagesTo(this.teacherEmail!).length;
     this.lastResponse = await signUpInstructor({ email: this.teacherEmail!, password });
     this.parseLastResponse();
-    if (this.lastResponse.statusCode === 201) {
-      const body = this.lastResponseBody as AccountTokenResponse;
-      this.signedUpAccountId = body.accountId;
-      this.accountToken = body.accountToken;
-    }
+  },
+);
+
+When(
+  "the teacher creates an account with the password {string}",
+  async function (this: TestWorld, password: string) {
+    this.lastResponse = await createTeacherAccount(this.teacherEmail!, password);
+    this.parseLastResponse();
+    rememberAccount(this);
+  },
+);
+
+When(
+  "the teacher enters the emailed code",
+  async function (this: TestWorld) {
+    this.lastResponse = await verifySignUp({
+      email: this.teacherEmail!,
+      code: DevOutbox.lastSignUpCodeFor(this.teacherEmail!),
+    });
+    this.parseLastResponse();
+    rememberAccount(this);
+  },
+);
+
+When(
+  "the teacher enters the code {string}",
+  async function (this: TestWorld, code: string) {
+    this.lastResponse = await verifySignUp({ email: this.teacherEmail!, code });
+    this.parseLastResponse();
+  },
+);
+
+Then(
+  "the sign-up response should say the code was sent",
+  function (this: TestWorld) {
+    expect(this.lastResponseBody).to.deep.equal({ status: "code-sent", resendAfterSec: 60 });
+  },
+);
+
+Then(
+  "an 8-digit code should have been emailed to the teacher",
+  function (this: TestWorld) {
+    expect(DevOutbox.messagesTo(this.teacherEmail!)).to.have.length(this.emailsToTeacherBefore + 1);
+    expect(DevOutbox.lastSignUpCodeFor(this.teacherEmail!)).to.match(/^\d{8}$/);
+  },
+);
+
+Then(
+  "no new code should have been emailed to the teacher",
+  function (this: TestWorld) {
+    expect(DevOutbox.messagesTo(this.teacherEmail!)).to.have.length(this.emailsToTeacherBefore);
+  },
+);
+
+Then(
+  "the error should say {int} tries are left",
+  function (this: TestWorld, triesLeft: number) {
+    expect((this.lastResponseBody as { details?: unknown }).details).to.deep.equal({ triesLeft });
   },
 );
 
@@ -46,6 +111,7 @@ When(
 When(
   "the teacher signs up again with their email in uppercase with surrounding spaces and the password {string}",
   async function (this: TestWorld, password: string) {
+    this.emailsToTeacherBefore = DevOutbox.messagesTo(this.teacherEmail!).length;
     this.lastResponse = await signUpInstructor({
       email: `  ${this.teacherEmail!.toUpperCase()}  `,
       password,
