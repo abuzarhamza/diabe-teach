@@ -56,7 +56,7 @@ export function registerAccountTools(
     "sign_up_instructor",
     {
       title: "Start an Instructor Account Sign-up",
-      description: "Start creating an Instructor Account: emails an 8-digit code to the address (password minimum 10 characters). No account or Account Token yet; confirm the code with verify_sign_up.",
+      description: "Start creating an Instructor Account: emails an 8-digit code to the address (password minimum 10 characters). No account or Account Token yet; confirm the code with verify_sign_up. EMAIL_NOT_SENT (503) when the email cannot be sent: the sign-up waits, so try resend_sign_up_code later.",
       inputSchema: z.object({
         email: z.string().describe("Instructor email address (trimmed and lower-cased)."),
         password: z.string().describe("Password (minimum 10 characters)."),
@@ -119,7 +119,7 @@ export function registerAccountTools(
     "resend_sign_up_code",
     {
       title: "Send the Sign-up Code Again",
-      description: "Email the same 8-digit code of a waiting sign-up again. At most once a minute and five times an hour: RESEND_TOO_SOON gives retryAfterSec. SIGN_UP_NOT_FOUND when no sign-up waits (never started, expired or ended).",
+      description: "Email the same 8-digit code of a waiting sign-up again. At most once a minute and five times an hour: RESEND_TOO_SOON gives retryAfterSec. SIGN_UP_NOT_FOUND when no sign-up waits (never started, expired or ended). EMAIL_NOT_SENT (503) when the email cannot be sent; the failed try does not count toward the limit.",
       inputSchema: z.object({
         email: z.string().describe("The email the sign-up was started with."),
       }),

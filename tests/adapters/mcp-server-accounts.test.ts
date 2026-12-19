@@ -14,6 +14,21 @@ import {
 } from "./mcp-test-harness.js";
 
 describe("mCP server: health, Instructor Accounts, auth and stdio isolation", () => {
+  it("the sign-up and resend tool descriptions name EMAIL_NOT_SENT (503) for an email that cannot be sent", async () => {
+    const harness = await createConnectedMcpHarness();
+    try {
+      const { tools } = await harness.client.listTools();
+      const byName = new Map(tools.map(t => [t.name, t]));
+
+      for (const name of ["sign_up_instructor", "resend_sign_up_code"]) {
+        expect(byName.get(name)?.description, name).toMatch(/EMAIL_NOT_SENT \(503\)/);
+      }
+    }
+    finally {
+      await harness.close();
+    }
+  });
+
   it("lists health and Instructor Account tools with root object schemas and accurate annotations", async () => {
     const harness = await createConnectedMcpHarness();
     try {
