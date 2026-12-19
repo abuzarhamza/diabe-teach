@@ -40,7 +40,9 @@
     "test:mutation": "stryker run",
     "db:migrate": "npm run db:migrate:dev --",
     "db:migrate:dev": "node --env-file-if-exists=.env.local --import tsx scripts/migrate-postgres.ts --target dev",
-    "db:migrate:prod": "node --import tsx scripts/migrate-postgres.ts --target prod"
+    "db:migrate:prod": "node --import tsx scripts/migrate-postgres.ts --target prod",
+    "db:setup:dev": "node --env-file-if-exists=.env.local --import tsx scripts/migrate-postgres.ts --target dev --app-role diabe_app_dev",
+    "db:setup:prod": "node --import tsx scripts/migrate-postgres.ts --target prod --app-role diabe_app_prod"
   },
   "dependencies": {
     "@middy/core": "^7.9.2",

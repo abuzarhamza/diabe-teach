@@ -8,11 +8,17 @@
  *   npm run db:migrate:prod                        # asks for the URL (hidden), then to confirm
  *   npm run db:migrate:prod -- --db-url '<url>'    # URL given; still asks to confirm
  *   npm run db:migrate                             # same as db:migrate:dev
+ *   npm run db:setup:prod                          # migrate, then grant + check diabe_app_prod
+ *   npm run db:setup:dev                           # migrate, then grant + check diabe_app_dev
  *
  * Options:
  *   --target dev|prod  dev (default) reads .env.local; prod never does.
  *   --db-url <url>     the database to migrate; wins over every env value.
  *   --yes              skip the prod confirmation (for CI only).
+ *   --app-role <name>  after migrating, give this existing login role CONNECT,
+ *                      schema USAGE and SELECT/INSERT/UPDATE/DELETE on every
+ *                      table (now and in later migrations), then check it.
+ *                      Run as the owner role (neondb_owner); never as the app role.
  *
  * Without --db-url, dev uses DATABASE_URL (its direct endpoint from
  * DATABASE_URL_UNPOOLED when that is the same database). The connection string
@@ -31,6 +37,44 @@ import { PostgresSystemPackSeeder } from "../src/adapters/outbound/postgres/post
 const MIGRATIONS_FOLDER = fileURLToPath(new URL("../drizzle/migrations", import.meta.url));
 
 type Target = "dev" | "prod";
+
+const APP_TABLE_RIGHTS = "SELECT, INSERT, UPDATE, DELETE";
+
+/** Quotes a Postgres identifier (role or database name). */
+function quoteIdentifier(name: string): string {
+  return `"${name.replaceAll("\"", "\"\"")}"`;
+}
+
+/**
+ * Gives the app role exactly what the API needs: connect, see `public`, and read
+ * and write rows. No DDL, no TRUNCATE. Every statement is idempotent.
+ */
+async function grantAppRole(pool: Pool, role: string, databaseName: string): Promise<void> {
+  const exists = await pool.query("select 1 from pg_roles where rolname = $1 and rolcanlogin", [role]);
+  if (exists.rowCount === 0)
+    throw new Error(`Login role "${role}" does not exist on this branch: create it first (CREATE ROLE ${role} WITH LOGIN PASSWORD '...').`);
+  const r = quoteIdentifier(role);
+  await pool.query(`GRANT CONNECT ON DATABASE ${quoteIdentifier(databaseName)} TO ${r}`);
+  await pool.query(`GRANT USAGE ON SCHEMA public TO ${r}`);
+  await pool.query(`GRANT ${APP_TABLE_RIGHTS} ON ALL TABLES IN SCHEMA public TO ${r}`);
+  await pool.query(`ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ${APP_TABLE_RIGHTS} ON TABLES TO ${r}`);
+
+  const check = await pool.query<{ tables: number; missing: number; extra: number; connect: boolean }>(
+    `select count(*)::int as tables,
+            count(*) filter (where not has_table_privilege($1, c.oid, 'SELECT,INSERT,UPDATE,DELETE'))::int as missing,
+            count(*) filter (where has_table_privilege($1, c.oid, 'TRUNCATE'))::int as extra,
+            has_database_privilege($1, current_database(), 'CONNECT') as connect
+       from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind = 'r'`,
+    [role],
+  );
+  const { tables, missing, extra, connect } = check.rows[0]!;
+  if (!connect || missing > 0)
+    throw new Error(`Grant check failed for "${role}": connect=${connect}, ${missing} of ${tables} tables lack read/write.`);
+  console.log(`✅ App role ${role}: connect, read/write on ${tables} tables${extra > 0
+    ? ` (note: TRUNCATE also allowed on ${extra})`
+    : ", no TRUNCATE"}`);
+}
 
 /**
  * DATABASE_URL picks the database. DATABASE_URL_UNPOOLED is used only when it is
@@ -112,11 +156,15 @@ async function main(): Promise<void> {
       "target": { type: "string", default: "dev" },
       "db-url": { type: "string" },
       "yes": { type: "boolean", default: false },
+      "app-role": { type: "string" },
     },
   });
   if (values.target !== "dev" && values.target !== "prod")
     throw new Error(`--target must be dev or prod, not "${values.target}".`);
   const targetName: Target = values.target;
+  const appRole = values["app-role"]?.trim();
+  if (appRole !== undefined && !/^[a-z_][a-z0-9_]{0,62}$/.test(appRole))
+    throw new Error("--app-role must be a plain role name (lower-case letters, digits, _).");
 
   let connectionString = values["db-url"]?.trim();
   if (!connectionString) {
@@ -147,6 +195,8 @@ async function main(): Promise<void> {
     console.log("✅ Migrations applied");
     const { seededPackIds } = await new PostgresSystemPackSeeder(db).seed();
     console.log(`✅ System Pack: ${seededPackIds.join(", ") || "already present"}`);
+    if (appRole)
+      await grantAppRole(pool, appRole, target.pathname.replace(/^\//, ""));
   }
   finally {
     await pool.end();
