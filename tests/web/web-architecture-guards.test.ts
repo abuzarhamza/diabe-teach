@@ -15,6 +15,8 @@ const depcruiseConfig = require("../../.dependency-cruiser.cjs") as {
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const WEB_ROOT = join(REPO_ROOT, "web");
+// The first lint loads the whole Antfu config from cold; under a full parallel run that alone can pass 5 s.
+const COLD_ESLINT_TIMEOUT_MS = 30_000;
 
 describe("web 3-layer Simple DDD guardrails (ADR-0008, react-web-setup 02)", () => {
   const eslint = new ESLint({
@@ -26,7 +28,7 @@ describe("web 3-layer Simple DDD guardrails (ADR-0008, react-web-setup 02)", () 
     const results = await eslint.lintFiles(["src/App.tsx", "src/main.tsx"]);
     const messages = results.flatMap(res => res.messages);
     expect(messages).toEqual([]);
-  });
+  }, COLD_ESLINT_TIMEOUT_MS);
 
   it("forbids importing useEffect from react inside web/src/", async () => {
     const code = [
