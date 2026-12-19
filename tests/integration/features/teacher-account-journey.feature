@@ -37,6 +37,53 @@ Feature: Teacher account journey
     Then the response status should be 404
     And the response error code should be "SIGN_UP_NOT_FOUND"
 
+  # sign-up-email-code 02: five wrong codes end the Pending Sign-up.
+  Scenario: Each wrong code says how many tries are left, the fifth ends the sign-up, and signing up again starts afresh
+    Given a teacher with a new email address
+    When the teacher signs up with the password "correct horse battery"
+    Then the response status should be 202
+    When the teacher enters the code "1111-1111"
+    Then the response status should be 400
+    And the error should say 4 tries are left
+    When the teacher enters the code "2222-2222"
+    Then the response status should be 400
+    And the error should say 3 tries are left
+    When the teacher enters the code "3333-3333"
+    Then the response status should be 400
+    And the error should say 2 tries are left
+    When the teacher enters the code "4444-4444"
+    Then the response status should be 400
+    And the error should say 1 tries are left
+    When the teacher enters the code "5555-5555"
+    Then the response status should be 404
+    And the response error code should be "SIGN_UP_NOT_FOUND"
+    When the teacher enters the emailed code
+    Then the response status should be 404
+    And the response error code should be "SIGN_UP_NOT_FOUND"
+    When the teacher signs up with the password "correct horse battery"
+    Then the response status should be 202
+    And an 8-digit code should have been emailed to the teacher
+    When the teacher enters the emailed code
+    Then the response status should be 201
+
+  # sign-up-email-code 02: the re-send limit (one a minute) is ticket 03.
+  Scenario: Signing up again re-sends the same code, and the new password is the one that signs in
+    Given a teacher with a new email address
+    When the teacher signs up with the password "correct horse battery"
+    Then the response status should be 202
+    When the teacher signs up with the password "another valid password"
+    Then the response status should be 202
+    And the sign-up response should say the code was sent
+    And the teacher should have been emailed the same code again
+    When the teacher enters the emailed code
+    Then the response status should be 201
+    When the teacher signs in with the password "correct horse battery"
+    Then the response status should be 401
+    And the response error code should be "INVALID_CREDENTIALS"
+    When the teacher signs in with the password "another valid password"
+    Then the response status should be 200
+    And the signed-in account should be the one created at sign-up
+
   Scenario: A code for an email that never signed up is refused as not found
     Given a teacher with a new email address
     When the teacher enters the code "48210937"

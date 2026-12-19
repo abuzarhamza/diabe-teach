@@ -87,6 +87,18 @@ Then(
 );
 
 Then(
+  "the teacher should have been emailed the same code again",
+  function (this: TestWorld) {
+    const messages = DevOutbox.messagesTo(this.teacherEmail!);
+    expect(messages).to.have.length(this.emailsToTeacherBefore + 1);
+    const codes = messages.slice(-2).map(message => /\b(\d{8})\b/.exec(message.text)?.[1]);
+    expect(codes).to.have.length(2);
+    expect(codes[0]).to.match(/^\d{8}$/);
+    expect(codes[1]).to.equal(codes[0]);
+  },
+);
+
+Then(
   "no new code should have been emailed to the teacher",
   function (this: TestWorld) {
     expect(DevOutbox.messagesTo(this.teacherEmail!)).to.have.length(this.emailsToTeacherBefore);
