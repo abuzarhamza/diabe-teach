@@ -32,7 +32,7 @@ Follow the standards, and use text files only for advice (they are not access co
 8. As the site owner, I want access still enforced by tokens and the bot check, so that a crawler or agent that ignores text files gains nothing.
 9. As a security researcher, I want `/.well-known/security.txt`, so that I know where to report a vulnerability.
 10. As the site owner, I want these files served as real files, so that the SPA fallback never replaces them with `index.html`.
-11. As the site owner, I want an optional, documented way to opt out of AI training, so that I can decide later without new research.
+11. As the site owner, I want AI crawlers (training, search and user-triggered) allowed on public pages, so that the site can be found and used through AI tools.
 
 ## Implementation Decisions
 
@@ -44,7 +44,8 @@ Follow the standards, and use text files only for advice (they are not access co
   Disallow: /mcp
   ```
 
-  No `Crawl-delay` (Google ignores it), no `noindex` lines (not part of the standard), no sitemap. An AI-training opt-out (`GPTBot`, `ClaudeBot`, `Google-Extended`, `Applebot-Extended`, `CCBot`, `meta-externalagent` groups with `Disallow: /`) is documented as an owner choice, not shipped by default.
+  No `Crawl-delay` (Google ignores it), no `noindex` lines (not part of the standard), no sitemap.
+- **AI crawlers are not blocked (owner decision, 2026-12-18).** No groups for `GPTBot`, `ClaudeBot`, `Google-Extended`, `Applebot-Extended`, `CCBot`, `meta-externalagent` or other AI user agents: they follow the same `User-agent: *` rules as every crawler. A test fails if robots.txt names an AI user agent or disallows `/`, so the decision is changed on purpose, not by accident.
 - **API and MCP `noindex`:** the shared response builder in the inbound HTTP adapter adds `X-Robots-Tag: noindex` to every function response; `health` and `mcp`, which build their own `Response`, add it too.
 - **Private app pages:** a `netlify.toml` `[[headers]]` rule per private path sets `X-Robots-Tag: noindex`; whether Netlify applies it when the path is served through the SPA fallback is checked on a deploy preview. The web router sets the robots meta tag on private routes and removes it on `/login` (ADR-0008: a small effect-free helper called from the route components or the router's route data, no `useEffect`).
 - **llms.txt** (static, `web/public/llms.txt`): H1 site name, a one-line summary in a blockquote, short sections (What this is, Access, Please don't, API contract link). Plain English, advice only.
@@ -60,7 +61,8 @@ Follow the standards, and use text files only for advice (they are not access co
 ## Out of Scope
 
 - A sitemap, `humans.txt`, `ai.txt` (not standards).
-- The IETF AIPREF `Content-Usage` signals and the shared `__usage_ai-training` robots token: still drafts; revisit when published.
+- Blocking or opting out of AI training crawlers: decided against (Implementation Decisions).
+- The IETF AIPREF `Content-Usage` signals and the shared `__usage_ai-training` robots token: still drafts; no opt-out signal is published.
 - Blocking user-triggered agents (they may ignore robots.txt by design); access control stays with tokens and the bot check.
 
 ## Further Notes

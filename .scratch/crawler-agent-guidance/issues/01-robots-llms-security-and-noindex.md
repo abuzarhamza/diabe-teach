@@ -8,7 +8,7 @@
 
 **Spec:** `../spec.md`
 
-- [ ] `web/public/robots.txt`, `web/public/llms.txt`, `web/public/.well-known/security.txt`; `.well-known` lands in `web/dist`; a test checks their content (two disallows; forbidden actions and contract link; Contact, future Expires, Canonical).
+- [ ] `web/public/robots.txt`, `web/public/llms.txt`, `web/public/.well-known/security.txt`; `.well-known` lands in `web/dist`; a test checks their content (exactly the two disallows, no AI user-agent groups, never `Disallow: /`; forbidden actions and contract link; Contact, future Expires, Canonical).
 - [ ] `X-Robots-Tag: noindex` on every function response (shared builder, `health`, `mcp`), asserted in handler tests.
 - [ ] `netlify.toml` `[[headers]]` for the private paths; the router sets the robots meta tag on private routes and not on `/login` (screen test).
 - [ ] Under `npm run dev:local:web`: the three files are served as files and the function header is present.
