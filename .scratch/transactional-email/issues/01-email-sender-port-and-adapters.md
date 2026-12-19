@@ -11,5 +11,5 @@
 - [ ] Port and `EmailDeliveryFailedError` in the application layer; boundary rules pass.
 - [ ] `ResendEmailSender` (`resend` package, 10 s timeout, logs only message id and outcome) with stubbed-client tests.
 - [ ] `OutboxEmailSender` (git-ignored file) and `FakeEmailSender`, with tests.
-- [ ] `AppRuntime` picks the adapter (Resend / outbox / fail-closed); test for each case.
+- [ ] `send` returns the provider message id; `AppRuntime` picks the adapter from `EMAIL_PROVIDER` (resend / outbox under netlify dev / fail-closed); test for each case.
 - [ ] Redaction backstop for `to`, `html`, `text`; env table updated.

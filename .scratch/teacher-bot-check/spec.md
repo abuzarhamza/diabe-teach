@@ -2,7 +2,7 @@
 
 **Status:** ready-for-agent
 
-**Related specs:** `../crawler-agent-guidance/spec.md`, `../teacher-email-verification/spec.md`.
+**Related specs:** `../crawler-agent-guidance/spec.md`, `../sign-up-email-code/spec.md`.
 
 ## Problem Statement
 

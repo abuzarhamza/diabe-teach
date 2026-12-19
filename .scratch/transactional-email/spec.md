@@ -2,7 +2,7 @@
 
 **Status:** ready-for-agent
 
-**Related specs:** `../teacher-email-verification/spec.md` (the first user of this), later password reset.
+**Related specs:** `../sign-up-email-code/spec.md` (the first user of this), later password reset.
 
 ## Problem Statement
 
@@ -26,11 +26,11 @@ An outbound port, `EmailSenderPort`, with three adapters: Resend for deployed si
 
 ## Implementation Decisions
 
-- Port: `EmailSenderPort.send({ to, subject, text, html }): Promise<void>`, in `src/application/ports/outbound/`. Errors surface as one domain-neutral `EmailDeliveryFailedError`.
+- Port: `EmailSenderPort.send({ to, subject, text, html }): Promise<{ messageId: string }>` (the caller stores the provider's message id), in `src/application/ports/outbound/`. Errors surface as one domain-neutral `EmailDeliveryFailedError`.
 - `ResendEmailSender`: the `resend` npm package (npm-first, ADR-0005); `RESEND_API_KEY` and `EMAIL_FROM` (for example `Concept Chain <no-reply@your-domain>`); a 10 s timeout; logs only the provider message id and outcome.
 - `OutboxEmailSender`: appends one JSON line per message to `.netlify/dev-outbox.jsonl` (git-ignored), never sends; used under `netlify dev` when no Resend key is set.
 - `FakeEmailSender`: keeps messages in memory for handler and unit tests.
-- `AppRuntime`: Resend when `RESEND_API_KEY` is set; the outbox under `netlify dev`; otherwise a sender that throws a configuration error, so email-dependent use cases fail closed on a misconfigured deploy.
+- `AppRuntime`: `EMAIL_PROVIDER` picks the adapter (`resend` today; a new provider is one new adapter plus one case), the same way `DATABASE_PROVIDER` picks the store. Under `netlify dev` the outbox is always used. With no `EMAIL_PROVIDER` on a deployed site, a sender that throws a configuration error, so email-dependent use cases fail closed.
 - Pino redaction gains `to`, `html`, `text` keys as a backstop; call sites never pass them.
 - Env table in `docs/agents/api-architecture.md` lists `RESEND_API_KEY` and `EMAIL_FROM`.
 
@@ -42,7 +42,7 @@ An outbound port, `EmailSenderPort`, with three adapters: Resend for deployed si
 
 ## Out of Scope
 
-- The verification flow itself (`../teacher-email-verification/`).
+- The sign-up code flow itself (`../sign-up-email-code/`).
 - Bulk or marketing email, bounce handling, unsubscribe lists.
 
 ## Further Notes
