@@ -453,6 +453,48 @@ export class EmailAlreadyRegisteredError extends DomainError {
   }
 }
 
+/** A sign-up code that is missing or not 8 digits (spaces and dashes aside). */
+export class InvalidSignUpCodeError extends DomainError {
+  public readonly code = "INVALID_REQUEST_BODY" as const;
+
+  public constructor() {
+    super("The code must be the 8 digits from the email.", { field: "code" });
+  }
+}
+
+/**
+ * No Pending Sign-up for this email: never started, already used, expired or
+ * ended. The teacher starts again with sign-up.
+ */
+export class SignUpNotFoundError extends DomainError {
+  public readonly code = "SIGN_UP_NOT_FOUND" as const;
+
+  public constructor() {
+    super("No sign-up is waiting for a code for this email. Start again with sign-up.");
+  }
+}
+
+/** A sign-up code that does not match; `triesLeft` says how many remain. */
+export class SignUpCodeWrongError extends DomainError {
+  public readonly code = "SIGN_UP_CODE_WRONG" as const;
+
+  public constructor(triesLeft: number) {
+    super("That code is not right. Check the email and try again.", { triesLeft });
+  }
+}
+
+/**
+ * A Pending Sign-up save found the stored one changed (or created) by another
+ * request since it was loaded. Nothing was overwritten; safe to retry.
+ */
+export class PendingSignUpChangedError extends DomainError {
+  public readonly code = "CONCURRENT_UPDATE_CONFLICT" as const;
+
+  public constructor() {
+    super("This sign-up was changed by another request. Try again.");
+  }
+}
+
 /**
  * Sign-in with an unknown email or a wrong password. Both get this same
  * error, with no details, so the response never reveals which emails have

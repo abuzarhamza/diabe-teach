@@ -1,0 +1,25 @@
+# ADR-0011: Instructor Accounts Are Created Only After an Emailed Code
+
+- **Date:** 2026-12-19
+- **Status:** Accepted. Sign-up and verify are built (sign-up-email-code ticket 01); wrong-try limits, expiry, re-send, the email-failure answer and the daily cleanup follow in tickets 02-05. Not deployed until the web "Enter your code" screen exists.
+- **Related:** ADR-0007 (Instructor Accounts and the Account Token; this extends it), ADR-0010 (both stores), ADR-0002 (hexagonal layers)
+- **Spec:** `.scratch/sign-up-email-code/spec.md` (grilling decisions of 2026-12-19)
+
+## Context
+
+ADR-0007 let anyone create an Instructor Account with any email and signed them straight in. Nothing proved the person could read mail at that address, and each email allows one account, so a stranger could take a real teacher's email for good.
+
+## Decision
+
+- Sign-up (`POST /api/v1/accounts/sign-up`) no longer creates an Instructor Account. It stores a **Pending Sign-up** (email, argon2id password hash, scrambled 8-digit code) and emails the code; it answers 202 `{ status: "code-sent", resendAfterSec }` and issues no Account Token. An email that already has an Instructor Account answers 409 `EMAIL_ALREADY_REGISTERED` and no email is sent.
+- Verify (`POST /api/v1/accounts/sign-up/verify`, email + code) with the right code creates the Instructor Account with the stored password hash, deletes the Pending Sign-up and returns the Account Token (the response sign-up gave before). A wrong code answers 400 `SIGN_UP_CODE_WRONG` with `triesLeft`; no Pending Sign-up answers 404 `SIGN_UP_NOT_FOUND`. If the account insert hits the unique email (a race), the Pending Sign-up is deleted and the answer is 409.
+- The code is 8 digits from a cryptographically secure source behind a port (`SignUpCodeSourcePort`), zero-padded. It is stored only as an HMAC-SHA-256 with `SIGN_UP_CODE_SECRET` (compared in constant time) plus an AES-256-GCM ciphertext under a key derived from the same secret (HKDF-SHA-256), so a re-send can email the same code. The secret is never in the database: a database leak reveals no working code, and losing the secret only invalidates unfinished sign-ups.
+- Pending Sign-ups live in both stores behind `PendingSignUpRepositoryPort` (ADR-0010): the Postgres table `pending_sign_ups` (email primary key, plain columns, `sent_at timestamptz[]`, an index on `expires_at`) and the MongoDB collection `pending_sign_ups` (unique `email`, TTL index on `expiresAt`). Saves are guarded by a `version` number, like Game Sessions.
+- Every Instructor Account is therefore verified by the time it exists. Accounts made before this change need nothing, and the rest of the API needs no "verified" checks. Sign-in is unchanged: an email with only a Pending Sign-up is an unknown account.
+- `SIGN_UP_CODE_SECRET` comes from the environment, else `auth.sign_up_code_secret` in `.env.dev.yaml`. Under `netlify dev` with neither, a fixed, public dev-only secret is used so local work and BDD need no setup. A deployed site without it fails closed: sign-up and verify answer 500 and log that the secret is missing, and no other route is affected.
+
+## Consequences
+
+- Creating an account takes two requests; clients must show an "Enter your code" step. The live web app expects sign-up to sign the teacher in, so this must not be deployed before that screen exists.
+- One email per sign-up spends the email quota (Resend's free tier is 100 a day); re-sends are limited in ticket 03.
+- Logs carry `"sign-up code sent"` with the message id and `"sign-up verified"` with the new `accountId`, never the email, code or password.
