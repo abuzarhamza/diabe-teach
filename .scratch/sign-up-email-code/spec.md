@@ -119,3 +119,4 @@ The code works until it is used, for up to 30 days. Five wrong codes delete the 
 - Free email quota at launch: Resend 100 emails a day. One sign-up is about one email.
 - Needs an ADR: "Instructor Accounts are created only after an emailed code" (extends ADR-0007).
 - Grilling decisions (2026-12-19): 8-digit code; valid until used, up to 30 days; 5 wrong tries end it; same code re-sent, 1 a minute and 5 an hour; pending sign-up first (Q2); 409 for an existing account (Q8); scrambled with `SIGN_UP_CODE_SECRET` (Q9).
+- Tickets: `issues/01`–`06` (01 first; 02–05 after 01 in any order; 06 needs the user).
