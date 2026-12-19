@@ -55,20 +55,13 @@ export class StartSignUpUseCase implements StartSignUpUseCasePort {
       throw new EmailAlreadyRegisteredError();
     }
 
-    const code = SignUpCode.fromRandomNumber(this.#codeSource.nextRandomNumber());
     const now = this.#clock.now();
-    const pendingSignUp = PendingSignUp.start({
-      email: email.value,
-      passwordHash: await this.#passwordHasher.hash(password),
-      code: this.#codeCipher.scramble(code.value),
-      now,
-    });
-    // Until signing up again keeps the first code (sign-up-email-code ticket
-    // 02), a new sign-up replaces any earlier one for the same email.
-    await this.#pendingSignUpRepo.delete(pendingSignUp.email);
-    await this.#pendingSignUpRepo.create(pendingSignUp);
+    const passwordHash = await this.#passwordHasher.hash(password);
+    const { pendingSignUp, code } = await this.#startOrRestart(email.value, passwordHash, now);
 
-    const sent = await this.#emailSender.send(SignUpCodeEmail.compose(pendingSignUp.email, code.value));
+    // Sign-up-email-code ticket 03 gates this send with the re-send limit
+    // (one a minute, five an hour): when refused, answer 202 without sending.
+    const sent = await this.#emailSender.send(SignUpCodeEmail.compose(pendingSignUp.email, code));
     pendingSignUp.recordSent(sent.messageId, now);
     await this.#pendingSignUpRepo.update(pendingSignUp);
     logger.info({ messageId: sent.messageId }, "sign-up code sent");
@@ -77,5 +70,44 @@ export class StartSignUpUseCase implements StartSignUpUseCasePort {
       status: "code-sent",
       resendAfterSec: pendingSignUp.resendAfterSec(now),
     };
+  }
+
+  /**
+   * Signing up again while a Pending Sign-up still works keeps its code and
+   * expiry and takes the new password (stored before anything is emailed);
+   * otherwise (none, or expired, or ended by wrong codes) a new one starts
+   * with a new code. Returns the Pending Sign-up at its stored version and
+   * the plain code to email.
+   */
+  async #startOrRestart(
+    email: string,
+    passwordHash: string,
+    now: Date,
+  ): Promise<{ pendingSignUp: PendingSignUp; code: string }> {
+    const existing = await this.#pendingSignUpRepo.findByEmail(email);
+    if (existing && !existing.isOver(now)) {
+      existing.restart(passwordHash, now);
+      await this.#pendingSignUpRepo.update(existing);
+      return {
+        // `update` moved the stored copy to the next version.
+        pendingSignUp: PendingSignUp.rehydrate({
+          ...existing.toProps(),
+          version: existing.version + 1,
+        }),
+        code: this.#codeCipher.reveal(existing.codeCiphertext),
+      };
+    }
+    if (existing) {
+      await this.#pendingSignUpRepo.delete(existing.email);
+    }
+    const code = SignUpCode.fromRandomNumber(this.#codeSource.nextRandomNumber());
+    const pendingSignUp = PendingSignUp.start({
+      email,
+      passwordHash,
+      code: this.#codeCipher.scramble(code.value),
+      now,
+    });
+    await this.#pendingSignUpRepo.create(pendingSignUp);
+    return { pendingSignUp, code: code.value };
   }
 }

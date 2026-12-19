@@ -35,7 +35,13 @@ export interface StartPendingSignUpInput {
   readonly now: Date;
 }
 
-/** What checking a code found. */
+/**
+ * What checking a code found. `ended`: five wrong codes (this one or
+ * earlier); `expired`: 30 days have passed. Both mean it can no longer be
+ * verified.
+ */
 export type PendingSignUpVerifyResult
   = | { readonly outcome: "verified" }
-    | { readonly outcome: "wrong-code"; readonly triesLeft: number };
+    | { readonly outcome: "wrong-code"; readonly triesLeft: number }
+    | { readonly outcome: "ended" }
+    | { readonly outcome: "expired" };

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   InvalidAccountEmailError,
   InvalidSignUpCodeError,
+  SignUpNotFoundError,
 } from "../../src/domain/errors/domain-errors.js";
 import { PendingSignUp } from "../../src/domain/pending-sign-up/pending-sign-up.js";
 import { SignUpCode } from "../../src/domain/pending-sign-up/sign-up-code.js";
@@ -93,22 +94,79 @@ describe("pending sign-up", () => {
   it("accepts the right code", () => {
     const pending = started();
 
-    expect(pending.verify(true)).toEqual({ outcome: "verified" });
+    expect(pending.verify(true, NOW)).toEqual({ outcome: "verified" });
     expect(pending.wrongTries).toBe(0);
   });
 
-  it("counts a wrong code and reports the tries left", () => {
+  it("counts wrong codes with the tries left from 4 down to 1", () => {
     const pending = started();
 
-    expect(pending.verify(false)).toEqual({ outcome: "wrong-code", triesLeft: 4 });
-    expect(pending.verify(false)).toEqual({ outcome: "wrong-code", triesLeft: 3 });
-    expect(pending.wrongTries).toBe(2);
+    expect(pending.verify(false, NOW)).toEqual({ outcome: "wrong-code", triesLeft: 4 });
+    expect(pending.verify(false, NOW)).toEqual({ outcome: "wrong-code", triesLeft: 3 });
+    expect(pending.verify(false, NOW)).toEqual({ outcome: "wrong-code", triesLeft: 2 });
+    expect(pending.verify(false, NOW)).toEqual({ outcome: "wrong-code", triesLeft: 1 });
+    expect(pending.wrongTries).toBe(4);
+  });
+
+  it("the fifth wrong code ends it, and after that even the right code finds it ended", () => {
+    const pending = started();
+    for (let i = 0; i < 4; i++) {
+      pending.verify(false, NOW);
+    }
+
+    expect(pending.verify(false, NOW)).toEqual({ outcome: "ended" });
+    expect(pending.wrongTries).toBe(5);
+    expect(pending.verify(true, NOW)).toEqual({ outcome: "ended" });
+    expect(pending.verify(false, NOW)).toEqual({ outcome: "ended" });
+    expect(pending.wrongTries).toBe(5);
+  });
+
+  it("the right code still works one millisecond before 30 days", () => {
+    const pending = started();
+    const justBefore = new Date("2027-01-18T08:59:59.999Z");
+
+    expect(pending.isExpired(justBefore)).toBe(false);
+    expect(pending.verify(true, justBefore)).toEqual({ outcome: "verified" });
+  });
+
+  it("expires at exactly 30 days: no code works and no wrong try is counted", () => {
+    const pending = started();
+    const thirtyDays = new Date("2027-01-18T09:00:00.000Z");
+
+    expect(pending.isExpired(thirtyDays)).toBe(true);
+    expect(pending.verify(true, thirtyDays)).toEqual({ outcome: "expired" });
+    expect(pending.verify(false, thirtyDays)).toEqual({ outcome: "expired" });
+    expect(pending.wrongTries).toBe(0);
+  });
+
+  it("restarting replaces the password hash and keeps the code, the expiry and the wrong tries", () => {
+    const pending = started();
+    pending.recordSent("msg-1", NOW);
+    pending.verify(false, NOW);
+    const before = pending.toProps();
+    const later = new Date("2027-01-10T12:00:00.000Z");
+
+    pending.restart("$argon2id$new-hash", later);
+
+    expect(pending.toProps()).toEqual({
+      ...before,
+      passwordHash: "$argon2id$new-hash",
+    });
+    expect(pending.codeCiphertext).toBe("code-ciphertext");
+  });
+
+  it("refuses to restart once expired: an expired one is replaced by a new sign-up", () => {
+    const pending = started();
+
+    expect(() => pending.restart("$argon2id$new-hash", new Date("2027-01-18T09:00:00.000Z")))
+      .toThrow(SignUpNotFoundError);
+    expect(pending.passwordHash).toBe("$argon2id$hash");
   });
 
   it("restores a stored pending sign-up exactly", () => {
     const pending = started();
     pending.recordSent("msg-1", NOW);
-    pending.verify(false);
+    pending.verify(false, NOW);
 
     const restored = PendingSignUp.rehydrate({
       ...pending.toProps(),

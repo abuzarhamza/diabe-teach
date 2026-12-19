@@ -1,4 +1,6 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
+import type { SignUpCodeSourcePort } from "../../src/application/ports/outbound/sign-up-code.port.js";
+import type { PendingSignUp } from "../../src/domain/pending-sign-up/pending-sign-up.js";
 import { describe, expect, it } from "vitest";
 import { createGetCurrentAccountHandler } from "../../netlify/functions/accounts/get-current-account.js";
 import { createSignInHandler } from "../../netlify/functions/accounts/sign-in.js";
@@ -32,19 +34,52 @@ const CODE = FixedSignUpCodeSource.DEFAULT_CODE;
 
 type Handler = (event: APIGatewayProxyEvent, context: never) => Promise<unknown>;
 
-function makeWorld() {
+/** Hands out the given codes in turn, so a test can tell a new code from the first one. */
+function codesInTurn(...codes: string[]): SignUpCodeSourcePort {
+  let next = 0;
+  return {
+    nextRandomNumber: () => Number(codes[next++ % codes.length]),
+  };
+}
+
+/**
+ * Plays another request that changes the Pending Sign-up right after this
+ * one loads it (one wrong code typed in a second tab), so this request's
+ * save meets the version guard.
+ */
+class RacedPendingSignUpRepository extends InMemoryPendingSignUpRepository {
+  public raceNextLoad = false;
+
+  public override async findByEmail(email: string): Promise<PendingSignUp | null> {
+    const loaded = await super.findByEmail(email);
+    if (this.raceNextLoad && loaded) {
+      this.raceNextLoad = false;
+      const other = (await super.findByEmail(email))!;
+      other.verify(false, new Date("2026-11-19T08:00:00.000Z"));
+      await this.update(other);
+    }
+    return loaded;
+  }
+}
+
+interface WorldOptions {
+  readonly signUpCodeSource?: SignUpCodeSourcePort;
+  readonly pendingSignUpRepo?: InMemoryPendingSignUpRepository;
+}
+
+function makeWorld(options: WorldOptions = {}) {
   const clock = new FakeClock(new Date("2026-11-19T08:00:00.000Z"));
   const accountRepo = new InMemoryInstructorAccountRepository();
   const accountTokens = new HmacAccountTokenAdapter(SHARED_SECRET, clock);
   const capabilityTokens = new HmacCapabilityTokenAdapter(SHARED_SECRET);
-  const pendingSignUpRepo = new InMemoryPendingSignUpRepository();
+  const pendingSignUpRepo = options.pendingSignUpRepo ?? new InMemoryPendingSignUpRepository();
   const emailSender = new FakeEmailSender();
   let nextId = 0;
   const deps = {
     accountRepo,
     pendingSignUpRepo,
     emailSender,
-    signUpCodeSource: new FixedSignUpCodeSource(),
+    signUpCodeSource: options.signUpCodeSource ?? new FixedSignUpCodeSource(),
     signUpCodeCipher: new HmacAesSignUpCodeCipher("test-sign-up-code-secret"),
     passwordHasher: new Argon2PasswordHasher(),
     accountTokenSigner: accountTokens,
@@ -281,6 +316,81 @@ describe("post /api/v1/accounts/sign-up", () => {
   });
 });
 
+describe("post /api/v1/accounts/sign-up again while a Pending Sign-up exists", () => {
+  const EMAIL = "rahman.s@aku.edu";
+  const FIRST_CODE = "11112222";
+  const SECOND_CODE = "33334444";
+
+  it("re-sends the same code, keeps the 30-day expiry, and the new password is the one that signs in", async () => {
+    const world = makeWorld({
+      signUpCodeSource: codesInTurn(FIRST_CODE, SECOND_CODE),
+    });
+    await call(world.signUp, signUpEvent({ email: EMAIL, password: "the first password" }));
+    const firstExpiry = (await world.pendingSignUpRepo.findByEmail(EMAIL))!.toProps().expiresAt;
+    world.clock.advanceSeconds(3 * 24 * 60 * 60);
+
+    const again = await call(world.signUp, signUpEvent({ email: ` ${EMAIL.toUpperCase()} `, password: "the second password" }));
+
+    expect(again.status).toBe(202);
+    expect(again.body).toEqual({ status: "code-sent", resendAfterSec: 60 });
+    expect(world.emailSender.sent).toHaveLength(2);
+    expect(world.emailSender.sent[1]?.to).toBe(EMAIL);
+    expect(world.emailSender.sent[1]?.text).toContain(FIRST_CODE);
+    expect(world.emailSender.sent[1]?.text).not.toContain(SECOND_CODE);
+    const pending = (await world.pendingSignUpRepo.findByEmail(EMAIL))!;
+    expect(pending.toProps().expiresAt).toEqual(firstExpiry);
+    expect(pending.lastMessageId).toBe(world.emailSender.sent[1]?.messageId);
+
+    expect((await call(world.verify, verifyEvent({ email: EMAIL, code: SECOND_CODE }))).status).toBe(400);
+    expect((await call(world.verify, verifyEvent({ email: EMAIL, code: FIRST_CODE }))).status).toBe(201);
+    expect((await call(world.signIn, signInEvent({ email: EMAIL, password: "the second password" }))).status).toBe(200);
+    expect((await call(world.signIn, signInEvent({ email: EMAIL, password: "the first password" }))).status).toBe(401);
+  });
+
+  it("keeps the wrong tries, so signing up again never buys more guesses", async () => {
+    const world = makeWorld();
+    await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
+    await call(world.verify, verifyEvent({ email: EMAIL, code: "11111111" }));
+    await call(world.verify, verifyEvent({ email: EMAIL, code: "22222222" }));
+
+    await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
+    const res = await call(world.verify, verifyEvent({ email: EMAIL, code: "33333333" }));
+
+    expect(res.body.details).toEqual({ triesLeft: 2 });
+  });
+
+  it("starts afresh, with a new code and a new 30-day expiry, once the old one has expired", async () => {
+    const world = makeWorld({
+      signUpCodeSource: codesInTurn(FIRST_CODE, SECOND_CODE),
+    });
+    await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
+    world.clock.advanceSeconds(30 * 24 * 60 * 60);
+
+    const again = await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
+
+    expect(again.status).toBe(202);
+    expect(world.emailSender.sent[1]?.text).toContain(SECOND_CODE);
+    expect((await world.pendingSignUpRepo.findByEmail(EMAIL))!.toProps().expiresAt)
+      .toEqual(new Date("2027-01-18T08:00:00.000Z"));
+    expect((await call(world.verify, verifyEvent({ email: EMAIL, code: SECOND_CODE }))).status).toBe(201);
+  });
+
+  it("starts afresh with a new code after five wrong codes ended the old one", async () => {
+    const world = makeWorld({
+      signUpCodeSource: codesInTurn(FIRST_CODE, SECOND_CODE),
+    });
+    await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
+    for (let i = 0; i < 5; i++) {
+      await call(world.verify, verifyEvent({ email: EMAIL, code: "99999999" }));
+    }
+
+    await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
+
+    expect(world.emailSender.sent[1]?.text).toContain(SECOND_CODE);
+    expect((await call(world.verify, verifyEvent({ email: EMAIL, code: SECOND_CODE }))).status).toBe(201);
+  });
+});
+
 describe("post /api/v1/accounts/sign-up/verify", () => {
   async function startedWorld(email = "rahman.s@aku.edu") {
     const world = makeWorld();
@@ -385,6 +495,70 @@ describe("post /api/v1/accounts/sign-up/verify", () => {
     expect(res.body.code).toBe("INVALID_REQUEST_BODY");
     expect((res.body.details as Record<string, unknown>).field).toBe(field);
     expect((await world.pendingSignUpRepo.findByEmail("rahman.s@aku.edu"))?.wrongTries).toBe(0);
+  });
+
+  it("the fifth wrong code answers 404 SIGN_UP_NOT_FOUND and ends the Pending Sign-up, so the right code is 404 too", async () => {
+    const world = await startedWorld();
+    const triesLeft: unknown[] = [];
+    for (let i = 0; i < 4; i++) {
+      const res = await call(world.verify, verifyEvent({ email: "rahman.s@aku.edu", code: "11111111" }));
+      triesLeft.push(res.body.details);
+    }
+
+    const fifth = await call(world.verify, verifyEvent({ email: "rahman.s@aku.edu", code: "11111111" }));
+    const right = await call(world.verify, verifyEvent({ email: "rahman.s@aku.edu", code: CODE }));
+
+    expect(triesLeft).toEqual([
+      { triesLeft: 4 },
+      { triesLeft: 3 },
+      { triesLeft: 2 },
+      { triesLeft: 1 },
+    ]);
+    expect(fifth.status).toBe(404);
+    expect(fifth.body.code).toBe("SIGN_UP_NOT_FOUND");
+    expect(right.status).toBe(404);
+    expect(right.body.code).toBe("SIGN_UP_NOT_FOUND");
+    expect(await world.pendingSignUpRepo.findByEmail("rahman.s@aku.edu")).toBeNull();
+    expect(world.accountRepo.storedRecords()).toHaveLength(0);
+  });
+
+  it("the right code still works one second before 30 days", async () => {
+    const world = await startedWorld();
+    world.clock.advanceSeconds(30 * 24 * 60 * 60 - 1);
+
+    const res = await call(world.verify, verifyEvent({ email: "rahman.s@aku.edu", code: CODE }));
+
+    expect(res.status).toBe(201);
+  });
+
+  it("answers 404 SIGN_UP_NOT_FOUND once 30 days have passed, even for the right code, and deletes the Pending Sign-up", async () => {
+    const world = await startedWorld();
+    world.clock.advanceSeconds(30 * 24 * 60 * 60);
+
+    const res = await call(world.verify, verifyEvent({ email: "rahman.s@aku.edu", code: CODE }));
+
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe("SIGN_UP_NOT_FOUND");
+    expect(await world.pendingSignUpRepo.findByEmail("rahman.s@aku.edu")).toBeNull();
+    expect(world.accountRepo.storedRecords()).toHaveLength(0);
+  });
+
+  it.each([
+    ["a wrong code", "11111111"],
+    ["the right code", CODE],
+  ])("refuses %s with 409 CONCURRENT_UPDATE_CONFLICT when another verify changed the Pending Sign-up first", async (_label, code) => {
+    const pendingSignUpRepo = new RacedPendingSignUpRepository();
+    const world = makeWorld({ pendingSignUpRepo });
+    await call(world.signUp, signUpEvent({ email: "rahman.s@aku.edu", password: PASSWORD }));
+    pendingSignUpRepo.raceNextLoad = true;
+
+    const res = await call(world.verify, verifyEvent({ email: "rahman.s@aku.edu", code }));
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe("CONCURRENT_UPDATE_CONFLICT");
+    expect(world.accountRepo.storedRecords()).toHaveLength(0);
+    // Only the other request's wrong try counts; this one decided nothing.
+    expect((await world.pendingSignUpRepo.findByEmail("rahman.s@aku.edu"))?.wrongTries).toBe(1);
   });
 
   it("answers 409 when the email got an account in the meantime, and deletes the Pending Sign-up", async () => {

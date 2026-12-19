@@ -55,13 +55,25 @@ export class VerifySignUpUseCase implements VerifySignUpUseCasePort {
       throw new SignUpNotFoundError();
     }
 
-    const result = pendingSignUp.verify(this.#codeCipher.matches(code.value, pendingSignUp.codeHash));
+    const now = this.#clock.now();
+    const result = pendingSignUp.verify(this.#codeCipher.matches(code.value, pendingSignUp.codeHash), now);
+    if (result.outcome === "expired") {
+      await this.#pendingSignUpRepo.delete(pendingSignUp.email);
+      throw new SignUpNotFoundError();
+    }
+    // Every answer that tells whether the code was right is stored under the
+    // version guard first: of two verifies racing, the one that loses gets a
+    // conflict, counts nothing and learns nothing, so racing requests never
+    // buy extra guesses.
+    await this.#pendingSignUpRepo.update(pendingSignUp);
+    if (result.outcome === "ended") {
+      await this.#pendingSignUpRepo.delete(pendingSignUp.email);
+      throw new SignUpNotFoundError();
+    }
     if (result.outcome === "wrong-code") {
-      await this.#pendingSignUpRepo.update(pendingSignUp);
       throw new SignUpCodeWrongError(result.triesLeft);
     }
 
-    const now = this.#clock.now();
     const account = await this.#createAccount(pendingSignUp, now);
     await this.#pendingSignUpRepo.delete(pendingSignUp.email);
     logger.info({ accountId: account.accountId }, "sign-up verified");

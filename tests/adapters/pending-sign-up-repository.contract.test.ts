@@ -90,7 +90,7 @@ function definePendingSignUpRepositoryContract(
 
       loaded.recordSent("message-1", firstSend);
       loaded.recordSent("message-2", secondSend);
-      loaded.verify(false);
+      loaded.verify(false, secondSend);
       await repo.update(loaded);
       const stored = await repo.findByEmail(pending.email);
 
@@ -117,6 +117,38 @@ function definePendingSignUpRepositoryContract(
       const stored = await repo.findByEmail(pending.email);
       expect(stored?.lastMessageId).toBe("from-first");
       expect(stored?.version).toBe(1);
+    });
+
+    it("two verifies racing: the first stores its wrong try, the second is refused and counts nothing", async () => {
+      const pending = newPendingSignUp(`racing-verifies-${name}@aku.edu`);
+      await repo.create(pending);
+      const first = (await repo.findByEmail(pending.email))!;
+      const second = (await repo.findByEmail(pending.email))!;
+
+      first.verify(false, STARTED_AT);
+      second.verify(false, STARTED_AT);
+      await repo.update(first);
+
+      await expect(repo.update(second)).rejects.toBeInstanceOf(PendingSignUpChangedError);
+      const stored = await repo.findByEmail(pending.email);
+      expect(stored?.wrongTries).toBe(1);
+      expect(stored?.version).toBe(1);
+    });
+
+    it("signing up again stores the new password hash and keeps the code and the expiry", async () => {
+      const pending = newPendingSignUp(`restart-${name}@aku.edu`);
+      await repo.create(pending);
+      const loaded = (await repo.findByEmail(pending.email))!;
+
+      loaded.restart("$argon2id$the-new-password", new Date("2027-01-01T00:00:00.000Z"));
+      await repo.update(loaded);
+      const stored = await repo.findByEmail(pending.email);
+
+      expect(stored?.toProps()).toEqual({
+        ...pending.toProps(),
+        passwordHash: "$argon2id$the-new-password",
+        version: 1,
+      });
     });
 
     it("refuses to update a pending sign-up that is not stored", async () => {

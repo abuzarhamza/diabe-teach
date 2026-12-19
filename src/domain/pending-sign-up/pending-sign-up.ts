@@ -3,6 +3,7 @@ import type {
   PendingSignUpVerifyResult,
   StartPendingSignUpInput,
 } from "./pending-sign-up.types.js";
+import { SignUpNotFoundError } from "../errors/domain-errors.js";
 import { AccountEmail } from "../instructor-account/account-email.js";
 
 /**
@@ -60,6 +61,11 @@ export class PendingSignUp {
     return this.#props.codeHash;
   }
 
+  /** The code encrypted, so the same code can be emailed again. */
+  public get codeCiphertext(): string {
+    return this.#props.codeCiphertext;
+  }
+
   public get wrongTries(): number {
     return this.#props.wrongTries;
   }
@@ -92,20 +98,58 @@ export class PendingSignUp {
     return Math.max(0, Math.ceil((nextAllowedMs - now.getTime()) / 1000));
   }
 
+  /** True from exactly 30 days after the start: no code works any more. */
+  public isExpired(now: Date): boolean {
+    return now.getTime() >= this.#props.expiresAt.getTime();
+  }
+
+  /** True once five wrong codes were entered. */
+  public get isEnded(): boolean {
+    return this.#props.wrongTries >= PendingSignUp.MAX_WRONG_TRIES;
+  }
+
+  /** Expired or ended: it can never be verified, so a new sign-up replaces it. */
+  public isOver(now: Date): boolean {
+    return this.isEnded || this.isExpired(now);
+  }
+
   /**
-   * Applies one code check. The caller compares the typed code with the
-   * stored hash (in constant time) and passes whether it matched; a wrong
-   * code counts one try.
+   * Signing up again with the same email while this one still works: the
+   * new password replaces the old one; the code, the 30-day expiry and the
+   * wrong tries stay (so starting again never buys more guesses). Throws
+   * SignUpNotFoundError once it is expired or ended.
    */
-  public verify(codeMatches: boolean): PendingSignUpVerifyResult {
+  public restart(passwordHash: string, now: Date): void {
+    if (this.isOver(now)) {
+      throw new SignUpNotFoundError();
+    }
+    this.#props = { ...this.#props, passwordHash };
+  }
+
+  /**
+   * Applies one code check at `now`. The caller compares the typed code with
+   * the stored hash (in constant time) and passes whether it matched. Once
+   * expired no code works and nothing is counted; a wrong code counts one
+   * try, and the fifth ends the Pending Sign-up.
+   */
+  public verify(codeMatches: boolean, now: Date): PendingSignUpVerifyResult {
+    if (this.isEnded) {
+      return { outcome: "ended" };
+    }
+    if (this.isExpired(now)) {
+      return { outcome: "expired" };
+    }
     if (codeMatches) {
       return { outcome: "verified" };
     }
     const wrongTries = this.#props.wrongTries + 1;
     this.#props = { ...this.#props, wrongTries };
+    if (this.isEnded) {
+      return { outcome: "ended" };
+    }
     return {
       outcome: "wrong-code",
-      triesLeft: Math.max(0, PendingSignUp.MAX_WRONG_TRIES - wrongTries),
+      triesLeft: PendingSignUp.MAX_WRONG_TRIES - wrongTries,
     };
   }
 
