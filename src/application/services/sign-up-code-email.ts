@@ -1,8 +1,32 @@
-import type { EmailMessage } from "../ports/outbound/email-sender.port.js";
+import type { EmailMessage, EmailSenderPort, EmailSent } from "../ports/outbound/email-sender.port.js";
+import type { LoggerPort } from "../ports/outbound/logger.port.js";
+import { EmailDeliveryFailedError } from "../errors/email-errors.js";
 
 /** The email that carries a sign-up code: the code, how long it works, and what to do if unexpected. */
 export class SignUpCodeEmail {
   public static readonly SUBJECT = "Your Concept Chain sign-up code";
+
+  /**
+   * Emails the code. When the email service refuses or does not answer, logs
+   * "sign-up code not sent" (with the error code only: never the email, the
+   * code or the provider's error) and rethrows, so the caller records no send.
+   */
+  public static async send(
+    emailSender: EmailSenderPort,
+    to: string,
+    code: string,
+    logger: LoggerPort,
+  ): Promise<EmailSent> {
+    try {
+      return await emailSender.send(SignUpCodeEmail.compose(to, code));
+    }
+    catch (error) {
+      if (error instanceof EmailDeliveryFailedError) {
+        logger.warn({ errorCode: error.code }, "sign-up code not sent");
+      }
+      throw error;
+    }
+  }
 
   public static compose(to: string, code: string): EmailMessage {
     const text = [

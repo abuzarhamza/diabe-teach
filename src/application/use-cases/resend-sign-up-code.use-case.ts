@@ -55,7 +55,7 @@ export class ResendSignUpCodeUseCase implements ResendSignUpCodeUseCasePort {
       throw new ResendTooSoonError(permission.retryAfterSec);
     }
     const code = this.#codeCipher.reveal(pendingSignUp.codeCiphertext);
-    const sent = await this.#emailSender.send(SignUpCodeEmail.compose(pendingSignUp.email, code));
+    const sent = await SignUpCodeEmail.send(this.#emailSender, pendingSignUp.email, code, logger);
     pendingSignUp.recordSent(sent.messageId, now);
     await this.#pendingSignUpRepo.update(pendingSignUp);
     logger.info({ messageId: sent.messageId }, "sign-up code sent");

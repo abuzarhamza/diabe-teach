@@ -1,4 +1,5 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
+import type { EmailSenderPort } from "../../src/application/ports/outbound/email-sender.port.js";
 import type { SignUpCodeSourcePort } from "../../src/application/ports/outbound/sign-up-code.port.js";
 import type { PendingSignUp } from "../../src/domain/pending-sign-up/pending-sign-up.js";
 import { describe, expect, it } from "vitest";
@@ -11,6 +12,7 @@ import { createGetPackByIdHandler } from "../../netlify/functions/packs/get-pack
 import { createGetSessionHandler } from "../../netlify/functions/sessions/get-session.js";
 import { Argon2PasswordHasher } from "../../src/adapters/outbound/argon2-password-hasher.js";
 import { FakeEmailSender } from "../../src/adapters/outbound/email/fake-email-sender.js";
+import { UnconfiguredEmailSender } from "../../src/adapters/outbound/email/unconfigured-email-sender.js";
 import { FakeClock } from "../../src/adapters/outbound/fake-clock.js";
 import { FixedSignUpCodeSource } from "../../src/adapters/outbound/fixed-sign-up-code-source.js";
 import { HmacAccountTokenAdapter } from "../../src/adapters/outbound/hmac-account-token-adapter.js";
@@ -66,6 +68,7 @@ class RacedPendingSignUpRepository extends InMemoryPendingSignUpRepository {
 interface WorldOptions {
   readonly signUpCodeSource?: SignUpCodeSourcePort;
   readonly pendingSignUpRepo?: InMemoryPendingSignUpRepository;
+  readonly emailSender?: EmailSenderPort;
 }
 
 function makeWorld(options: WorldOptions = {}) {
@@ -74,12 +77,12 @@ function makeWorld(options: WorldOptions = {}) {
   const accountTokens = new HmacAccountTokenAdapter(SHARED_SECRET, clock);
   const capabilityTokens = new HmacCapabilityTokenAdapter(SHARED_SECRET);
   const pendingSignUpRepo = options.pendingSignUpRepo ?? new InMemoryPendingSignUpRepository();
-  const emailSender = new FakeEmailSender();
+  const fakeEmailSender = new FakeEmailSender();
   let nextId = 0;
   const deps = {
     accountRepo,
     pendingSignUpRepo,
-    emailSender,
+    emailSender: options.emailSender ?? fakeEmailSender,
     signUpCodeSource: options.signUpCodeSource ?? new FixedSignUpCodeSource(),
     signUpCodeCipher: new HmacAesSignUpCodeCipher("test-sign-up-code-secret"),
     passwordHasher: new Argon2PasswordHasher(),
@@ -98,7 +101,7 @@ function makeWorld(options: WorldOptions = {}) {
     clock,
     accountRepo,
     pendingSignUpRepo,
-    emailSender,
+    emailSender: fakeEmailSender,
     capabilityTokens,
     signUp: createSignUpHandler(deps) as unknown as Handler,
     verify: createVerifySignUpHandler(deps) as unknown as Handler,
@@ -738,6 +741,110 @@ describe("post /api/v1/accounts/sign-up/resend", () => {
     expect(sink.raw).toContain(world.emailSender.sent[1]!.messageId);
     expect(sink.raw).not.toContain(EMAIL);
     expect(sink.raw).not.toContain(CODE);
+  });
+});
+
+describe("when the email service refuses or does not answer", () => {
+  const EMAIL = "rahman.s@aku.edu";
+
+  it("sign-up answers 503 EMAIL_NOT_SENT, keeps the Pending Sign-up and records no send", async () => {
+    const world = makeWorld();
+    world.emailSender.failing = true;
+
+    const res = await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
+
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe("EMAIL_NOT_SENT");
+    expect(world.accountRepo.storedRecords()).toHaveLength(0);
+    const pending = (await world.pendingSignUpRepo.findByEmail(EMAIL))!;
+    expect(pending).not.toBeNull();
+    expect(pending.lastMessageId).toBeNull();
+    expect(pending.toProps().sentAt).toEqual([]);
+    expect(pending.toProps().lastSentAt).toBeNull();
+  });
+
+  it("resend works at once when the service recovers: the failed send used none of the limit", async () => {
+    const world = makeWorld();
+    world.emailSender.failing = true;
+    await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
+    world.emailSender.failing = false;
+
+    const res = await call(world.resend, resendEvent({ email: EMAIL }));
+
+    expect(res.status).toBe(202);
+    expect(res.body).toEqual({ status: "code-sent", resendAfterSec: 60 });
+    expect(world.emailSender.sent).toHaveLength(1);
+    expect(world.emailSender.sent[0]?.text).toContain(CODE);
+    const pending = (await world.pendingSignUpRepo.findByEmail(EMAIL))!;
+    expect(pending.lastMessageId).toBe(world.emailSender.sent[0]?.messageId);
+    expect(pending.toProps().lastSentAt).toEqual(world.clock.now());
+    expect((await call(world.verify, verifyEvent({ email: EMAIL, code: CODE }))).status).toBe(201);
+  });
+
+  it("resend answers 503 too, records no send, and works once the service recovers", async () => {
+    const world = makeWorld();
+    await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
+    world.clock.advanceSeconds(60);
+    world.emailSender.failing = true;
+
+    const failed = await call(world.resend, resendEvent({ email: EMAIL }));
+
+    expect(failed.status).toBe(503);
+    expect(failed.body.code).toBe("EMAIL_NOT_SENT");
+    const pending = (await world.pendingSignUpRepo.findByEmail(EMAIL))!;
+    expect(pending.toProps().sentAt).toHaveLength(1);
+    expect(pending.lastMessageId).toBe(world.emailSender.sent[0]?.messageId);
+    world.emailSender.failing = false;
+    const retried = await call(world.resend, resendEvent({ email: EMAIL }));
+    expect(retried.status).toBe(202);
+    expect(world.emailSender.sent).toHaveLength(2);
+  });
+
+  it("five failed resends in a row do not use up the five-an-hour limit", async () => {
+    const world = makeWorld();
+    world.emailSender.failing = true;
+    await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
+    for (let i = 0; i < 5; i++) {
+      expect((await call(world.resend, resendEvent({ email: EMAIL }))).status).toBe(503);
+    }
+    world.emailSender.failing = false;
+
+    expect((await call(world.resend, resendEvent({ email: EMAIL }))).status).toBe(202);
+  });
+
+  it("a deployed site with no email configured answers 503 EMAIL_NOT_SENT and keeps the Pending Sign-up", async () => {
+    const world = makeWorld({
+      emailSender: new UnconfiguredEmailSender(),
+    });
+
+    const res = await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
+
+    expect(res.status).toBe(503);
+    expect(res.body.code).toBe("EMAIL_NOT_SENT");
+    expect(await world.pendingSignUpRepo.findByEmail(EMAIL)).not.toBeNull();
+  });
+
+  it("logs only \"sign-up code not sent\", never the email, code or password", async () => {
+    const world = makeWorld();
+    world.emailSender.failing = true;
+    const sink = new InMemoryLogSink();
+    const logger = PinoLogger.create({ level: "debug", pretty: false, destination: sink });
+
+    await call(world.signUp, makeEvent("POST", "/api/v1/accounts/sign-up", {
+      body: { email: EMAIL, password: PASSWORD },
+      logger,
+    }));
+    await call(world.resend, makeEvent("POST", "/api/v1/accounts/sign-up/resend", {
+      body: { email: EMAIL },
+      logger,
+    }));
+
+    const messages = sink.lines().map(line => line.msg);
+    expect(messages).toEqual(["sign-up code not sent", "sign-up code not sent"]);
+    expect(sink.raw).not.toContain("sign-up code sent");
+    for (const secret of [EMAIL, CODE, PASSWORD]) {
+      expect(sink.raw).not.toContain(secret);
+    }
   });
 });
 

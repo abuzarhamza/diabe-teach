@@ -68,7 +68,7 @@ export class StartSignUpUseCase implements StartSignUpUseCasePort {
         resendAfterSec: permission.retryAfterSec,
       };
     }
-    const sent = await this.#emailSender.send(SignUpCodeEmail.compose(pendingSignUp.email, code));
+    const sent = await SignUpCodeEmail.send(this.#emailSender, pendingSignUp.email, code, logger);
     pendingSignUp.recordSent(sent.messageId, now);
     await this.#pendingSignUpRepo.update(pendingSignUp);
     logger.info({ messageId: sent.messageId }, "sign-up code sent");
