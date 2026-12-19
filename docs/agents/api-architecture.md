@@ -36,6 +36,8 @@ src/
 │   └── outbound/             Mongo (mongoose) + in-memory repositories, token adapters,
 │       │                     clock, id/seed generators, argon2 hasher, YAML env loader,
 │       │                     PinoLogger + MongoCredentialStripper
+│       ├── email/            EmailSenderPort adapters: ResendEmailSender, OutboxEmailSender,
+│       │                     FakeEmailSender, UnconfiguredEmailSender (transactional-email)
 │       └── postgres/         Drizzle schema.ts, Postgres*Repository, PostgresConnectionManager,
 │                             PostgresSystemPackSeeder, PostgresCredentialStripper (ADR-0010)
 drizzle/migrations/           SQL migrations generated from schema.ts (`npm run db:generate`), committed
@@ -118,14 +120,15 @@ Every `/api/v1` route uses this one middy chain. `before` steps run in this orde
 ## 4. Composition root and persistence
 
 - `AppRuntime` (`src/app-runtime.ts`) is a static class:
-  - `loadEnvConfig` reads env vars, falling back to `.env.dev.yaml` through `EnvYamlConfigLoader`: `DATABASE_PROVIDER` (`database.provider`; `mongo` or `postgres`, default `mongo`), `DATABASE_URL` then `NETLIFY_DB_URL` (`postgres.url`; read only for `postgres`, required then), `MONGODB_URI`, `MONGODB_DB_NAME`, `CAPABILITY_TOKEN_SECRET`, `ACCOUNT_TOKEN_SECRET`, `API_KEY`, `LOG_LEVEL` (`logging.level`), `LOG_PRETTY` (`logging.pretty`);
-  - `buildProductionDependencies` wires the Mongo or the Postgres repositories (by `DATABASE_PROVIDER`), token adapters, clock, write-conflict backoff (`TimerWriteConflictBackoff`), seed/random, argon2 hasher, id generator and `PinoLogger` (`buildLogger`);
+  - `loadEnvConfig` reads env vars, falling back to `.env.dev.yaml` through `EnvYamlConfigLoader`: `DATABASE_PROVIDER` (`database.provider`; `mongo` or `postgres`, default `mongo`), `DATABASE_URL` then `NETLIFY_DB_URL` (`postgres.url`; read only for `postgres`, required then), `MONGODB_URI`, `MONGODB_DB_NAME`, `CAPABILITY_TOKEN_SECRET`, `ACCOUNT_TOKEN_SECRET`, `API_KEY`, `LOG_LEVEL` (`logging.level`), `LOG_PRETTY` (`logging.pretty`), `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` (env only, no YAML key);
+  - `buildProductionDependencies` wires the Mongo or the Postgres repositories (by `DATABASE_PROVIDER`), token adapters, clock, write-conflict backoff (`TimerWriteConflictBackoff`), seed/random, argon2 hasher, id generator, `PinoLogger` (`buildLogger`) and the `emailSender` (by `EMAIL_PROVIDER`, see below);
   - `getProductionDependencies` caches that wiring per warm container;
   - `setProductionDependencies` lets tests swap it.
 - Many `ProductionDependencies` fields are optional, and handlers force them with `!`. A missing dependency therefore fails at runtime, not at compile time (environment backlog, 2026-11-19).
 - Each store's adapter has its own folder: `src/adapters/outbound/mongo/` and `src/adapters/outbound/postgres/`. Store-neutral adapters (clock, tokens, logger, YAML config loader, in-memory repositories, `pack-version-order`) stay in `src/adapters/outbound/`.
 - MongoDB goes through mongoose (`src/adapters/outbound/mongo/*.schema.ts`), with `MongoConnectionManager` in `mongo/mongo-client-singleton.ts` caching the connection.
 - `DATABASE_PROVIDER` (`mongo` by default, or `postgres` with `DATABASE_URL` / `NETLIFY_DB_URL`) picks the store behind the three repositories; nothing else differs. With `postgres`, `AppRuntime` builds `Postgres*Repository` (one of each per runtime; no MongoDB connection) over `PostgresConnectionManager` (`src/adapters/outbound/postgres/`), which caches one Drizzle database and `pg` Pool per URL and is the one place the driver is chosen. Repositories take a function returning the current database, so they survive a pool being ended and reopened. Under `netlify dev` the pool has one connection, and `PostgresDevWorkerRelease` ends it after each invocation, like the Mongo release. `PostgresCredentialStripper` cleans logged errors, and `postgresUrl`, `databaseUrl` and `url` are redacted keys.
+- Email: `EmailSenderPort.send({ to, subject, text, html })` (`src/application/ports/outbound/email-sender.port.ts`) returns `{ messageId }`; every failure rejects with `EmailDeliveryFailedError` (code `EMAIL_NOT_SENT`, `src/application/errors/email-errors.ts`). `AppRuntime` picks the sender: under `netlify dev` always `OutboxEmailSender`, which appends one JSON line per message to `.netlify/dev-outbox.jsonl` (git-ignored) and sends nothing; otherwise `EMAIL_PROVIDER=resend` builds `ResendEmailSender` (the `resend` package, 10 s timeout, logs only `messageId`, `outcome` and Resend's error name) and needs `RESEND_API_KEY` and `EMAIL_FROM`; no `EMAIL_PROVIDER` gives `UnconfiguredEmailSender`, whose sends reject with `EmailNotConfiguredError` (fail closed). An unknown provider, or `resend` without its settings, is a startup error. Tests use `FakeEmailSender` (in memory, `failing` toggle).
 - Postgres schema (ADR-0010): `src/adapters/outbound/postgres/schema.ts`, 22 tables, plain columns (no JSONB), `text` ids, `timestamptz`, enums for closed unions, a `position` column wherever list order is observable, `text[]` for short plain-string lists, `has_*` flags or a nullable count (`pack_versions.calibration_board_row_count`) for absent vs empty. Name every column explicitly in `snake_case`. Child tables cascade to their own aggregate's parent only; there are no foreign keys between sessions, packs and accounts. Lookups by a value containing a NUL byte return "not found" without querying (Postgres `text` rejects `\u0000`). Drizzle is pinned at `1.0.0-rc.6`; adapters take the generic `PostgresDatabase` type and use the query builder.
 - Changing the Postgres schema: edit `schema.ts`, run `npm run db:generate -- --name <what>` (needs no database), and commit the new folder in `drizzle/migrations/`. `npm run db:migrate` (`scripts/migrate-postgres.ts`) applies that folder and adds the System Pack to the Postgres at `DATABASE_URL_UNPOOLED` or `DATABASE_URL` (read from `.env.local` when present); it is idempotent and never prints the connection string.
 - Neon: the repo is linked to a Neon project (`neon.ts`, `@neon/config`, `@neon/env`; `.neon` and `.env.local` are git-ignored). `neon checkout <branch>` swaps `.env.local` to that branch's credentials; new branches expire after 7 days (`neon.ts`). To run the app on Neon locally: `npm run db:migrate`, then `netlify dev` with `.env.local` loaded and `DATABASE_PROVIDER=postgres`. Tests and `dev:local:postgres` apply the folder with Drizzle's migrator. The deployed build step (`drizzle-kit migrate` only when `DATABASE_PROVIDER=postgres`) and the deployed driver are postgres-adapter tickets 08 and 01, not built yet: until then Postgres runs locally and in tests only.
@@ -190,12 +193,15 @@ See `.scratch/structured-logging/spec.md` and the research note `.scratch/resear
 | Variable | YAML key (`.env.dev.yaml`) | Allowed values | Defaults | Notes |
 |---|---|---|---|---|
 | `LOG_LEVEL` | `logging.level` | `trace`, `debug`, `info`, `warn`, `error`, `fatal`, `silent` | Deployed: `info`<br>`netlify dev` (`NETLIFY_DEV=true`): `debug`<br>Vitest (`tests/support/vitest-setup.ts`) & BDD runner (`scripts/run-bdd-sequential.ts`): `silent` | Env var wins over `.env.dev.yaml`. Any unknown value falls back to `info` and writes one `warn` line (`"LOG_LEVEL is not a known level; using info"` with `{ invalidLogLevel, logLevel: "info" }`). `netlify.toml` sets no `LOG_LEVEL`, keeping the deployed default at `info`. |
+| `EMAIL_PROVIDER` | none | `resend` | Deployed: unset, so sends fail closed with `EmailNotConfiguredError`<br>`netlify dev`: ignored, the outbox `.netlify/dev-outbox.jsonl` is always used | Any other value is a startup error. A new provider is one adapter in `src/adapters/outbound/email/` plus one case in `AppRuntime`. |
+| `RESEND_API_KEY` | none | Resend API key (secret) | none | Required when `EMAIL_PROVIDER=resend`. Set it in Netlify's environment, never in the repo. |
+| `EMAIL_FROM` | none | e.g. `Concept Chain <no-reply@your-domain>` | none | Required when `EMAIL_PROVIDER=resend`; the domain must be verified in Resend. |
 | `LOG_PRETTY` | `logging.pretty` | `true`, `false` | `netlify dev` (`NETLIFY_DEV=true`): `true`<br>Everywhere else: `false` | Guarded by `NETLIFY_DEV === "true"` (same pattern as `DEV_DISABLE_API_KEY`). Outside `netlify dev`, `LOG_PRETTY` and `logging.pretty` are ignored so deployed functions always emit single-line JSON. Use `LOG_PRETTY=false npm run dev:local` to emit raw JSON locally, or `LOG_LEVEL=silent npm run dev:local` for quiet server logs during BDD runs. |
 
 ### Never-log rule and redaction safety net
 
 - **Call-site rule:** log identifiers (`sessionId`, `packId`, `accountId`, `participantId`, `chainId`, `roundNumber`) and outcomes (`status`, `errorCode`, `durationMs`, `mode`, `from`, `to`, `approved`, `decision`) only. **Never** pass `event`, `headers`, request or response `body`, whole domain objects, Capability Tokens, Account Tokens, `Authorization` headers, passwords, password hashes, teacher emails, learner display names, chain narratives, or MongoDB or Postgres connection strings.
-- **Pino `redact` backstop:** `PinoLogger` configures `redact: { paths: REDACT_PATHS, remove: true }` across 14 sensitive key names (`authorization`, `token`, `accountToken`, `instructorToken`, `participantToken`, `password`, `passwordHash`, `email`, `body`, `mongodbUri`, `uri`, `postgresUrl`, `databaseUrl`, `url`) at depths 0, 1 and 2 (`key`, `*.key`, `*.*.key` — 42 paths total, including `headers.authorization` and `req.headers.authorization`). This is a safety net for accidental nesting up to two objects deep, not permission to log raw objects.
+- **Pino `redact` backstop:** `PinoLogger` configures `redact: { paths: REDACT_PATHS, remove: true }` across 16 sensitive key names (`authorization`, `token`, `accountToken`, `instructorToken`, `participantToken`, `password`, `passwordHash`, `email`, `body`, `mongodbUri`, `uri`, `postgresUrl`, `databaseUrl`, `url`, `text`, `html`) at depths 0, 1 and 2 (`key`, `*.key`, `*.*.key`, including `headers.authorization` and `req.headers.authorization`), plus an email message's `to` at depths 1 and 2 only (`*.to`, `*.*.to`; a top-level `to` is the target phase of `"session phase changed"`) — 50 paths total. This is a safety net for accidental nesting up to two objects deep, not permission to log raw objects.
 - **MongoDB credential stripping:** `MongoCredentialStripper.strip(text)` (`src/adapters/outbound/mongo/mongo-credential-stripper.ts`) replaces `mongodb(+srv)://<userinfo>@` with `mongodb(+srv)://<redacted>@` in error messages and stacks inside `PinoLogger`'s `err` serializer before any error is written. `PostgresCredentialStripper` (`src/adapters/outbound/postgres/`) then removes `postgres(ql)://user[:password]@` the same way, keeping the host.
 
 ### Event catalogue (Ticket 06)
@@ -223,6 +229,7 @@ Every line below is emitted through the request's child logger, so it also carri
 | Chains | `"chain instructor ruling"` | `sessionId`, `chainId`, `approved` |
 | Assessments | `"assessment submitted"` | `sessionId`, `participantId`, `stage` |
 | Survey | `"survey submitted"` | `sessionId`, `participantId` |
+| Email | `"email sent"` (`ResendEmailSender`) | `messageId`, `outcome` |
 
 **`debug` — diagnostics (on in `netlify dev`, off by default when deployed)**
 
@@ -245,6 +252,7 @@ Every line below is emitted through the request's child logger, so it also carri
 | Accounts | `"sign-in refused: account locked"` | `accountId`, `lockedUntil` |
 | URL vs params | `"route parameters from URL and context.params disagree; using the URL"` | `pathname` |
 | Config | `"LOG_LEVEL is not a known level; using info"` | `invalidLogLevel`, `logLevel` |
+| Email | `"email not sent"` (`ResendEmailSender`) | `outcome`, `providerError` (Resend's error name, `timeout` or `request_failed`) |
 
 ### Querying JSON logs with `netlify logs` and `jq`
 
