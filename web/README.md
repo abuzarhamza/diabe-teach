@@ -177,4 +177,5 @@ Rules:
 ## Open items
 
 - **2026-11-25:** How the production browser passes the `x-api-key` check is not decided. Decide it before the Netlify deploy (ticket 14 in `.scratch/react-web-ui/issues/`).
+- **2026-12-18 (decided):** production runs with `API_KEY` unset, so the browser sends no `x-api-key`; Capability and Account Tokens still protect the routes (ADR-0007). A Netlify build with `VITE_API_KEY` set fails (`web/build-guards.ts`). Netlify serves `web/dist` beside the API (ticket 14); `npm run dev:local:web` shows the same routing locally on http://localhost:8888.
 - **2026-11-25:** If `GET /api/v1/accounts/me` fails with a status other than 401, the guarded page shows an `ErrorBanner` and stays. The spec does not say what to do.
