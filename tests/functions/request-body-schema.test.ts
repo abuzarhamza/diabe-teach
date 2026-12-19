@@ -699,8 +699,11 @@ describe("every route declares its OpenAPI operationId to createApiHandler (api-
   }
 
   const functionsDir = resolve(root, "netlify/functions");
+  // health and mcp are native v2 functions; delete-expired-sign-ups is the
+  // daily scheduled cleanup with no route (netlify-toml-redirects.test.ts).
+  const notApiRoutes = new Set(["health.ts", "mcp.ts", "delete-expired-sign-ups.ts"]);
   const routeFiles = readdirSync(functionsDir)
-    .filter(file => file.endsWith(".ts") && file !== "health.ts" && file !== "mcp.ts");
+    .filter(file => file.endsWith(".ts") && !notApiRoutes.has(file));
 
   it("finds the route files", () => {
     expect(routeFiles.length).toBeGreaterThanOrEqual(19);
