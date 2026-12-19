@@ -1,13 +1,19 @@
 import type { WrapLambdaHandlerOptions } from "./adapters/inbound/http/lambda-to-v2-wrapper.types.js";
 import type { ResolvedEnvConfig } from "./adapters/outbound/env-yaml-config-loader.types.js";
 import type {
+  EmailConfig,
   ProductionDependencies,
   RuntimeEnvConfig,
 } from "./app-runtime.types.js";
+import type { EmailSenderPort } from "./application/ports/outbound/email-sender.port.js";
 import type { LoggerPort, LogLevel } from "./application/ports/outbound/logger.port.js";
+import { Resend } from "resend";
 import { Argon2PasswordHasher } from "./adapters/outbound/argon2-password-hasher.js";
 import { CryptoBoardSeedGenerator } from "./adapters/outbound/crypto-board-seed-generator.js";
 import { CryptoIdGenerator } from "./adapters/outbound/crypto-id-generator.js";
+import { DEV_OUTBOX_PATH, OutboxEmailSender } from "./adapters/outbound/email/outbox-email-sender.js";
+import { ResendEmailSender } from "./adapters/outbound/email/resend-email-sender.js";
+import { UnconfiguredEmailSender } from "./adapters/outbound/email/unconfigured-email-sender.js";
 import { EnvYamlConfigLoader } from "./adapters/outbound/env-yaml-config-loader.js";
 import { FakeAccountTokenAdapter } from "./adapters/outbound/fake-account-token-adapter.js";
 import { FakeCapabilityTokenAdapter } from "./adapters/outbound/fake-capability-token-adapter.js";
@@ -106,7 +112,39 @@ export class AppRuntime {
         : AppRuntime.#trimOrFallback(env.API_KEY, resolvedYaml.apiKey),
       ...AppRuntime.#resolveLogLevel(env, resolvedYaml.logLevel),
       logPretty: AppRuntime.#resolveLogPretty(env, resolvedYaml.logPretty),
+      email: AppRuntime.#resolveEmail(env),
     };
+  }
+
+  /**
+   * EMAIL_PROVIDER picks the email sender, like DATABASE_PROVIDER picks the
+   * store: `resend` needs RESEND_API_KEY and EMAIL_FROM. Under netlify dev
+   * the local outbox is always used, so local work needs no email account.
+   * Unset on a deployed site gives `none` (sends fail closed); any other value
+   * is a startup error, so a typo never silently drops email.
+   */
+  static #resolveEmail(env: NodeJS.ProcessEnv): EmailConfig {
+    if (env.NETLIFY_DEV === "true") {
+      return { provider: "outbox", outboxPath: DEV_OUTBOX_PATH };
+    }
+    const provider = AppRuntime.#trimOrFallback(env.EMAIL_PROVIDER)?.toLowerCase();
+    if (provider === undefined) {
+      return { provider: "none" };
+    }
+    if (provider !== "resend") {
+      throw new Error(
+        `EMAIL_PROVIDER "${provider}" is not supported: use "resend", or leave it unset to turn email off.`,
+      );
+    }
+    const resendApiKey = AppRuntime.#trimOrFallback(env.RESEND_API_KEY);
+    const from = AppRuntime.#trimOrFallback(env.EMAIL_FROM);
+    if (resendApiKey === undefined || from === undefined) {
+      const missing = Object.entries({ RESEND_API_KEY: resendApiKey, EMAIL_FROM: from })
+        .filter(([, value]) => value === undefined)
+        .map(([name]) => name);
+      throw new Error(`EMAIL_PROVIDER is resend but not set: ${missing.join(", ")}.`);
+    }
+    return { provider: "resend", resendApiKey, from };
   }
 
   /**
@@ -263,7 +301,24 @@ export class AppRuntime {
       apiKey: config.apiKey,
       requireApiKey: Boolean(config.apiKey),
       logger,
+      emailSender: AppRuntime.#buildEmailSender(config.email, logger),
     };
+  }
+
+  /** One case per EMAIL_PROVIDER; a new provider is one adapter plus one case. */
+  static #buildEmailSender(email: EmailConfig, logger: LoggerPort): EmailSenderPort {
+    switch (email.provider) {
+      case "resend":
+        return new ResendEmailSender({
+          client: new Resend(email.resendApiKey),
+          from: email.from,
+          logger,
+        });
+      case "outbox":
+        return new OutboxEmailSender({ filePath: email.outboxPath });
+      case "none":
+        return new UnconfiguredEmailSender();
+    }
   }
 
   /**

@@ -2,6 +2,7 @@ import type { AccountTokenSignerPort, AccountTokenVerifierPort } from "./applica
 import type { BoardSeedGeneratorPort, SeededRandomPort } from "./application/ports/outbound/board-randomness.port.js";
 import type { CapabilityTokenPort, CapabilityTokenSignerPort } from "./application/ports/outbound/capability-token.port.js";
 import type { ClockPort } from "./application/ports/outbound/clock.port.js";
+import type { EmailSenderPort } from "./application/ports/outbound/email-sender.port.js";
 import type { IdGeneratorPort } from "./application/ports/outbound/id-generator.port.js";
 import type { LoggerPort, LogLevel } from "./application/ports/outbound/logger.port.js";
 import type { PasswordHasherPort } from "./application/ports/outbound/password-hasher.port.js";
@@ -12,6 +13,22 @@ import type { WriteConflictBackoffPort } from "./application/ports/outbound/writ
 
 /** Which store backs the three repositories; one per deployment (ADR-0010). */
 export type DatabaseProvider = "mongo" | "postgres";
+
+/**
+ * Which email sender `AppRuntime` builds: Resend (EMAIL_PROVIDER=resend), the
+ * local outbox (always under netlify dev), or none (a deployed site with no
+ * EMAIL_PROVIDER, whose sends fail closed).
+ */
+export type EmailConfig
+  = | {
+    readonly provider: "resend";
+    /** RESEND_API_KEY. */
+    readonly resendApiKey: string;
+    /** EMAIL_FROM, for example `Concept Chain <no-reply@your-domain>`. */
+    readonly from: string;
+  }
+  | { readonly provider: "outbox"; readonly outboxPath: string }
+  | { readonly provider: "none" };
 
 export interface RuntimeEnvConfig {
   /** From DATABASE_PROVIDER / `database.provider`; `mongo` when unset. */
@@ -30,6 +47,8 @@ export interface RuntimeEnvConfig {
   readonly invalidLogLevel?: string;
   /** From LOG_PRETTY / `logging.pretty`; only ever true under netlify dev. */
   readonly logPretty: boolean;
+  /** From EMAIL_PROVIDER, RESEND_API_KEY and EMAIL_FROM; the outbox under netlify dev. */
+  readonly email: EmailConfig;
 }
 
 export interface ProductionDependencies {
@@ -50,4 +69,6 @@ export interface ProductionDependencies {
   readonly apiKey?: string;
   readonly requireApiKey?: boolean;
   readonly logger?: LoggerPort;
+  /** Sends transactional email (Resend, the dev outbox, or the fail-closed sender). */
+  readonly emailSender?: EmailSenderPort;
 }
