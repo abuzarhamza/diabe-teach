@@ -35,6 +35,17 @@ export class InMemoryPendingSignUpRepository implements PendingSignUpRepositoryP
     this.#byEmail.delete(email);
   }
 
+  public async deleteExpired(now: Date): Promise<number> {
+    let deleted = 0;
+    for (const [email, stored] of this.#byEmail) {
+      if (stored.isExpired(now)) {
+        this.#byEmail.delete(email);
+        deleted += 1;
+      }
+    }
+    return deleted;
+  }
+
   static #copy(pendingSignUp: PendingSignUp, version: number): PendingSignUp {
     return PendingSignUp.rehydrate({
       ...pendingSignUp.toProps(),

@@ -72,6 +72,10 @@ export class MongoPendingSignUpRepository implements PendingSignUpRepositoryPort
           deleteOne: async (filter) => {
             await model.deleteOne(filter).exec();
           },
+          deleteMany: async (filter) => {
+            const result = await model.deleteMany(filter).exec();
+            return result.deletedCount;
+          },
         };
       },
     });
@@ -112,6 +116,17 @@ export class MongoPendingSignUpRepository implements PendingSignUpRepositoryPort
   public async delete(email: string): Promise<void> {
     const collection = await this.#getCollection();
     await collection.deleteOne({ email });
+  }
+
+  /**
+   * The TTL index also removes expired documents by itself (within about a
+   * minute of `expiresAt`); this catches any it has not reached yet.
+   */
+  public async deleteExpired(now: Date): Promise<number> {
+    const collection = await this.#getCollection();
+    return collection.deleteMany({
+      expiresAt: { $lte: now },
+    });
   }
 
   static #toDocument(pendingSignUp: PendingSignUp, version: number): PendingSignUpDocument {

@@ -21,4 +21,9 @@ export interface PendingSignUpRepositoryPort {
   update: (pendingSignUp: PendingSignUp) => Promise<void>;
   /** Removes the Pending Sign-up for the email, if there is one. */
   delete: (email: string) => Promise<void>;
+  /**
+   * Removes every Pending Sign-up whose `expiresAt` is at or before `now`
+   * (the daily cleanup) and returns how many went.
+   */
+  deleteExpired: (now: Date) => Promise<number>;
 }

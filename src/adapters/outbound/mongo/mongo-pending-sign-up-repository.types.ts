@@ -22,6 +22,8 @@ export interface PendingSignUpCollectionLike {
     doc: PendingSignUpDocument,
   ) => Promise<number>;
   deleteOne: (filter: { email: string }) => Promise<void>;
+  /** Returns the number of documents deleted. */
+  deleteMany: (filter: { expiresAt: { $lte: Date } }) => Promise<number>;
 }
 
 export interface MongoPendingSignUpRepositoryOptions {

@@ -20,13 +20,17 @@ import {
 
 const STARTED_AT = new Date("2026-12-19T09:00:00.000Z");
 
-function newPendingSignUp(email: string): PendingSignUp {
-  return PendingSignUp.start({
+function startInput(email: string) {
+  return {
     email,
     passwordHash: "$argon2id$v=19$m=19456,t=2,p=1$c2FsdA$aGFzaA",
     code: { hash: "hmac-of-the-code", ciphertext: "v1.iv.tag.data" },
     now: STARTED_AT,
-  });
+  };
+}
+
+function newPendingSignUp(email: string): PendingSignUp {
+  return PendingSignUp.start(startInput(email));
 }
 
 function definePendingSignUpRepositoryContract(
@@ -181,6 +185,39 @@ function definePendingSignUpRepositoryContract(
       await repo.create(newPendingSignUp(pending.email));
 
       expect((await repo.findByEmail(pending.email))?.version).toBe(0);
+    });
+
+    it("deletes the pending sign-ups expired by now, counts them, and keeps the others", async () => {
+      // Started long before every other test's sign-ups (which expire 30 days
+      // after STARTED_AT), so this `now` reaches only the ones made here.
+      const longAgo = new Date("2026-06-01T00:00:00.000Z");
+      const expired = PendingSignUp.start({
+        ...startInput(`expired-${name}@aku.edu`),
+        now: longAgo,
+      });
+      const expiresNow = PendingSignUp.start({
+        ...startInput(`expires-now-${name}@aku.edu`),
+        now: new Date("2026-06-02T00:00:00.000Z"),
+      });
+      const waiting = PendingSignUp.start({
+        ...startInput(`waiting-${name}@aku.edu`),
+        now: new Date("2026-06-02T00:00:00.001Z"),
+      });
+      await repo.create(expired);
+      await repo.create(expiresNow);
+      await repo.create(waiting);
+
+      const deleted = await repo.deleteExpired(expiresNow.toProps().expiresAt);
+
+      expect(deleted).toBe(2);
+      expect(await repo.findByEmail(expired.email)).toBeNull();
+      expect(await repo.findByEmail(expiresNow.email)).toBeNull();
+      expect(await repo.findByEmail(waiting.email)).not.toBeNull();
+      expect(await repo.findByEmail(newPendingSignUp(`round-trip-${name}@aku.edu`).email)).not.toBeNull();
+    });
+
+    it("deleting expired pending sign-ups when none are expired deletes nothing and counts 0", async () => {
+      expect(await repo.deleteExpired(new Date("2026-01-01T00:00:00.000Z"))).toBe(0);
     });
   });
 }

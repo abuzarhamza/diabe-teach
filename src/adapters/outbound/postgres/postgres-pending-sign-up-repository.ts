@@ -1,6 +1,6 @@
 import type { PendingSignUpRepositoryPort } from "../../../application/ports/outbound/persistence/pending-sign-up-repository.port.js";
 import type { PostgresDatabase, PostgresDatabaseSource } from "./postgres-database.types.js";
-import { and, eq } from "drizzle-orm";
+import { and, eq, lte } from "drizzle-orm";
 import { PendingSignUpChangedError } from "../../../domain/errors/domain-errors.js";
 import { PendingSignUp } from "../../../domain/pending-sign-up/pending-sign-up.js";
 import { PENDING_SIGN_UPS_PKEY, pendingSignUps } from "./schema.js";
@@ -67,6 +67,15 @@ export class PostgresPendingSignUpRepository implements PendingSignUpRepositoryP
       return;
     }
     await this.#db.delete(pendingSignUps).where(eq(pendingSignUps.email, email));
+  }
+
+  /** Uses the `expires_at` index. */
+  public async deleteExpired(now: Date): Promise<number> {
+    const deleted = await this.#db
+      .delete(pendingSignUps)
+      .where(lte(pendingSignUps.expiresAt, now))
+      .returning({ email: pendingSignUps.email });
+    return deleted.length;
   }
 
   /** Drizzle wraps the driver's error, so walk the `cause` chain for the SQLSTATE. */
