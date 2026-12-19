@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { Given, Then, When } from "@cucumber/cucumber";
 import { expect } from "chai";
 import { DevOutbox } from "../support/dev-outbox.js";
-import { getCurrentAccount, signInInstructor, signUpInstructor, verifySignUp } from "../support/http-client.js";
+import { getCurrentAccount, resendSignUpCode, signInInstructor, signUpInstructor, verifySignUp } from "../support/http-client.js";
 import { createTeacherAccount } from "../support/teacher-sign-up.js";
 
 interface AccountTokenResponse {
@@ -102,6 +102,45 @@ Then(
   "no new code should have been emailed to the teacher",
   function (this: TestWorld) {
     expect(DevOutbox.messagesTo(this.teacherEmail!)).to.have.length(this.emailsToTeacherBefore);
+  },
+);
+
+When(
+  "the teacher asks for the code again",
+  async function (this: TestWorld) {
+    this.emailsToTeacherBefore = DevOutbox.messagesTo(this.teacherEmail!).length;
+    this.lastResponse = await resendSignUpCode({ email: this.teacherEmail! });
+    this.parseLastResponse();
+    const details = (this.lastResponseBody as { details?: { retryAfterSec?: number } }).details;
+    if (this.lastResponse.statusCode === 429 && typeof details?.retryAfterSec === "number") {
+      this.resendRetryAfterSec = details.retryAfterSec;
+    }
+  },
+);
+
+Then(
+  "the error should say to wait between 1 and {int} seconds",
+  function (this: TestWorld, maxSeconds: number) {
+    const retryAfterSec = (this.lastResponseBody as { details?: { retryAfterSec?: unknown } }).details?.retryAfterSec;
+    expect(retryAfterSec).to.be.a("number").within(1, maxSeconds);
+  },
+);
+
+Then(
+  "the sign-up response should say the code may be sent again within a minute",
+  function (this: TestWorld) {
+    const body = this.lastResponseBody as { status?: string; resendAfterSec?: unknown };
+    expect(body.status).to.equal("code-sent");
+    expect(body.resendAfterSec).to.be.a("number").within(1, 60);
+  },
+);
+
+// Real time: the dev server runs on the system clock (at most one minute).
+When(
+  "the teacher waits as long as they were told",
+  { timeout: 90_000 },
+  async function (this: TestWorld) {
+    await new Promise(resolve => setTimeout(resolve, this.resendRetryAfterSec * 1000 + 1000));
   },
 );
 

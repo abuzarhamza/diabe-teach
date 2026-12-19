@@ -66,15 +66,15 @@ Feature: Teacher account journey
     When the teacher enters the emailed code
     Then the response status should be 201
 
-  # sign-up-email-code 02: the re-send limit (one a minute) is ticket 03.
-  Scenario: Signing up again re-sends the same code, and the new password is the one that signs in
+  # sign-up-email-code 03: within a minute of the last email, signing up again sends nothing.
+  Scenario: Signing up again within a minute keeps the code, sends nothing more, and the new password is the one that signs in
     Given a teacher with a new email address
     When the teacher signs up with the password "correct horse battery"
     Then the response status should be 202
     When the teacher signs up with the password "another valid password"
     Then the response status should be 202
-    And the sign-up response should say the code was sent
-    And the teacher should have been emailed the same code again
+    And the sign-up response should say the code may be sent again within a minute
+    And no new code should have been emailed to the teacher
     When the teacher enters the emailed code
     Then the response status should be 201
     When the teacher signs in with the password "correct horse battery"
@@ -83,6 +83,34 @@ Feature: Teacher account journey
     When the teacher signs in with the password "another valid password"
     Then the response status should be 200
     And the signed-in account should be the one created at sign-up
+
+  # sign-up-email-code 03: one email a minute; this scenario waits that minute in real time.
+  Scenario: A teacher asks for the code again: too soon is refused with the wait, then the same code arrives
+    Given a teacher with a new email address
+    When the teacher signs up with the password "correct horse battery"
+    Then the response status should be 202
+    When the teacher asks for the code again
+    Then the response status should be 429
+    And the response error code should be "RESEND_TOO_SOON"
+    And the error should say to wait between 1 and 60 seconds
+    And no new code should have been emailed to the teacher
+    When the teacher waits as long as they were told
+    And the teacher asks for the code again
+    Then the response status should be 202
+    And the sign-up response should say the code was sent
+    And the teacher should have been emailed the same code again
+    When the teacher asks for the code again
+    Then the response status should be 429
+    And the response error code should be "RESEND_TOO_SOON"
+    And the error should say to wait between 1 and 60 seconds
+    When the teacher enters the emailed code
+    Then the response status should be 201
+
+  Scenario: Asking for the code again for an email that never signed up is refused as not found
+    Given a teacher with a new email address
+    When the teacher asks for the code again
+    Then the response status should be 404
+    And the response error code should be "SIGN_UP_NOT_FOUND"
 
   Scenario: A code for an email that never signed up is refused as not found
     Given a teacher with a new email address
