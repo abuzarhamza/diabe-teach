@@ -86,6 +86,9 @@ paths:
           description: >-
             EMAIL_ALREADY_REGISTERED. An Instructor Account already has this
             email, compared after trimming and lower-casing. No email is sent.
+            Or CONCURRENT_UPDATE_CONFLICT: another request for the same email
+            changed its Pending Sign-up at the same moment; nothing was
+            emailed, safe to retry.
           content:
             application/json:
               schema:
@@ -145,7 +148,10 @@ paths:
         "409":
           description: >-
             EMAIL_ALREADY_REGISTERED. An Instructor Account was created for
-            this email in the meantime; the Pending Sign-up is deleted.
+            this email in the meantime; the Pending Sign-up is deleted. Or
+            CONCURRENT_UPDATE_CONFLICT: another verify for the same email was
+            checked at the same moment; this code was not counted or used,
+            safe to retry.
           content:
             application/json:
               schema:
