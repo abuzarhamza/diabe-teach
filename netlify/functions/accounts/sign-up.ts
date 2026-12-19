@@ -5,21 +5,26 @@ import { readJsonObjectBody } from "../../../src/adapters/inbound/http/json-obje
 import { createApiHandler } from "../../../src/adapters/inbound/http/middy/api-handler.js";
 import { requestLoggerOf } from "../../../src/adapters/inbound/http/request-logger.js";
 import { AppRuntime } from "../../../src/app-runtime.js";
-import { SignUpInstructorUseCase } from "../../../src/application/use-cases/sign-up-instructor.use-case.js";
+import { StartSignUpUseCase } from "../../../src/application/use-cases/start-sign-up.use-case.js";
 
 export type SignUpHandlerDependencies = Partial<ProductionDependencies>;
 
-/** POST /api/v1/accounts/sign-up: creates an Instructor Account and signs it in. */
+/**
+ * POST /api/v1/accounts/sign-up: stores a Pending Sign-up and emails its
+ * 8-digit code (ADR-0011). No account and no Account Token until verify.
+ */
 export function createSignUpHandler(dependencies?: SignUpHandlerDependencies) {
   const deps = {
     ...AppRuntime.getProductionDependencies(),
     ...dependencies,
   };
-  const useCase = new SignUpInstructorUseCase({
+  const useCase = new StartSignUpUseCase({
     accountRepo: deps.accountRepo,
+    pendingSignUpRepo: deps.pendingSignUpRepo!,
     passwordHasher: deps.passwordHasher!,
-    accountTokenSigner: deps.accountTokenSigner!,
-    idGenerator: deps.idGenerator!,
+    signUpCodeSource: deps.signUpCodeSource!,
+    signUpCodeCipher: deps.signUpCodeCipher!,
+    emailSender: deps.emailSender!,
     clock: deps.clock!,
   });
 
@@ -33,13 +38,11 @@ export function createSignUpHandler(dependencies?: SignUpHandlerDependencies) {
     }, requestLoggerOf(event));
 
     return {
-      statusCode: 201,
+      statusCode: 202,
       headers: { "Content-Type": "application/json; charset=utf-8" },
       body: JSON.stringify({
-        accountId: result.accountId,
-        email: result.email,
-        accountToken: result.accountToken,
-        expiresAt: result.expiresAt.toISOString(),
+        status: result.status,
+        resendAfterSec: result.resendAfterSec,
       }),
     };
   };

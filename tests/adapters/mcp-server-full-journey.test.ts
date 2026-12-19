@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DIABE_TEACH_PACK } from "../../src/domain/curriculum-pack/diabe-teach-pack.js";
-import { createConnectedMcpHarness, parseToolJson } from "./mcp-test-harness.js";
+import { createConnectedMcpHarness, MCP_TEST_SIGN_UP_CODE, parseToolJson } from "./mcp-test-harness.js";
 
 function makeCustomPack(version: string): Record<string, unknown> {
   return {
@@ -17,8 +17,8 @@ function makeCustomPack(version: string): Record<string, unknown> {
   };
 }
 
-describe("mcp server: complete 25-tool end-to-end multi-role journey and log redaction", () => {
-  it("invokes all 25 registered tools in realistic sequence with zero secret or PII leakage in logs", async () => {
+describe("mcp server: complete 27-tool end-to-end multi-role journey and log redaction", () => {
+  it("invokes all 27 registered tools in realistic sequence with zero secret or PII leakage in logs", async () => {
     const harness = await createConnectedMcpHarness();
     const calledTools = new Set<string>();
     const secretPassword = "ultra-secret-journey-password-2026";
@@ -42,10 +42,17 @@ describe("mcp server: complete 25-tool end-to-end multi-role journey and log red
       const health = await call<{ status: string }>("check_api_health", {});
       expect(health.status).toBe("ok");
 
-      // 2-4. Instructor Account
-      const signedUp = await call<{ accountId: string; accountToken: string }>("sign_up_instructor", {
+      // 2-6. Instructor Account: sign up, ask for the code again a minute
+      // later, verify the emailed code, sign in, read it
+      await call("sign_up_instructor", {
         email: secretEmail,
         password: secretPassword,
+      });
+      harness.clock.advanceSeconds(60);
+      await call("resend_sign_up_code", { email: secretEmail });
+      const signedUp = await call<{ accountId: string; accountToken: string }>("verify_sign_up", {
+        email: secretEmail,
+        code: MCP_TEST_SIGN_UP_CODE,
       });
       sensitiveTokens.push(signedUp.accountToken);
 
@@ -253,7 +260,7 @@ describe("mcp server: complete 25-tool end-to-end multi-role journey and log red
         capabilityToken: session.instructorToken,
       });
 
-      expect(calledTools.size).toBe(25);
+      expect(calledTools.size).toBe(27);
 
       // Zero secrets or PII in Pino log output
       const rawLogs = harness.logSink.raw;
@@ -265,6 +272,7 @@ describe("mcp server: complete 25-tool end-to-end multi-role journey and log red
       expect(rawLogs).not.toContain("SoloConfidentialName");
       expect(rawLogs).not.toContain(secretNarrative);
       expect(rawLogs).not.toContain(secretComment);
+      expect(rawLogs).not.toContain(MCP_TEST_SIGN_UP_CODE);
       for (const token of sensitiveTokens) {
         expect(rawLogs).not.toContain(token);
       }

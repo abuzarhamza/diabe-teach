@@ -1,7 +1,8 @@
 import type { TestWorld } from "../support/world.js";
 import { randomUUID } from "node:crypto";
 import { Given, When } from "@cucumber/cucumber";
-import { createSession, joinSession, signUpInstructor } from "../support/http-client.js";
+import { createSession, joinSession } from "../support/http-client.js";
+import { createTeacherAccount } from "../support/teacher-sign-up.js";
 
 Given(
   "the curriculum pack {string} is available",
@@ -13,7 +14,8 @@ Given(
 
 /**
  * The scenario's Account Token. Starting a classroom game needs a signed-in
- * teacher, so a scenario that hasn't signed in signs up a fresh teacher here.
+ * teacher, so a scenario that hasn't signed in creates a fresh teacher here
+ * (sign-up, then the code from the dev outbox).
  */
 async function signedInTeacherToken(world: TestWorld): Promise<string> {
   if (world.accountToken) {
@@ -21,7 +23,7 @@ async function signedInTeacherToken(world: TestWorld): Promise<string> {
   }
   // The dev server's database outlives a run, so every teacher needs its own email.
   world.teacherEmail ??= `teacher-${randomUUID()}@example.edu`;
-  const response = await signUpInstructor({ email: world.teacherEmail, password: "correct horse battery" });
+  const response = await createTeacherAccount(world.teacherEmail, "correct horse battery");
   if (response.statusCode !== 201) {
     throw new Error(`Signing up the scenario's teacher failed with ${response.statusCode}: ${response.body}`);
   }

@@ -253,4 +253,25 @@ describe("postgresCredentialStripper", () => {
   ])("strips %j", (input, expected) => {
     expect(PostgresCredentialStripper.strip(input)).toBe(expected);
   });
+
+  it("keeps an email's recipient and bodies out of the logs, but not the phase `to` of \"session phase changed\" (transactional-email 01)", () => {
+    const sink = new InMemoryLogSink();
+    const logger = PinoLogger.create({ level: "info", destination: sink });
+    const message = {
+      to: "rahman.s@aku.edu",
+      subject: "Your sign-up code",
+      text: "Your code is 482913.",
+      html: "<p>Your code is <b>482913</b>.</p>",
+    };
+
+    logger.info({ message, text: message.text, html: message.html }, "email by mistake");
+    logger.info({
+      send: { message },
+    }, "nested email by mistake");
+    logger.info({ sessionId: "s-1", from: "trial-orientation", to: "round-1:chain-mapping" }, "session phase changed");
+
+    expect(sink.raw).not.toContain("rahman.s@aku.edu");
+    expect(sink.raw).not.toContain("482913");
+    expect(sink.lines()[2]).toMatchObject({ to: "round-1:chain-mapping" });
+  });
 });

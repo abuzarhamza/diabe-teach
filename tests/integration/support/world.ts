@@ -43,6 +43,10 @@ export class TestWorld extends World {
   public accountToken: string | null = null;
   /** The pack id this scenario registered, unique per run. */
   public registeredPackId: string | null = null;
+  /** How many emails the dev outbox held for the teacher before the last sign-up. */
+  public emailsToTeacherBefore = 0;
+  /** Seconds the last refused "send the code again" said to wait. */
+  public resendRetryAfterSec = 0;
 
   public reset(): void {
     this.clock = new FakeClock();
@@ -59,6 +63,8 @@ export class TestWorld extends World {
     this.signedUpAccountId = null;
     this.accountToken = null;
     this.registeredPackId = null;
+    this.emailsToTeacherBefore = 0;
+    this.resendRetryAfterSec = 0;
   }
 
   public parseLastResponse(): void {

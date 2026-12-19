@@ -68,8 +68,12 @@ _Avoid_: JWT session cookie, API key, user login token
 A teacher's persistent identity, made of a unique email (trimmed and lower-cased) and a password kept only as a hash. It has no display name; the name learners see is chosen per Game Session.
 _Avoid_: User, profile, login, teacher record
 
+**Pending Sign-up**:
+A sign-up waiting for its emailed 8-digit code: the email, the password (kept only as a hash) and the code (kept only scrambled). It is not an Instructor Account and gives no Account Token; the right code turns it into the Instructor Account. One per email; it works for up to 30 days.
+_Avoid_: Unverified account, inactive account, registration request
+
 **Account Token**:
-A bearer token, issued on sign-up or sign-in, that proves which Instructor Account is calling. It is not tied to any Game Session and lasts 12 hours. It is never interchangeable with a Capability Token: each is refused where the other is required.
+A bearer token, issued when a sign-up's code is verified or on sign-in, that proves which Instructor Account is calling. It is not tied to any Game Session and lasts 12 hours. It is never interchangeable with a Capability Token: each is refused where the other is required.
 _Avoid_: Session token, login cookie, Capability Token
 
 ### Assessment & Metacognition

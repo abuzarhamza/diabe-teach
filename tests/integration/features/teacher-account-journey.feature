@@ -1,13 +1,18 @@
 @integration @teacher-account
 Feature: Teacher account journey
   As a teacher
-  I want to create an Instructor Account with my email and a password
-  So that I can sign in again on another day or device
+  I want to create an Instructor Account with my email and a password, confirmed by a code emailed to me
+  So that I can sign in again on another day or device, and nobody else can take my email
 
+  # sign-up-email-code 01: under netlify dev the code lands in .netlify/dev-outbox.jsonl.
   @smoke
-  Scenario: A teacher signs up, then signs in with the same email and password
+  Scenario: A teacher signs up, enters the emailed code, then signs in with the same email and password
     Given a teacher with a new email address
     When the teacher signs up with the password "correct horse battery"
+    Then the response status should be 202
+    And the sign-up response should say the code was sent
+    And an 8-digit code should have been emailed to the teacher
+    When the teacher enters the emailed code
     Then the response status should be 201
     And the response should contain an Account Token for the teacher's email
     When the teacher signs in with the password "correct horse battery"
@@ -15,9 +20,107 @@ Feature: Teacher account journey
     And the response should contain an Account Token for the teacher's email
     And the signed-in account should be the one created at sign-up
 
-  Scenario: A wrong password is refused with the generic message
+  Scenario: A wrong code is refused with the tries left, no account exists until the right code
     Given a teacher with a new email address
     When the teacher signs up with the password "correct horse battery"
+    Then the response status should be 202
+    When the teacher enters the code "1234-5678"
+    Then the response status should be 400
+    And the response error code should be "SIGN_UP_CODE_WRONG"
+    And the error should say 4 tries are left
+    When the teacher signs in with the password "correct horse battery"
+    Then the response status should be 401
+    And the response error code should be "INVALID_CREDENTIALS"
+    When the teacher enters the emailed code
+    Then the response status should be 201
+    When the teacher enters the emailed code
+    Then the response status should be 404
+    And the response error code should be "SIGN_UP_NOT_FOUND"
+
+  # sign-up-email-code 02: five wrong codes end the Pending Sign-up.
+  Scenario: Each wrong code says how many tries are left, the fifth ends the sign-up, and signing up again starts afresh
+    Given a teacher with a new email address
+    When the teacher signs up with the password "correct horse battery"
+    Then the response status should be 202
+    When the teacher enters the code "1111-1111"
+    Then the response status should be 400
+    And the error should say 4 tries are left
+    When the teacher enters the code "2222-2222"
+    Then the response status should be 400
+    And the error should say 3 tries are left
+    When the teacher enters the code "3333-3333"
+    Then the response status should be 400
+    And the error should say 2 tries are left
+    When the teacher enters the code "4444-4444"
+    Then the response status should be 400
+    And the error should say 1 tries are left
+    When the teacher enters the code "5555-5555"
+    Then the response status should be 404
+    And the response error code should be "SIGN_UP_NOT_FOUND"
+    When the teacher enters the emailed code
+    Then the response status should be 404
+    And the response error code should be "SIGN_UP_NOT_FOUND"
+    When the teacher signs up with the password "correct horse battery"
+    Then the response status should be 202
+    And an 8-digit code should have been emailed to the teacher
+    When the teacher enters the emailed code
+    Then the response status should be 201
+
+  # sign-up-email-code 03: within a minute of the last email, signing up again sends nothing.
+  Scenario: Signing up again within a minute keeps the code, sends nothing more, and the new password is the one that signs in
+    Given a teacher with a new email address
+    When the teacher signs up with the password "correct horse battery"
+    Then the response status should be 202
+    When the teacher signs up with the password "another valid password"
+    Then the response status should be 202
+    And the sign-up response should say the code may be sent again within a minute
+    And no new code should have been emailed to the teacher
+    When the teacher enters the emailed code
+    Then the response status should be 201
+    When the teacher signs in with the password "correct horse battery"
+    Then the response status should be 401
+    And the response error code should be "INVALID_CREDENTIALS"
+    When the teacher signs in with the password "another valid password"
+    Then the response status should be 200
+    And the signed-in account should be the one created at sign-up
+
+  # sign-up-email-code 03: one email a minute; this scenario waits that minute in real time.
+  Scenario: A teacher asks for the code again: too soon is refused with the wait, then the same code arrives
+    Given a teacher with a new email address
+    When the teacher signs up with the password "correct horse battery"
+    Then the response status should be 202
+    When the teacher asks for the code again
+    Then the response status should be 429
+    And the response error code should be "RESEND_TOO_SOON"
+    And the error should say to wait between 1 and 60 seconds
+    And no new code should have been emailed to the teacher
+    When the teacher waits as long as they were told
+    And the teacher asks for the code again
+    Then the response status should be 202
+    And the sign-up response should say the code was sent
+    And the teacher should have been emailed the same code again
+    When the teacher asks for the code again
+    Then the response status should be 429
+    And the response error code should be "RESEND_TOO_SOON"
+    And the error should say to wait between 1 and 60 seconds
+    When the teacher enters the emailed code
+    Then the response status should be 201
+
+  Scenario: Asking for the code again for an email that never signed up is refused as not found
+    Given a teacher with a new email address
+    When the teacher asks for the code again
+    Then the response status should be 404
+    And the response error code should be "SIGN_UP_NOT_FOUND"
+
+  Scenario: A code for an email that never signed up is refused as not found
+    Given a teacher with a new email address
+    When the teacher enters the code "48210937"
+    Then the response status should be 404
+    And the response error code should be "SIGN_UP_NOT_FOUND"
+
+  Scenario: A wrong password is refused with the generic message
+    Given a teacher with a new email address
+    When the teacher creates an account with the password "correct horse battery"
     And the teacher signs in with the password "not my password"
     Then the response status should be 401
     And the response error code should be "INVALID_CREDENTIALS"
@@ -25,7 +128,7 @@ Feature: Teacher account journey
   @classroom
   Scenario: A signed-up teacher starts a classroom game and a learner joins with the room code
     Given a teacher with a new email address
-    When the teacher signs up with the password "correct horse battery"
+    When the teacher creates an account with the password "correct horse battery"
     Then the response status should be 201
     When the instructor creates a classroom session with pack "diabe-teach"
     Then the response status should be 201
@@ -45,7 +148,7 @@ Feature: Teacher account journey
   @packs
   Scenario: A signed-up teacher registers a pack, sees it listed with their author handle, and starts a classroom game on it
     Given a teacher with a new email address
-    When the teacher signs up with the password "correct horse battery"
+    When the teacher creates an account with the password "correct horse battery"
     Then the response status should be 201
     When the teacher registers a new pack
     Then the response status should be 201
@@ -63,7 +166,7 @@ Feature: Teacher account journey
   @packs
   Scenario: The pack list and pack detail mark the System Pack and not a teacher's pack
     Given a teacher with a new email address
-    When the teacher signs up with the password "correct horse battery"
+    When the teacher creates an account with the password "correct horse battery"
     And the teacher registers a new pack
     Then the response status should be 201
     When the teacher lists the packs
@@ -87,7 +190,7 @@ Feature: Teacher account journey
   @packs @route-params
   Scenario: Archiving the System Pack is refused as a System Pack
     Given a teacher with a new email address
-    When the teacher signs up with the password "correct horse battery"
+    When the teacher creates an account with the password "correct horse battery"
     And the teacher archives the pack "diabe-teach"
     Then the response status should be 403
     And the response error code should be "PACK_IS_SYSTEM_PACK"
@@ -95,7 +198,7 @@ Feature: Teacher account journey
   @packs @route-params
   Scenario: Archiving a pack that does not exist is refused as not found
     Given a teacher with a new email address
-    When the teacher signs up with the password "correct horse battery"
+    When the teacher creates an account with the password "correct horse battery"
     And the teacher archives a pack that does not exist
     Then the response status should be 404
     And the response error code should be "PACK_NOT_FOUND"
@@ -103,7 +206,7 @@ Feature: Teacher account journey
   @packs @route-params
   Scenario: Archiving twice and unarchiving twice each answer the repeat with 409
     Given a teacher with a new email address
-    When the teacher signs up with the password "correct horse battery"
+    When the teacher creates an account with the password "correct horse battery"
     And the teacher registers a new pack
     Then the response status should be 201
     When the teacher archives the registered pack
@@ -131,7 +234,7 @@ Feature: Teacher account journey
     Then the response status should be 401
     And the response error code should be "UNAUTHORIZED_TOKEN"
     Given a teacher with a new email address
-    When the teacher signs up with the password "correct horse battery"
+    When the teacher creates an account with the password "correct horse battery"
     Then the response status should be 201
     When the teacher checks their current account
     Then the response status should be 200
@@ -156,16 +259,17 @@ Feature: Teacher account journey
     Then the response status should be 400
     And the response error code should be "INVALID_REQUEST_BODY"
     And the error should name the field "password"
-    When the teacher signs up with the password "correct horse battery"
+    When the teacher creates an account with the password "correct horse battery"
     Then the response status should be 201
     When the teacher signs up again with their email in uppercase with surrounding spaces and the password "another valid password"
     Then the response status should be 409
     And the response error code should be "EMAIL_ALREADY_REGISTERED"
+    And no new code should have been emailed to the teacher
 
   @account-lock @error-handling
   Scenario: Five wrong passwords lock the Instructor Account with 423 even for the right password
     Given a teacher with a new email address
-    When the teacher signs up with the password "correct horse battery"
+    When the teacher creates an account with the password "correct horse battery"
     Then the response status should be 201
     When the teacher signs in with the password "wrong password"
     Then the response status should be 401
@@ -191,7 +295,7 @@ Feature: Teacher account journey
   @packs @validation
   Scenario: Pack validation and registration refuse duplicate versions, System Pack updates, and undersized card decks
     Given a teacher with a new email address
-    When the teacher signs up with the password "correct horse battery"
+    When the teacher creates an account with the password "correct horse battery"
     Then the response status should be 201
     When the teacher validates an undersized draft pack with 8 cards for a 3x3 board
     Then the response status should be 200
@@ -211,7 +315,7 @@ Feature: Teacher account journey
   @packs @sessions @error-handling
   Scenario: Starting a session with an unknown pack returns 404 and an oversized payload returns 413
     Given a teacher with a new email address
-    When the teacher signs up with the password "correct horse battery"
+    When the teacher creates an account with the password "correct horse battery"
     Then the response status should be 201
     When the instructor creates a classroom session with pack "no-such-pack"
     Then the response status should be 404

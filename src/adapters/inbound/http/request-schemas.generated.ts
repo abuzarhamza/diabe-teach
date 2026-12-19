@@ -26,6 +26,44 @@ export const requestBodySchemas = {
       }
     }
   },
+  "verifySignUp": {
+    "required": true,
+    "schema": {
+      "type": "object",
+      "required": [
+        "email",
+        "code"
+      ],
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "code": {
+          "type": "string",
+          "description": "The 8-digit code from the email; spaces and dashes are ignored.",
+          "pattern": "^[0-9 -]{8,12}$"
+        }
+      }
+    }
+  },
+  "resendSignUpCode": {
+    "required": true,
+    "schema": {
+      "type": "object",
+      "required": [
+        "email"
+      ],
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        }
+      }
+    }
+  },
   "signInInstructor": {
     "required": true,
     "schema": {
@@ -1046,6 +1084,8 @@ export type RequestBodyOperationId = keyof typeof requestBodySchemas;
 /** Every operationId in the contract, with or without a request body. */
 export const apiOperationIds = [
   "signUpInstructor",
+  "verifySignUp",
+  "resendSignUpCode",
   "signInInstructor",
   "getCurrentInstructorAccount",
   "listCurriculumPacks",

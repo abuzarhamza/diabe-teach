@@ -1,0 +1,48 @@
+meta {
+  name: Resend Sign-up Code
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/accounts/sign-up/resend
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{teacherEmail}}"
+  }
+}
+
+tests {
+  test("emails the code again (202), asks to wait (429), or finds no sign-up waiting (404)", function() {
+    expect([202, 404, 429]).to.include(res.status);
+    if (res.status === 202) {
+      expect(res.body.status).to.equal("code-sent");
+      expect(res.body.resendAfterSec).to.be.a("number");
+    } else if (res.status === 429) {
+      expect(res.body.code).to.equal("RESEND_TOO_SOON");
+      expect(res.body.details.retryAfterSec).to.be.a("number");
+    } else {
+      expect(res.body.code).to.equal("SIGN_UP_NOT_FOUND");
+    }
+  });
+}
+
+docs {
+  # POST /api/v1/accounts/sign-up/resend (`resendSignUpCode`)
+
+  Emails the **same** 8-digit code of the **Pending Sign-up** for this email again (decrypted from its stored ciphertext), for a teacher whose email did not arrive. At most one email a minute and five an hour per email, counting the email sign-up sent; the 30-day expiry does not change. Under `netlify dev` the email is appended to `.netlify/dev-outbox.jsonl`.
+
+  Run after **Sign Up Instructor** and before **Verify Sign-up** to see `202` (wait a minute first) or `429`; in the collection's top-to-bottom run the sign-up is already verified, so it answers `404`.
+
+  ## Responses & Error Codes (`ApiErrorCode`)
+  - **`202 Accepted`**: `{ status: "code-sent", resendAfterSec }`
+  - **`400 INVALID_REQUEST_BODY`**: Malformed JSON, or the email is missing or invalid (`details.field: "email"`).
+  - **`401 UNAUTHORIZED_TOKEN`**: Missing or invalid `x-api-key` when API key enforcement is active.
+  - **`404 SIGN_UP_NOT_FOUND`**: No Pending Sign-up waits for this email (never started, already verified, expired after 30 days, or ended by five wrong codes).
+  - **`413 PAYLOAD_TOO_LARGE`**: Request body exceeds 256 KB.
+  - **`429 RESEND_TOO_SOON`**: The last email went out less than a minute ago, or five went out in the last hour; `details.retryAfterSec` is how many seconds to wait.
+}

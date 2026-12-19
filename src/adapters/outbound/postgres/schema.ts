@@ -5,6 +5,7 @@ import {
   check,
   doublePrecision,
   foreignKey,
+  index,
   integer,
   pgEnum,
   pgTable,
@@ -39,6 +40,32 @@ export const instructorAccounts = pgTable("instructor_accounts", {
   createdAt: timestampTz("created_at").notNull(),
 }, table => [
   unique(INSTRUCTOR_ACCOUNTS_EMAIL_UNIQUE).on(table.email),
+]);
+
+/** The primary key a second Pending Sign-up for the same email violates. */
+export const PENDING_SIGN_UPS_PKEY = "pending_sign_ups_pkey";
+
+/**
+ * One row per Pending Sign-up (ADR-0011), keyed by the normalised email. The
+ * code is never stored plain: `code_hash` (HMAC-SHA-256) and
+ * `code_ciphertext` (AES-256-GCM) both need SIGN_UP_CODE_SECRET. `sent_at`
+ * holds the send times of the re-send window, oldest first. Not linked to
+ * `instructor_accounts`: the account exists only after the code is verified.
+ */
+export const pendingSignUps = pgTable("pending_sign_ups", {
+  email: text("email").primaryKey(),
+  passwordHash: text("password_hash").notNull(),
+  codeHash: text("code_hash").notNull(),
+  codeCiphertext: text("code_ciphertext").notNull(),
+  wrongTries: integer("wrong_tries").notNull().default(0),
+  sentAt: timestampTz("sent_at").array().notNull().default(sql`'{}'::timestamptz[]`),
+  lastSentAt: timestampTz("last_sent_at"),
+  lastMessageId: text("last_message_id"),
+  createdAt: timestampTz("created_at").notNull(),
+  expiresAt: timestampTz("expires_at").notNull(),
+  version: integer("version").notNull().default(0),
+}, table => [
+  index("pending_sign_ups_expires_at_idx").on(table.expiresAt),
 ]);
 
 /** The primary key a second registration of the same Pack Version violates. */

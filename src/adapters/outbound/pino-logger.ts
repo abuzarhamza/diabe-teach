@@ -37,7 +37,16 @@ export const REDACTED_KEYS: readonly string[] = [
   "postgresUrl",
   "databaseUrl",
   "url",
+  "text",
+  "html",
 ];
+
+/**
+ * Keys redacted only inside an object (depth 1 and 2), never at the top
+ * level. `to` is an email message's recipient (`{ message: { to } }`), but a
+ * top-level `to` is the target phase of "session phase changed".
+ */
+export const NESTED_REDACTED_KEYS: readonly string[] = ["to"];
 
 /**
  * pino `redact` paths for `REDACTED_KEYS`. In pino's path syntax each `*`
@@ -47,11 +56,17 @@ export const REDACTED_KEYS: readonly string[] = [
  * `{ req: { headers: { authorization } } }`. Deeper nesting and values inside
  * arrays are not matched.
  */
-export const REDACT_PATHS: readonly string[] = REDACTED_KEYS.flatMap(key => [
-  key,
-  `*.${key}`,
-  `*.*.${key}`,
-]);
+export const REDACT_PATHS: readonly string[] = [
+  ...REDACTED_KEYS.flatMap(key => [
+    key,
+    `*.${key}`,
+    `*.*.${key}`,
+  ]),
+  ...NESTED_REDACTED_KEYS.flatMap(key => [
+    `*.${key}`,
+    `*.*.${key}`,
+  ]),
+];
 
 /**
  * pino behind the `LoggerPort`. One JSON object per line, written

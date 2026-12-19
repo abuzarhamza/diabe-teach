@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { createSignInHandler } from "../../netlify/functions/accounts/sign-in.js";
 import { createSignUpHandler } from "../../netlify/functions/accounts/sign-up.js";
+import { createVerifySignUpHandler } from "../../netlify/functions/accounts/verify-sign-up.js";
 import { createRegisterPackHandler } from "../../netlify/functions/packs/register-pack.js";
 import { createAdjudicateChainHandler } from "../../netlify/functions/sessions/adjudicate-chain.js";
 import { createCreateSessionHandler } from "../../netlify/functions/sessions/create-session.js";
@@ -15,12 +16,16 @@ import { createTransitionPhaseHandler } from "../../netlify/functions/sessions/t
 import { wrapLambdaHandler } from "../../src/adapters/inbound/http/lambda-to-v2-wrapper.js";
 import { Argon2PasswordHasher } from "../../src/adapters/outbound/argon2-password-hasher.js";
 import { CryptoBoardSeedGenerator } from "../../src/adapters/outbound/crypto-board-seed-generator.js";
+import { FakeEmailSender } from "../../src/adapters/outbound/email/fake-email-sender.js";
 import { FakeClock } from "../../src/adapters/outbound/fake-clock.js";
+import { FixedSignUpCodeSource } from "../../src/adapters/outbound/fixed-sign-up-code-source.js";
 import { HmacAccountTokenAdapter } from "../../src/adapters/outbound/hmac-account-token-adapter.js";
+import { HmacAesSignUpCodeCipher } from "../../src/adapters/outbound/hmac-aes-sign-up-code-cipher.js";
 import { HmacCapabilityTokenAdapter } from "../../src/adapters/outbound/hmac-capability-token-adapter.js";
 import { InMemoryCurriculumPackRepository } from "../../src/adapters/outbound/in-memory-curriculum-pack-repository.js";
 import { InMemoryGameSessionRepository } from "../../src/adapters/outbound/in-memory-game-session-repository.js";
 import { InMemoryInstructorAccountRepository } from "../../src/adapters/outbound/in-memory-instructor-account-repository.js";
+import { InMemoryPendingSignUpRepository } from "../../src/adapters/outbound/in-memory-pending-sign-up-repository.js";
 import { PinoLogger } from "../../src/adapters/outbound/pino-logger.js";
 import { SeedrandomSeededRandom } from "../../src/adapters/outbound/seedrandom-seeded-random.js";
 import { AppRuntime } from "../../src/app-runtime.js";
@@ -32,8 +37,11 @@ type LambdaHandler = (event: APIGatewayProxyEvent, context: LambdaContext) => Pr
 type Line = Record<string, unknown>;
 
 const EMAIL = "rahman.s@aku.edu";
+/** Every sign-up here emails this code (a fixed code source). */
+const CODE = FixedSignUpCodeSource.DEFAULT_CODE;
 const ROUTES = {
   signUp: "/api/v1/accounts/sign-up",
+  verify: "/api/v1/accounts/sign-up/verify",
   signIn: "/api/v1/accounts/sign-in",
   packs: "/api/v1/packs",
   sessions: "/api/v1/sessions",
@@ -91,8 +99,13 @@ function makeApi(logger: LoggerPort) {
   const packRepo = new InMemoryCurriculumPackRepository();
   const sessionRepo = new InMemoryGameSessionRepository();
   let nextId = 0;
+  const emailSender = new FakeEmailSender();
   const shared = {
     accountRepo,
+    pendingSignUpRepo: new InMemoryPendingSignUpRepository(),
+    emailSender,
+    signUpCodeSource: new FixedSignUpCodeSource(),
+    signUpCodeCipher: new HmacAesSignUpCodeCipher(randomBytes(32).toString("hex")),
     packRepo,
     sessionRepo,
     passwordHasher: new Argon2PasswordHasher(),
@@ -144,12 +157,31 @@ function makeApi(logger: LoggerPort) {
     };
   };
 
+  const signUp = wrap(createSignUpHandler(shared), ROUTES.signUp);
+  const verify = wrap(createVerifySignUpHandler(shared), ROUTES.verify);
+
+  /** Signs up and verifies the emailed code: the two requests that create an account. */
+  const register = async (email: string, password: string) => {
+    const started = await call(signUp, "POST", ROUTES.signUp, {
+      body: { email, password },
+    });
+    expect(started.status).toBe(202);
+    const verified = await call(verify, "POST", ROUTES.verify, {
+      body: { email, code: CODE },
+    });
+    expect(verified.status).toBe(201);
+    return { started, verified };
+  };
+
   return {
     clock,
     accountRepo,
     sessionRepo,
+    emailSender,
     call,
-    signUp: wrap(createSignUpHandler(shared), ROUTES.signUp),
+    register,
+    signUp,
+    verify,
     signIn: wrap(createSignInHandler(shared), ROUTES.signIn),
     registerPack: wrap(createRegisterPackHandler(shared), ROUTES.packs),
     createSession: wrap(createCreateSessionHandler(shared), ROUTES.sessions),
@@ -183,12 +215,9 @@ async function runJourney(api: Api) {
   const displayName = `Learner ${randomBytes(4).toString("hex")}`;
   const narrative = `narrative-${randomBytes(6).toString("hex")}`;
 
-  const signUp = await api.call(api.signUp, "POST", ROUTES.signUp, {
-    body: { email: EMAIL, password },
-  });
-  expect(signUp.status).toBe(201);
-  const accountToken = signUp.json.accountToken as string;
-  const accountId = signUp.json.accountId as string;
+  const { started: signUp, verified: verify } = await api.register(EMAIL, password);
+  const accountToken = verify.json.accountToken as string;
+  const accountId = verify.json.accountId as string;
 
   const register = await api.call(api.registerPack, "POST", ROUTES.packs, {
     body: minimalPack(),
@@ -268,6 +297,7 @@ async function runJourney(api: Api) {
     },
     requestIds: {
       signUp: signUp.requestId,
+      verify: verify.requestId,
       register: register.requestId,
       create: create.requestId,
       join: join.requestId,
@@ -302,6 +332,7 @@ function leakedSecrets(raw: string, secrets: JourneySecrets): string[] {
     secrets.displayName,
     secrets.narrative,
     EMAIL,
+    CODE,
     "Bearer ",
   ];
   return values.filter(value => raw.includes(value)).map(value => `${value.slice(0, 6)}…`);
@@ -313,7 +344,11 @@ describe("key events log at info with the request id (structured-logging ticket 
     const api = makeApi(logger);
     const { ids, requestIds } = await runJourney(api);
 
-    expect(lineWith(sink, "instructor signed up", requestIds.signUp)).toMatchObject({
+    expect(lineWith(sink, "sign-up code sent", requestIds.signUp)).toMatchObject({
+      level: "info",
+      messageId: api.emailSender.sent[0]!.messageId,
+    });
+    expect(lineWith(sink, "sign-up verified", requestIds.verify)).toMatchObject({
       level: "info",
       accountId: ids.accountId,
     });
@@ -395,10 +430,8 @@ describe("key events log at info with the request id (structured-logging ticket 
     const { sink, logger } = debugSink();
     const api = makeApi(logger);
     const password = `pw-${randomBytes(8).toString("hex")}`;
-    const signUp = await api.call(api.signUp, "POST", ROUTES.signUp, {
-      body: { email: EMAIL, password },
-    });
-    const accountId = signUp.json.accountId as string;
+    const { verified } = await api.register(EMAIL, password);
+    const accountId = verified.json.accountId as string;
 
     const attempts = [];
     for (let i = 0; i < 5; i++) {

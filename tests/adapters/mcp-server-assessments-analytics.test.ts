@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { DIABE_TEACH_PACK } from "../../src/domain/curriculum-pack/diabe-teach-pack.js";
-import { createConnectedMcpHarness, parseToolJson } from "./mcp-test-harness.js";
+import {
+  createConnectedMcpHarness,
+  parseToolJson,
+  signUpTeacherViaMcp,
+} from "./mcp-test-harness.js";
 
 function buildAssessmentAnswers(choice: 0 | 1 | 2 | 3 | "I_DONT_KNOW"): Record<string, 0 | 1 | 2 | 3 | "I_DONT_KNOW"> {
   const answers: Record<string, 0 | 1 | 2 | 3 | "I_DONT_KNOW"> = {};
@@ -51,12 +55,7 @@ describe("mcp server: Assessment Attempt, perception survey and session analytic
     const harness = await createConnectedMcpHarness();
     const secretSurveyComment = "Very confidential reflection comment from learner.";
     try {
-      const { accountToken } = parseToolJson<{ accountToken: string }>(
-        await harness.client.callTool({
-          name: "sign_up_instructor",
-          arguments: { email: "analytics@aku.edu", password: "valid-password-123" },
-        }),
-      );
+      const { accountToken } = await signUpTeacherViaMcp(harness.client, "analytics@aku.edu", "valid-password-123");
       const session = parseToolJson<{
         sessionId: string;
         roomCode: string;
