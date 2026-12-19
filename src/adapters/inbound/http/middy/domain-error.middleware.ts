@@ -36,6 +36,7 @@ import {
   PendingSignUpChangedError,
   PhaseClosedForSubmissionsError,
   PhaseHasNoTimerError,
+  ResendTooSoonError,
   RoomCodeNotFoundError,
   SessionAlreadyCompletedError,
   SessionNotFoundError,
@@ -123,6 +124,9 @@ export function domainErrorMiddleware(): MiddlewareObj<any, any> {
         }
         else if (error instanceof AccountTemporarilyLockedError) {
           statusCode = 423;
+        }
+        else if (error instanceof ResendTooSoonError) {
+          statusCode = 429;
         }
         else if (error instanceof ChainNotFoundError) {
           statusCode = 404;

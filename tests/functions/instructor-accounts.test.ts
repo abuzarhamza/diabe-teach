@@ -3,6 +3,7 @@ import type { SignUpCodeSourcePort } from "../../src/application/ports/outbound/
 import type { PendingSignUp } from "../../src/domain/pending-sign-up/pending-sign-up.js";
 import { describe, expect, it } from "vitest";
 import { createGetCurrentAccountHandler } from "../../netlify/functions/accounts/get-current-account.js";
+import { createResendSignUpCodeHandler } from "../../netlify/functions/accounts/resend-sign-up-code.js";
 import { createSignInHandler } from "../../netlify/functions/accounts/sign-in.js";
 import { createSignUpHandler } from "../../netlify/functions/accounts/sign-up.js";
 import { createVerifySignUpHandler } from "../../netlify/functions/accounts/verify-sign-up.js";
@@ -101,6 +102,7 @@ function makeWorld(options: WorldOptions = {}) {
     capabilityTokens,
     signUp: createSignUpHandler(deps) as unknown as Handler,
     verify: createVerifySignUpHandler(deps) as unknown as Handler,
+    resend: createResendSignUpCodeHandler(deps) as unknown as Handler,
     signIn: createSignInHandler(deps) as unknown as Handler,
     me: createGetCurrentAccountHandler(deps) as unknown as Handler,
     getPack: createGetPackByIdHandler(deps) as unknown as Handler,
@@ -157,6 +159,10 @@ function signUpEvent(body: unknown) {
 
 function verifyEvent(body: unknown) {
   return makeEvent("POST", "/api/v1/accounts/sign-up/verify", { body });
+}
+
+function resendEvent(body: unknown) {
+  return makeEvent("POST", "/api/v1/accounts/sign-up/resend", { body });
 }
 
 type World = ReturnType<typeof makeWorld>;
@@ -608,6 +614,130 @@ describe("post /api/v1/accounts/sign-up/verify", () => {
     for (const secret of ["rahman.s@aku.edu", CODE, PASSWORD]) {
       expect(raw).not.toContain(secret);
     }
+  });
+});
+
+describe("post /api/v1/accounts/sign-up/resend", () => {
+  const EMAIL = "rahman.s@aku.edu";
+  const FIRST_CODE = "11112222";
+  const SECOND_CODE = "33334444";
+
+  it("emails the same code again a minute later, answers 202, and keeps the 30-day expiry", async () => {
+    const world = makeWorld({
+      signUpCodeSource: codesInTurn(FIRST_CODE, SECOND_CODE),
+    });
+    await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
+    const firstExpiry = (await world.pendingSignUpRepo.findByEmail(EMAIL))!.toProps().expiresAt;
+    world.clock.advanceSeconds(60);
+
+    const res = await call(world.resend, resendEvent({ email: ` ${EMAIL.toUpperCase()} ` }));
+
+    expect(res.status).toBe(202);
+    expect(res.body).toEqual({ status: "code-sent", resendAfterSec: 60 });
+    expect(world.emailSender.sent).toHaveLength(2);
+    const [first, second] = world.emailSender.sent;
+    expect(second?.to).toBe(EMAIL);
+    expect(second?.text).toContain(FIRST_CODE);
+    expect(second?.text).not.toContain(SECOND_CODE);
+    expect(second?.text).toBe(first?.text);
+    const pending = (await world.pendingSignUpRepo.findByEmail(EMAIL))!;
+    expect(pending.toProps().expiresAt).toEqual(firstExpiry);
+    expect(pending.lastMessageId).toBe(second?.messageId);
+    expect((await call(world.verify, verifyEvent({ email: EMAIL, code: FIRST_CODE }))).status).toBe(201);
+  });
+
+  it("answers 429 RESEND_TOO_SOON with the seconds to wait right after an email, and sends nothing", async () => {
+    const world = makeWorld();
+    await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
+    world.clock.advanceSeconds(15);
+
+    const res = await call(world.resend, resendEvent({ email: EMAIL }));
+
+    expect(res.status).toBe(429);
+    expect(res.body.code).toBe("RESEND_TOO_SOON");
+    expect(res.body.details).toEqual({ retryAfterSec: 45 });
+    expect(world.emailSender.sent).toHaveLength(1);
+  });
+
+  it("refuses a sixth email within an hour with 429, and sends again once the first is an hour old", async () => {
+    const world = makeWorld();
+    await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
+    for (let i = 0; i < 4; i++) {
+      world.clock.advanceSeconds(60);
+      expect((await call(world.resend, resendEvent({ email: EMAIL }))).status).toBe(202);
+    }
+    world.clock.advanceSeconds(60);
+
+    const sixth = await call(world.resend, resendEvent({ email: EMAIL }));
+
+    expect(sixth.status).toBe(429);
+    expect(sixth.body.details).toEqual({ retryAfterSec: 3300 });
+    expect(world.emailSender.sent).toHaveLength(5);
+    world.clock.advanceSeconds(3300);
+    expect((await call(world.resend, resendEvent({ email: EMAIL }))).status).toBe(202);
+  });
+
+  it("answers 404 SIGN_UP_NOT_FOUND for an email with no Pending Sign-up, and sends nothing", async () => {
+    const world = makeWorld();
+
+    const res = await call(world.resend, resendEvent({ email: EMAIL }));
+
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe("SIGN_UP_NOT_FOUND");
+    expect(world.emailSender.sent).toHaveLength(0);
+  });
+
+  it("answers 404 once 30 days have passed, and sends nothing", async () => {
+    const world = makeWorld();
+    await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
+    world.clock.advanceSeconds(30 * 24 * 60 * 60);
+
+    const res = await call(world.resend, resendEvent({ email: EMAIL }));
+
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe("SIGN_UP_NOT_FOUND");
+    expect(world.emailSender.sent).toHaveLength(1);
+  });
+
+  it("answers 404 after five wrong codes ended the Pending Sign-up", async () => {
+    const world = makeWorld();
+    await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
+    for (let i = 0; i < 5; i++) {
+      await call(world.verify, verifyEvent({ email: EMAIL, code: "99999999" }));
+    }
+    world.clock.advanceSeconds(60);
+
+    const res = await call(world.resend, resendEvent({ email: EMAIL }));
+
+    expect(res.status).toBe(404);
+    expect(world.emailSender.sent).toHaveLength(1);
+  });
+
+  it("answers 400 for an email that is not shaped like one", async () => {
+    const world = makeWorld();
+
+    const res = await call(world.resend, resendEvent({ email: "not-an-email" }));
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe("INVALID_REQUEST_BODY");
+  });
+
+  it("logs the message id, and never the email or the code", async () => {
+    const world = makeWorld();
+    const sink = new InMemoryLogSink();
+    const logger = PinoLogger.create({ level: "debug", pretty: false, destination: sink });
+    await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
+    world.clock.advanceSeconds(60);
+
+    await call(world.resend, makeEvent("POST", "/api/v1/accounts/sign-up/resend", {
+      body: { email: EMAIL },
+      logger,
+    }));
+
+    expect(sink.raw).toContain("sign-up code sent");
+    expect(sink.raw).toContain(world.emailSender.sent[1]!.messageId);
+    expect(sink.raw).not.toContain(EMAIL);
+    expect(sink.raw).not.toContain(CODE);
   });
 });
 

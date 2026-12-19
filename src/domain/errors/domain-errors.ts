@@ -484,6 +484,18 @@ export class SignUpCodeWrongError extends DomainError {
 }
 
 /**
+ * The code was emailed less than a minute ago, or five times in the last
+ * hour; `retryAfterSec` is how many seconds to wait.
+ */
+export class ResendTooSoonError extends DomainError {
+  public readonly code = "RESEND_TOO_SOON" as const;
+
+  public constructor(retryAfterSec: number) {
+    super(`The code was emailed recently. Try again in ${retryAfterSec} seconds.`, { retryAfterSec });
+  }
+}
+
+/**
  * A Pending Sign-up save found the stored one changed (or created) by another
  * request since it was loaded. Nothing was overwritten; safe to retry.
  */
