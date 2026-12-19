@@ -38,7 +38,9 @@
     "generate:api-docs": "node --import tsx scripts/generate-bruno-api-docs.ts",
     "bench": "vitest bench --run",
     "test:mutation": "stryker run",
-    "db:migrate": "node --env-file-if-exists=.env.local --import tsx scripts/migrate-postgres.ts"
+    "db:migrate": "npm run db:migrate:dev --",
+    "db:migrate:dev": "node --env-file-if-exists=.env.local --import tsx scripts/migrate-postgres.ts --target dev",
+    "db:migrate:prod": "node --import tsx scripts/migrate-postgres.ts --target prod"
   },
   "dependencies": {
     "@middy/core": "^7.9.2",
