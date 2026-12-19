@@ -59,8 +59,15 @@ export class StartSignUpUseCase implements StartSignUpUseCasePort {
     const passwordHash = await this.#passwordHasher.hash(password);
     const { pendingSignUp, code } = await this.#startOrRestart(email.value, passwordHash, now);
 
-    // Sign-up-email-code ticket 03 gates this send with the re-send limit
-    // (one a minute, five an hour): when refused, answer 202 without sending.
+    // The re-send limit (one a minute, five an hour) applies here too: when
+    // an earlier email is too recent, answer 202 without sending again.
+    const permission = pendingSignUp.canSend(now);
+    if (!permission.allowed) {
+      return {
+        status: "code-sent",
+        resendAfterSec: permission.retryAfterSec,
+      };
+    }
     const sent = await this.#emailSender.send(SignUpCodeEmail.compose(pendingSignUp.email, code));
     pendingSignUp.recordSent(sent.messageId, now);
     await this.#pendingSignUpRepo.update(pendingSignUp);

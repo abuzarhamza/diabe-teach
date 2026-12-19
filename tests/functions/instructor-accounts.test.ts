@@ -375,6 +375,20 @@ describe("post /api/v1/accounts/sign-up again while a Pending Sign-up exists", (
     expect((await call(world.verify, verifyEvent({ email: EMAIL, code: SECOND_CODE }))).status).toBe(201);
   });
 
+  it("answers 202 without emailing when the last email went out less than a minute ago, with the wait", async () => {
+    const world = makeWorld();
+    await call(world.signUp, signUpEvent({ email: EMAIL, password: "the first password" }));
+    world.clock.advanceSeconds(20);
+
+    const again = await call(world.signUp, signUpEvent({ email: EMAIL, password: "the second password" }));
+
+    expect(again.status).toBe(202);
+    expect(again.body).toEqual({ status: "code-sent", resendAfterSec: 40 });
+    expect(world.emailSender.sent).toHaveLength(1);
+    expect((await call(world.verify, verifyEvent({ email: EMAIL, code: CODE }))).status).toBe(201);
+    expect((await call(world.signIn, signInEvent({ email: EMAIL, password: "the second password" }))).status).toBe(200);
+  });
+
   it("starts afresh with a new code after five wrong codes ended the old one", async () => {
     const world = makeWorld({
       signUpCodeSource: codesInTurn(FIRST_CODE, SECOND_CODE),
