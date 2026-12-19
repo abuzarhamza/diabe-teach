@@ -81,7 +81,7 @@ function definePendingSignUpRepositoryContract(
       expect((await repo.findByEmail(first.email))?.passwordHash).toBe(first.passwordHash);
     });
 
-    it("stores the sends, message id and wrong tries, and moves to the next version", async () => {
+    it("stores the sends, the last send time, message id and wrong tries, and moves to the next version", async () => {
       const pending = newPendingSignUp(`update-${name}@aku.edu`);
       await repo.create(pending);
       const loaded = (await repo.findByEmail(pending.email))!;
@@ -99,6 +99,7 @@ function definePendingSignUpRepositoryContract(
         version: 1,
       });
       expect(stored?.toProps().sentAt).toEqual([firstSend, secondSend]);
+      expect(stored?.toProps().lastSentAt).toEqual(secondSend);
       expect(stored?.lastMessageId).toBe("message-2");
       expect(stored?.wrongTries).toBe(1);
     });
