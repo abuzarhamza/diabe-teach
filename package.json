@@ -58,6 +58,7 @@
     "path-to-regexp": "^8.4.2",
     "pg": "8.23.1",
     "pino": "^10.4.0",
+    "resend": "^6.50.0",
     "seedrandom": "^3.0.5",
     "semver": "^7.8.6",
     "word-count": "^0.3.1",
