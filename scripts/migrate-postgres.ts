@@ -1,6 +1,7 @@
 /**
  * Applies the Drizzle migrations in `drizzle/migrations/` to the Postgres at
- * DATABASE_URL_UNPOOLED (or DATABASE_URL), then adds the System Pack if it is
+ * DATABASE_URL (its direct endpoint from DATABASE_URL_UNPOOLED when that is the
+ * same database), then adds the System Pack if it is
  * missing. Safe to run again: applied migrations are skipped and the seed never
  * overwrites a stored Pack Version.
  *
@@ -21,11 +22,33 @@ import { PostgresSystemPackSeeder } from "../src/adapters/outbound/postgres/post
 
 const MIGRATIONS_FOLDER = fileURLToPath(new URL("../drizzle/migrations", import.meta.url));
 
-async function main(): Promise<void> {
-  const connectionString = process.env.DATABASE_URL_UNPOOLED?.trim() || process.env.DATABASE_URL?.trim();
-  if (!connectionString) {
-    throw new Error("Set DATABASE_URL (or DATABASE_URL_UNPOOLED) to the Postgres to migrate.");
+/**
+ * DATABASE_URL picks the database. DATABASE_URL_UNPOOLED is used only when it is
+ * the direct endpoint of that same database (the pooled host minus `-pooler`),
+ * so `DATABASE_URL=<other db> npm run db:migrate` never migrates the database
+ * whose direct URL sits in .env.local.
+ */
+function pickConnectionString(): string {
+  const pooled = process.env.DATABASE_URL?.trim();
+  const direct = process.env.DATABASE_URL_UNPOOLED?.trim();
+  if (!pooled) {
+    if (direct)
+      return direct;
+    throw new Error("Set DATABASE_URL to the Postgres to migrate.");
   }
+  if (direct) {
+    const pooledUrl = new URL(pooled);
+    const directUrl = new URL(direct);
+    const samePlace = directUrl.hostname === pooledUrl.hostname.replace("-pooler.", ".")
+      && directUrl.pathname === pooledUrl.pathname;
+    if (samePlace)
+      return direct;
+  }
+  return pooled;
+}
+
+async function main(): Promise<void> {
+  const connectionString = pickConnectionString();
   const target = new URL(connectionString);
   console.log(`🐘 Migrating ${target.hostname}${target.pathname}`);
 
