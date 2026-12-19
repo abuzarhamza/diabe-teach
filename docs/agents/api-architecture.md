@@ -104,7 +104,7 @@ Every `/api/v1` route uses this one middy chain. `before` steps run in this orde
    - `BearerAuth` (the default) takes a **Capability Token** and sets `event.auth`;
    - `AccountAuth` takes an **Account Token** and sets `event.account`;
    - `BearerOrAccountAuth` (only the two pack reads) takes either kind, sets whichever verified, and refuses a token that verifies as neither; the use case decides what each caller sees (answer keys for an instructor or an Account Token);
-   - `none` (sign-up, sign-up verify, sign-in) ignores the `Authorization` header.
+   - `none` (sign-up, sign-up verify, sign-up resend, sign-in) ignores the `Authorization` header.
 
    A token that is present but malformed, invalid, expired or of the wrong kind is a 401 (fail closed). With `tokenRequired: true`, a missing token is a 401 **before the body is read**.
 2. **`requestSizeLimitMiddleware`** (`request-size-limit.middleware.ts`): a raw body over 256 KB (`MAX_REQUEST_BODY_BYTES`, counted in bytes, not characters) is a 413 `PAYLOAD_TOO_LARGE`, before anything parses it. Auth runs first, so a caller without a required token still gets 401.
@@ -303,7 +303,7 @@ All 26 implemented endpoints (the 25 implemented `/api/v1/*` OpenAPI operations 
 - **Dual transport entrypoints:**
   - **Remote stateless Streamable HTTP (`netlify/functions/mcp.ts` at `POST /mcp`):** Uses `WebStandardStreamableHTTPServerTransport` (`sessionIdGenerator: undefined`, `enableJsonResponse: true`), enforces `x-api-key`, rejects non-`POST` requests with `405`, and releases `netlify dev` MongoDB worker threads in `finally`.
   - **Local `stdio` CLI (`scripts/mcp-stdio.ts` / `npm run mcp:stdio`):** Connects `StdioServerTransport` with `AppRuntime.buildProductionDependencies(env, { loggerDestination: process.stderr })` so Pino logs never corrupt JSON-RPC framing on `stdout`.
-- **Parity & verification:** `tests/contracts/mcp-openapi-parity.test.ts` guards 1-to-1 coverage against `docs/api/openapi.yaml` (all 25 implemented operations + `check_api_health`, excluding the `x-implemented: false` operations `resendSignUpCode` and `streamGameSessionEvents`), and `tests/adapters/mcp-server-*.test.ts` + `tests/functions/mcp.test.ts` verify all 26 tools (sign-up is `sign_up_instructor` then `verify_sign_up`) via `InMemoryTransport` and Web `Request`/`Response`.
+- **Parity & verification:** `tests/contracts/mcp-openapi-parity.test.ts` guards 1-to-1 coverage against `docs/api/openapi.yaml` (all 26 implemented operations + `check_api_health`, excluding the `x-implemented: false` operation `streamGameSessionEvents`), and `tests/adapters/mcp-server-*.test.ts` + `tests/functions/mcp.test.ts` verify all 27 tools (sign-up is `sign_up_instructor`, optionally `resend_sign_up_code`, then `verify_sign_up`) via `InMemoryTransport` and Web `Request`/`Response`.
 
 
 

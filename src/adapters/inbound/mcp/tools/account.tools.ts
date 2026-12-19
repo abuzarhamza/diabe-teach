@@ -4,6 +4,7 @@ import type { McpServerDependencies } from "../mcp-server.types.js";
 import type { McpToolExecutor } from "../mcp-tool-executor.js";
 import { z } from "zod";
 import { GetCurrentInstructorAccountUseCase } from "../../../../application/use-cases/get-current-instructor-account.use-case.js";
+import { ResendSignUpCodeUseCase } from "../../../../application/use-cases/resend-sign-up-code.use-case.js";
 import { SignInInstructorUseCase } from "../../../../application/use-cases/sign-in-instructor.use-case.js";
 import { StartSignUpUseCase } from "../../../../application/use-cases/start-sign-up.use-case.js";
 import { VerifySignUpUseCase } from "../../../../application/use-cases/verify-sign-up.use-case.js";
@@ -30,6 +31,13 @@ export function registerAccountTools(
     signUpCodeCipher: deps.signUpCodeCipher,
     accountTokenSigner: deps.accountTokenSigner,
     idGenerator: deps.idGenerator,
+    clock: deps.clock,
+  });
+
+  const resendSignUpCodeUseCase = new ResendSignUpCodeUseCase({
+    pendingSignUpRepo: deps.pendingSignUpRepo,
+    signUpCodeCipher: deps.signUpCodeCipher,
+    emailSender: deps.emailSender,
     clock: deps.clock,
   });
 
@@ -104,6 +112,35 @@ export function registerAccountTools(
         };
       },
       extractResultIds: result => ({ accountId: result.accountId }),
+    }),
+  );
+
+  server.registerTool(
+    "resend_sign_up_code",
+    {
+      title: "Send the Sign-up Code Again",
+      description: "Email the same 8-digit code of a waiting sign-up again. At most once a minute and five times an hour: RESEND_TOO_SOON gives retryAfterSec. SIGN_UP_NOT_FOUND when no sign-up waits (never started, expired or ended).",
+      inputSchema: z.object({
+        email: z.string().describe("The email the sign-up was started with."),
+      }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
+    },
+    async args => executor.execute({
+      toolName: "resend_sign_up_code",
+      run: async () => {
+        const body = { email: args.email };
+        executor.validateRequestBody("resendSignUpCode", body);
+        const result = await resendSignUpCodeUseCase.execute(body, executor.logger);
+        return {
+          status: result.status,
+          resendAfterSec: result.resendAfterSec,
+        };
+      },
     }),
   );
 

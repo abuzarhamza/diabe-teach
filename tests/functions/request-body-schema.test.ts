@@ -5,6 +5,7 @@ import { basename, resolve } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
+import { createResendSignUpCodeHandler } from "../../netlify/functions/accounts/resend-sign-up-code.js";
 import { createSignInHandler } from "../../netlify/functions/accounts/sign-in.js";
 import { createSignUpHandler } from "../../netlify/functions/accounts/sign-up.js";
 import { createVerifySignUpHandler } from "../../netlify/functions/accounts/verify-sign-up.js";
@@ -183,6 +184,23 @@ const ROUTES: readonly Route[] = [
         idGenerator: {
           generate: () => "account-1",
         },
+        clock: new FakeClock(new Date("2026-11-19T08:00:00.000Z")),
+        apiKey: undefined,
+        requireApiKey: false,
+      }) as unknown as Handler,
+    }),
+  },
+  {
+    operationId: "resendSignUpCode",
+    path: "/api/v1/accounts/sign-up/resend",
+    needsToken: false,
+    validBody: () => ({ email: "schema.test@example.edu" }),
+    // No Pending Sign-up exists, so a valid body gets past the schema to a 404.
+    build: async () => ({
+      handler: createResendSignUpCodeHandler({
+        pendingSignUpRepo: new InMemoryPendingSignUpRepository(),
+        signUpCodeCipher: new HmacAesSignUpCodeCipher("request-schema-test-secret"),
+        emailSender: new FakeEmailSender(),
         clock: new FakeClock(new Date("2026-11-19T08:00:00.000Z")),
         apiKey: undefined,
         requireApiKey: false,

@@ -47,6 +47,15 @@ describe("mCP server: health, Instructor Accounts, auth and stdio isolation", ()
           openWorldHint: false,
         },
       });
+      expect(byName.get("resend_sign_up_code")).toMatchObject({
+        inputSchema: { type: "object" },
+        annotations: {
+          readOnlyHint: false,
+          destructiveHint: false,
+          idempotentHint: false,
+          openWorldHint: false,
+        },
+      });
       expect(byName.get("sign_in_instructor")).toMatchObject({
         inputSchema: { type: "object" },
         annotations: {
@@ -179,6 +188,48 @@ describe("mCP server: health, Instructor Accounts, auth and stdio isolation", ()
       expect(rawLogs).toContain("sign_up_instructor");
       expect(rawLogs).toContain("verify_sign_up");
       expect(rawLogs).toContain(signedUp.accountId);
+    }
+    finally {
+      await harness.close();
+    }
+  });
+
+  it("re-sends the same code with resend_sign_up_code, and refuses one too soon with RESEND_TOO_SOON", async () => {
+    const harness = await createConnectedMcpHarness();
+    try {
+      await harness.client.callTool({
+        name: "sign_up_instructor",
+        arguments: { email: "resend@aku.edu", password: "valid-password-123" },
+      });
+
+      const tooSoon = await harness.client.callTool({
+        name: "resend_sign_up_code",
+        arguments: { email: "resend@aku.edu" },
+      });
+      expect(tooSoon.isError).toBe(true);
+      expect(parseToolJson<{ code: string; details: unknown }>(tooSoon)).toMatchObject({
+        code: "RESEND_TOO_SOON",
+        details: { retryAfterSec: 60 },
+      });
+
+      harness.clock.advanceSeconds(60);
+      const resent = await harness.client.callTool({
+        name: "resend_sign_up_code",
+        arguments: { email: "resend@aku.edu" },
+      });
+      expect(resent.isError).not.toBe(true);
+      expect(resent.structuredContent).toEqual({ status: "code-sent", resendAfterSec: 60 });
+      const emails = (harness.deps.emailSender as FakeEmailSender).sent;
+      expect(emails).toHaveLength(2);
+      expect(emails[1]?.text).toContain(MCP_TEST_SIGN_UP_CODE);
+
+      const unknown = await harness.client.callTool({
+        name: "resend_sign_up_code",
+        arguments: { email: "nobody@aku.edu" },
+      });
+      expect(unknown.isError).toBe(true);
+      expect(parseToolJson<{ code: string }>(unknown).code).toBe("SIGN_UP_NOT_FOUND");
+      expect(harness.logSink.raw).not.toContain(MCP_TEST_SIGN_UP_CODE);
     }
     finally {
       await harness.close();

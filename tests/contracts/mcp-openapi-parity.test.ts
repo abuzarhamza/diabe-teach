@@ -10,6 +10,7 @@ const OPENAPI_PATH = join(REPO_ROOT, "docs/api/openapi.yaml");
 const OPERATION_ID_TO_MCP_TOOL: Readonly<Record<string, string>> = {
   signUpInstructor: "sign_up_instructor",
   verifySignUp: "verify_sign_up",
+  resendSignUpCode: "resend_sign_up_code",
   signInInstructor: "sign_in_instructor",
   getCurrentInstructorAccount: "get_current_instructor_account",
   listCurriculumPacks: "list_curriculum_packs",
@@ -36,7 +37,7 @@ const OPERATION_ID_TO_MCP_TOOL: Readonly<Record<string, string>> = {
 };
 
 describe("mcp server contract parity with docs/api/openapi.yaml", () => {
-  it("exposes exactly 26 tools matching all 25 implemented OpenAPI operations plus check_api_health, excluding the unimplemented resend and SSE stream", async () => {
+  it("exposes exactly 27 tools matching all 26 implemented OpenAPI operations plus check_api_health, excluding the unimplemented SSE stream", async () => {
     const doc = parseYaml(readFileSync(OPENAPI_PATH, "utf8")) as {
       paths: Record<string, Record<string, { "operationId"?: string; "x-implemented"?: boolean }>>;
     };
@@ -57,9 +58,8 @@ describe("mcp server contract parity with docs/api/openapi.yaml", () => {
       }
     }
 
-    expect(implementedOps).toHaveLength(25);
-    // resendSignUpCode lands with sign-up-email-code ticket 03.
-    expect(unimplementedOps).toEqual(["resendSignUpCode", "streamGameSessionEvents"]);
+    expect(implementedOps).toHaveLength(26);
+    expect(unimplementedOps).toEqual(["streamGameSessionEvents"]);
 
     const expectedTools = [
       "check_api_health",
@@ -75,7 +75,7 @@ describe("mcp server contract parity with docs/api/openapi.yaml", () => {
       const { tools } = await harness.client.listTools();
       const registeredNames = tools.map(tool => tool.name).sort();
 
-      expect(registeredNames).toHaveLength(26);
+      expect(registeredNames).toHaveLength(27);
       expect(registeredNames).toEqual(expectedTools);
       expect(registeredNames.some(name => name.includes("stream"))).toBe(false);
 

@@ -7,6 +7,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { beforeAll, describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
 import { createGetCurrentAccountHandler } from "../../netlify/functions/accounts/get-current-account.js";
+import { createResendSignUpCodeHandler } from "../../netlify/functions/accounts/resend-sign-up-code.js";
 import { createSignInHandler } from "../../netlify/functions/accounts/sign-in.js";
 import { createSignUpHandler } from "../../netlify/functions/accounts/sign-up.js";
 import { createVerifySignUpHandler } from "../../netlify/functions/accounts/verify-sign-up.js";
@@ -166,8 +167,8 @@ describe("openAPI response schema contract suite (api-testing-suite ticket 02)",
     expect(valid, `${operationId} HTTP ${status} response schema mismatch: ${JSON.stringify(validate.errors)}\nBody: ${JSON.stringify(body)}`).toBe(true);
   }
 
-  it("compiles all 25 implemented OpenAPI operation response schemas cleanly in Ajv 2020-12", () => {
-    expect(schemasByOperation.size).toBe(25);
+  it("compiles all 26 implemented OpenAPI operation response schemas cleanly in Ajv 2020-12", () => {
+    expect(schemasByOperation.size).toBe(26);
     for (const [operationId, op] of schemasByOperation.entries()) {
       expect(Object.keys(op.responses).length, operationId).toBeGreaterThan(0);
       for (const [status, schema] of Object.entries(op.responses)) {
@@ -241,13 +242,31 @@ describe("openAPI response schema contract suite (api-testing-suite ticket 02)",
       };
     };
 
-    // 1. signUpInstructor (202) and verifySignUp (400, 404, 201), then signUpInstructor 409
+    // 1. signUpInstructor (202), resendSignUpCode (429, 202, 404) and verifySignUp (400, 404, 201), then signUpInstructor 409
     const signUpRoute = wrap(createSignUpHandler(deps), "/api/v1/accounts/sign-up");
     const signUp202 = await invoke(signUpRoute, "POST", "/api/v1/accounts/sign-up", {
       body: { email: "rahman.s@aku.edu", password: "correct horse battery" },
     });
     expect(signUp202.status).toBe(202);
     assertResponseMatchesOpenApi("signUpInstructor", 202, signUp202.body);
+
+    const resendRoute = wrap(createResendSignUpCodeHandler(deps), "/api/v1/accounts/sign-up/resend");
+    const resend429 = await invoke(resendRoute, "POST", "/api/v1/accounts/sign-up/resend", {
+      body: { email: "rahman.s@aku.edu" },
+    });
+    expect(resend429.status).toBe(429);
+    assertResponseMatchesOpenApi("resendSignUpCode", 429, resend429.body);
+    clock.advanceSeconds(60);
+    const resend202 = await invoke(resendRoute, "POST", "/api/v1/accounts/sign-up/resend", {
+      body: { email: "rahman.s@aku.edu" },
+    });
+    expect(resend202.status).toBe(202);
+    assertResponseMatchesOpenApi("resendSignUpCode", 202, resend202.body);
+    const resend404 = await invoke(resendRoute, "POST", "/api/v1/accounts/sign-up/resend", {
+      body: { email: "nobody@aku.edu" },
+    });
+    expect(resend404.status).toBe(404);
+    assertResponseMatchesOpenApi("resendSignUpCode", 404, resend404.body);
 
     const verifyRoute = wrap(createVerifySignUpHandler(deps), "/api/v1/accounts/sign-up/verify");
     const verify400 = await invoke(verifyRoute, "POST", "/api/v1/accounts/sign-up/verify", {

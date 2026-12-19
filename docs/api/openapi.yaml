@@ -166,8 +166,8 @@ paths:
         Re-sends the same 8-digit code of the Pending Sign-up for this email.
         At most one email a minute and five an hour per email, to protect the
         email quota. The 30-day expiry does not change. Any `Authorization`
-        header is ignored. Not built yet (sign-up-email-code ticket 03).
-      x-implemented: false
+        header is ignored. An expired or ended Pending Sign-up answers 404
+        and nothing is sent.
       security:
         - ApiKeyAuth: []
       requestBody:
@@ -178,7 +178,9 @@ paths:
               $ref: "#/components/schemas/SignUpResendRequest"
       responses:
         "202":
-          description: Code emailed again
+          description: >-
+            The same code emailed again. `resendAfterSec` is how long until it
+            may be sent again.
           content:
             application/json:
               schema:
@@ -206,7 +208,7 @@ paths:
           description: >-
             RESEND_TOO_SOON. The last email went out less than a minute ago,
             or five went out in the last hour. `details.retryAfterSec` is how
-            many seconds to wait.
+            many seconds to wait. Nothing is sent.
           content:
             application/json:
               schema:
