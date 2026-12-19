@@ -1,5 +1,6 @@
 import type {
   PendingSignUpProps,
+  PendingSignUpSendPermission,
   PendingSignUpVerifyResult,
   StartPendingSignUpInput,
 } from "./pending-sign-up.types.js";
@@ -17,6 +18,10 @@ export class PendingSignUp {
   public static readonly MAX_WRONG_TRIES = 5;
   /** Seconds between two emails of the code. */
   public static readonly RESEND_INTERVAL_SEC = 60;
+  /** Emails of the code allowed in any rolling hour. */
+  public static readonly MAX_SENDS_PER_HOUR = 5;
+  /** The rolling window the hourly limit counts in. */
+  public static readonly SEND_WINDOW_MS = 60 * 60 * 1000;
 
   #props: PendingSignUpProps;
 
@@ -78,24 +83,64 @@ export class PendingSignUp {
     return this.#props.version;
   }
 
-  /** Records that the code was emailed at `now`, with the service's message id. */
+  /**
+   * Records that the code was emailed at `now`, with the service's message
+   * id. Only the send times of the last hour are kept: older ones no longer
+   * count towards the limit.
+   */
   public recordSent(messageId: string, now: Date): void {
     this.#props = {
       ...this.#props,
-      sentAt: [...this.#props.sentAt, now],
+      sentAt: [
+        ...this.#sendsInWindow(now),
+        now,
+      ],
       lastSentAt: now,
       lastMessageId: messageId,
     };
   }
 
+  /**
+   * May the code be emailed at `now`? Refused within 60 s of the last email,
+   * or when five went out in the last hour; then `retryAfterSec` is how long
+   * to wait. The 30-day expiry never changes.
+   */
+  public canSend(now: Date): PendingSignUpSendPermission {
+    const nowMs = now.getTime();
+    let allowedFromMs = nowMs;
+    const { lastSentAt } = this.#props;
+    if (lastSentAt !== null) {
+      allowedFromMs = Math.max(allowedFromMs, lastSentAt.getTime() + PendingSignUp.RESEND_INTERVAL_SEC * 1000);
+    }
+    const inWindow = this.#sendsInWindow(now);
+    if (inWindow.length >= PendingSignUp.MAX_SENDS_PER_HOUR) {
+      // Allowed again once enough of the oldest have left the window.
+      const freeing = inWindow[inWindow.length - PendingSignUp.MAX_SENDS_PER_HOUR]!;
+      allowedFromMs = Math.max(allowedFromMs, freeing.getTime() + PendingSignUp.SEND_WINDOW_MS);
+    }
+    if (allowedFromMs <= nowMs) {
+      return { allowed: true };
+    }
+    return {
+      allowed: false,
+      retryAfterSec: Math.ceil((allowedFromMs - nowMs) / 1000),
+    };
+  }
+
   /** Seconds from `now` until the code may be emailed again (0 when it may now). */
   public resendAfterSec(now: Date): number {
-    const { lastSentAt } = this.#props;
-    if (lastSentAt === null) {
-      return 0;
-    }
-    const nextAllowedMs = lastSentAt.getTime() + PendingSignUp.RESEND_INTERVAL_SEC * 1000;
-    return Math.max(0, Math.ceil((nextAllowedMs - now.getTime()) / 1000));
+    const permission = this.canSend(now);
+    return permission.allowed
+      ? 0
+      : permission.retryAfterSec;
+  }
+
+  /** Send times still inside the rolling hour before `now`, oldest first. */
+  #sendsInWindow(now: Date): Date[] {
+    const windowStartMs = now.getTime() - PendingSignUp.SEND_WINDOW_MS;
+    return this.#props.sentAt
+      .filter(sentAt => sentAt.getTime() > windowStartMs)
+      .sort((a, b) => a.getTime() - b.getTime());
   }
 
   /** True from exactly 30 days after the start: no code works any more. */

@@ -45,3 +45,8 @@ export type PendingSignUpVerifyResult
     | { readonly outcome: "wrong-code"; readonly triesLeft: number }
     | { readonly outcome: "ended" }
     | { readonly outcome: "expired" };
+
+/** Whether the code may be emailed now; if not, how many seconds to wait. */
+export type PendingSignUpSendPermission
+  = | { readonly allowed: true }
+    | { readonly allowed: false; readonly retryAfterSec: number };

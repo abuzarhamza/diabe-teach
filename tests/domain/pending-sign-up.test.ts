@@ -179,4 +179,56 @@ describe("pending sign-up", () => {
     });
     expect(restored.version).toBe(3);
   });
+
+  describe("may the code be emailed (canSend)", () => {
+    const at = (seconds: number) => new Date(NOW.getTime() + seconds * 1000);
+
+    it("allows the first email of a new sign-up", () => {
+      expect(started().canSend(NOW)).toEqual({ allowed: true });
+    });
+
+    it("refuses 59 seconds after the last email, with 1 second to wait, and allows at 60 seconds", () => {
+      const pending = started();
+      pending.recordSent("msg-1", NOW);
+
+      expect(pending.canSend(at(1))).toEqual({ allowed: false, retryAfterSec: 59 });
+      expect(pending.canSend(at(59))).toEqual({ allowed: false, retryAfterSec: 1 });
+      expect(pending.canSend(at(60))).toEqual({ allowed: true });
+    });
+
+    it("refuses a sixth email within an hour until the first of the five is an hour old", () => {
+      const pending = started();
+      for (const seconds of [0, 60, 120, 180, 240]) {
+        pending.recordSent(`msg-${seconds}`, at(seconds));
+      }
+
+      expect(pending.canSend(at(300))).toEqual({ allowed: false, retryAfterSec: 3300 });
+      expect(pending.resendAfterSec(at(300))).toBe(3300);
+      expect(pending.canSend(at(3599))).toEqual({ allowed: false, retryAfterSec: 1 });
+      expect(pending.canSend(at(3600))).toEqual({ allowed: true });
+    });
+
+    it("counts only the emails of the last hour, so the window rolls", () => {
+      const pending = started();
+      for (const seconds of [0, 1000, 1060, 1120, 1180]) {
+        pending.recordSent(`msg-${seconds}`, at(seconds));
+      }
+
+      // The email at 0 s has left the window: four remain in the last hour.
+      expect(pending.canSend(at(3600))).toEqual({ allowed: true });
+      pending.recordSent("msg-3600", at(3600));
+      // Five again (1000 s to 3600 s): wait until the one at 1000 s is an hour old.
+      expect(pending.canSend(at(3660))).toEqual({ allowed: false, retryAfterSec: 940 });
+      expect(pending.canSend(at(4600))).toEqual({ allowed: true });
+    });
+
+    it("never changes the 30-day expiry", () => {
+      const pending = started();
+      const { expiresAt } = pending.toProps();
+      pending.recordSent("msg-1", NOW);
+      pending.recordSent("msg-2", at(60));
+
+      expect(pending.toProps().expiresAt).toEqual(expiresAt);
+    });
+  });
 });
