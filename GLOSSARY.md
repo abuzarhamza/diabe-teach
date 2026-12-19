@@ -69,7 +69,7 @@ A teacher's persistent identity, made of a unique email (trimmed and lower-cased
 _Avoid_: User, profile, login, teacher record
 
 **Pending Sign-up**:
-A sign-up waiting for its emailed 8-digit code: the email, the password (kept only as a hash) and the code (kept only scrambled). It is not an Instructor Account and gives no Account Token; the right code turns it into the Instructor Account. One per email; it works for up to 30 days.
+A sign-up waiting for its emailed 8-character code: the email, the password (kept only as a hash) and the code (kept only scrambled). It is not an Instructor Account and gives no Account Token; the right code turns it into the Instructor Account. One per email; it works for up to 30 days.
 _Avoid_: Unverified account, inactive account, registration request
 
 **Account Token**:

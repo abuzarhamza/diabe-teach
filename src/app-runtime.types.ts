@@ -72,7 +72,7 @@ export interface ProductionDependencies {
   readonly accountRepo: InstructorAccountRepositoryPort;
   /** Pending Sign-ups (ADR-0011), from the same store as the other repositories. */
   readonly pendingSignUpRepo?: PendingSignUpRepositoryPort;
-  /** Secure random 8-digit sign-up codes. */
+  /** Secure random 8-character sign-up codes. */
   readonly signUpCodeSource?: SignUpCodeSourcePort;
   /** Scrambles sign-up codes with SIGN_UP_CODE_SECRET. */
   readonly signUpCodeCipher?: SignUpCodeCipherPort;

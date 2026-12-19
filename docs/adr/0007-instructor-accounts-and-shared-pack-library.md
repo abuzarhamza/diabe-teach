@@ -4,7 +4,7 @@
 
 Accepted (2026-11-19). Updates ADR-0006 §1 (Authorization) and §7 (Ownership). Replaces the "real authentication is out of scope" line of the earlier Concept Chain prototype spec (`.scratch/concept-chain-teacher-login-and-game-setup/spec.md`).
 
-Extended by ADR-0011 (2026-12-19): sign-up no longer creates the account or signs it in; it emails an 8-digit code, and the account and its Account Token come from verifying that code.
+Extended by ADR-0011 (2026-12-19): sign-up no longer creates the account or signs it in; it emails an 8-character code, and the account and its Account Token come from verifying that code.
 
 ## Context
 

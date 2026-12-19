@@ -11,7 +11,7 @@ export type SignUpHandlerDependencies = Partial<ProductionDependencies>;
 
 /**
  * POST /api/v1/accounts/sign-up: stores a Pending Sign-up and emails its
- * 8-digit code (ADR-0011). No account and no Account Token until verify.
+ * 8-character code (ADR-0011). No account and no Account Token until verify.
  */
 export function createSignUpHandler(dependencies?: SignUpHandlerDependencies) {
   const deps = {

@@ -11,7 +11,7 @@ Feature: Teacher account journey
     When the teacher signs up with the password "correct horse battery"
     Then the response status should be 202
     And the sign-up response should say the code was sent
-    And an 8-digit code should have been emailed to the teacher
+    And an 8-character code should have been emailed to the teacher
     When the teacher enters the emailed code
     Then the response status should be 201
     And the response should contain an Account Token for the teacher's email
@@ -24,7 +24,7 @@ Feature: Teacher account journey
     Given a teacher with a new email address
     When the teacher signs up with the password "correct horse battery"
     Then the response status should be 202
-    When the teacher enters the code "1234-5678"
+    When the teacher enters the code "wxyz-2345"
     Then the response status should be 400
     And the response error code should be "SIGN_UP_CODE_WRONG"
     And the error should say 4 tries are left
@@ -42,19 +42,19 @@ Feature: Teacher account journey
     Given a teacher with a new email address
     When the teacher signs up with the password "correct horse battery"
     Then the response status should be 202
-    When the teacher enters the code "1111-1111"
+    When the teacher enters the code "AAAA-AAAA"
     Then the response status should be 400
     And the error should say 4 tries are left
-    When the teacher enters the code "2222-2222"
+    When the teacher enters the code "BBBB-BBBB"
     Then the response status should be 400
     And the error should say 3 tries are left
-    When the teacher enters the code "3333-3333"
+    When the teacher enters the code "CCCC-CCCC"
     Then the response status should be 400
     And the error should say 2 tries are left
-    When the teacher enters the code "4444-4444"
+    When the teacher enters the code "DDDD-DDDD"
     Then the response status should be 400
     And the error should say 1 tries are left
-    When the teacher enters the code "5555-5555"
+    When the teacher enters the code "EEEE-EEEE"
     Then the response status should be 404
     And the response error code should be "SIGN_UP_NOT_FOUND"
     When the teacher enters the emailed code
@@ -62,7 +62,7 @@ Feature: Teacher account journey
     And the response error code should be "SIGN_UP_NOT_FOUND"
     When the teacher signs up with the password "correct horse battery"
     Then the response status should be 202
-    And an 8-digit code should have been emailed to the teacher
+    And an 8-character code should have been emailed to the teacher
     When the teacher enters the emailed code
     Then the response status should be 201
 
@@ -114,7 +114,7 @@ Feature: Teacher account journey
 
   Scenario: A code for an email that never signed up is refused as not found
     Given a teacher with a new email address
-    When the teacher enters the code "48210937"
+    When the teacher enters the code "K7PM4RX9"
     Then the response status should be 404
     And the response error code should be "SIGN_UP_NOT_FOUND"
 

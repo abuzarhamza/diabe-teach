@@ -1,6 +1,6 @@
 # 01: Sign up with an emailed code, then verify
 
-**What to build:** `POST /api/v1/accounts/sign-up` stores a Pending Sign-up and emails an 8-digit code instead of creating the Instructor Account; `POST /api/v1/accounts/sign-up/verify` with the right code creates the Instructor Account and returns the Account Token (today's sign-up response); a wrong code answers 400 `SIGN_UP_CODE_WRONG`. Works the same on MongoDB and PostgreSQL. Under `netlify dev` the code lands in the local outbox. An email that already has an account answers 409 with no email sent.
+**What to build:** `POST /api/v1/accounts/sign-up` stores a Pending Sign-up and emails an 8-character code instead of creating the Instructor Account; `POST /api/v1/accounts/sign-up/verify` with the right code creates the Instructor Account and returns the Account Token (today's sign-up response); a wrong code answers 400 `SIGN_UP_CODE_WRONG`. Works the same on MongoDB and PostgreSQL. Under `netlify dev` the code lands in the local outbox. An email that already has an account answers 409 with no email sent.
 
 **Blocked by:** transactional-email 01 (`EmailSenderPort` and its adapters)
 
@@ -10,7 +10,7 @@
 
 **Release note:** do not deploy before the web "Enter your code" screen exists (separate web spec): the live app expects sign-up to sign the teacher in.
 
-- [x] Domain: Pending Sign-up aggregate (start, verify right/wrong, tries left) with an 8-digit code from a secure random port (fixed in tests); glossary entry; ADR "Instructor Accounts are created only after an emailed code".
+- [x] Domain: Pending Sign-up aggregate (start, verify right/wrong, tries left) with an 8-character code from a secure random port (fixed in tests); glossary entry; ADR "Instructor Accounts are created only after an emailed code".
 - [x] Code stored as HMAC-SHA-256 with `SIGN_UP_CODE_SECRET` plus an AES-256-GCM ciphertext (needed by resend, ticket 03); constant-time compare.
 - [x] `PendingSignUpRepositoryPort` with in-memory, MongoDB (`pending_sign_ups` collection, unique email, TTL index on `expires_at`) and PostgreSQL (one Drizzle migration with the full `pending_sign_ups` table, plain columns, `expires_at` index) adapters; `AppRuntime` wiring by `DATABASE_PROVIDER`; `pending-sign-up-repository.contract.test.ts` on all three (and the opt-in real Postgres run).
 - [x] Use cases `StartSignUp` and `VerifySignUp`; the sign-up route answers 202 `{ status: "code-sent", resendAfterSec }`; the new verify route answers 201 / 400 / 404 / 409.

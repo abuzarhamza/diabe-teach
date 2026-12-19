@@ -247,7 +247,7 @@ describe("bruno manual testing collection and standalone HTML documentation (bru
     const sampleVariables: Record<string, string> = {
       teacherEmail: "rahman.s@aku.edu",
       teacherPassword: "correct horse battery",
-      signUpCode: "48210937",
+      signUpCode: "K7PM4RX9",
       packId: "diabe-teach",
       customPackId: "endocrine-intro",
       roomCode: "ABC123",

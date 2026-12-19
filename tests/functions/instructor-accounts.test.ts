@@ -39,10 +39,7 @@ type Handler = (event: APIGatewayProxyEvent, context: never) => Promise<unknown>
 
 /** Hands out the given codes in turn, so a test can tell a new code from the first one. */
 function codesInTurn(...codes: string[]): SignUpCodeSourcePort {
-  let next = 0;
-  return {
-    nextRandomNumber: () => Number(codes[next++ % codes.length]),
-  };
+  return new FixedSignUpCodeSource(...codes);
 }
 
 /**
@@ -184,7 +181,7 @@ function signInEvent(body: unknown) {
 }
 
 describe("post /api/v1/accounts/sign-up", () => {
-  it("emails an 8-digit code and answers 202 code-sent, with no account and no Account Token yet", async () => {
+  it("emails an 8-character code and answers 202 code-sent, with no account and no Account Token yet", async () => {
     const world = makeWorld();
 
     const res = await call(world.signUp, signUpEvent({ email: "rahman.s@aku.edu", password: PASSWORD }));
@@ -327,8 +324,8 @@ describe("post /api/v1/accounts/sign-up", () => {
 
 describe("post /api/v1/accounts/sign-up again while a Pending Sign-up exists", () => {
   const EMAIL = "rahman.s@aku.edu";
-  const FIRST_CODE = "11112222";
-  const SECOND_CODE = "33334444";
+  const FIRST_CODE = "AAAABBBB";
+  const SECOND_CODE = "CCCCDDDD";
 
   it("re-sends the same code, keeps the 30-day expiry, and the new password is the one that signs in", async () => {
     const world = makeWorld({
@@ -359,11 +356,11 @@ describe("post /api/v1/accounts/sign-up again while a Pending Sign-up exists", (
   it("keeps the wrong tries, so signing up again never buys more guesses", async () => {
     const world = makeWorld();
     await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
-    await call(world.verify, verifyEvent({ email: EMAIL, code: "11111111" }));
-    await call(world.verify, verifyEvent({ email: EMAIL, code: "22222222" }));
+    await call(world.verify, verifyEvent({ email: EMAIL, code: "AAAAAAAA" }));
+    await call(world.verify, verifyEvent({ email: EMAIL, code: "BBBBBBBB" }));
 
     await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
-    const res = await call(world.verify, verifyEvent({ email: EMAIL, code: "33333333" }));
+    const res = await call(world.verify, verifyEvent({ email: EMAIL, code: "CCCCCCCC" }));
 
     expect(res.body.details).toEqual({ triesLeft: 2 });
   });
@@ -404,7 +401,7 @@ describe("post /api/v1/accounts/sign-up again while a Pending Sign-up exists", (
     });
     await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
     for (let i = 0; i < 5; i++) {
-      await call(world.verify, verifyEvent({ email: EMAIL, code: "99999999" }));
+      await call(world.verify, verifyEvent({ email: EMAIL, code: "ZZZZZZZZ" }));
     }
 
     await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
@@ -445,10 +442,10 @@ describe("post /api/v1/accounts/sign-up/verify", () => {
     expect(res.body.accountId).toBe("account-1");
   });
 
-  it("ignores spaces and dashes in the code and capitals in the email", async () => {
+  it("ignores spaces, dashes and small letters in the code and capitals in the email", async () => {
     const world = await startedWorld();
 
-    const res = await call(world.verify, verifyEvent({ email: " RAHMAN.S@aku.edu ", code: "4821-0937" }));
+    const res = await call(world.verify, verifyEvent({ email: " RAHMAN.S@aku.edu ", code: "k7pm-4rx9" }));
 
     expect(res.status).toBe(201);
   });
@@ -456,8 +453,8 @@ describe("post /api/v1/accounts/sign-up/verify", () => {
   it("answers 400 SIGN_UP_CODE_WRONG with the tries left for a wrong code, and creates no account", async () => {
     const world = await startedWorld();
 
-    const first = await call(world.verify, verifyEvent({ email: "rahman.s@aku.edu", code: "11111111" }));
-    const second = await call(world.verify, verifyEvent({ email: "rahman.s@aku.edu", code: "22222222" }));
+    const first = await call(world.verify, verifyEvent({ email: "rahman.s@aku.edu", code: "AAAAAAAA" }));
+    const second = await call(world.verify, verifyEvent({ email: "rahman.s@aku.edu", code: "BBBBBBBB" }));
 
     expect(first.status).toBe(400);
     expect(first.body.code).toBe("SIGN_UP_CODE_WRONG");
@@ -490,13 +487,13 @@ describe("post /api/v1/accounts/sign-up/verify", () => {
       "code",
     ],
     [
-      "a 7-digit code",
-      { email: "rahman.s@aku.edu", code: "4821093" },
+      "a 7-character code",
+      { email: "rahman.s@aku.edu", code: "K7PM4RX" },
       "code",
     ],
     [
-      "a code with letters",
-      { email: "rahman.s@aku.edu", code: "4821O937" },
+      "a code with an O, which codes never use",
+      { email: "rahman.s@aku.edu", code: "K7PO4RX9" },
       "code",
     ],
     [
@@ -524,11 +521,11 @@ describe("post /api/v1/accounts/sign-up/verify", () => {
     const world = await startedWorld();
     const triesLeft: unknown[] = [];
     for (let i = 0; i < 4; i++) {
-      const res = await call(world.verify, verifyEvent({ email: "rahman.s@aku.edu", code: "11111111" }));
+      const res = await call(world.verify, verifyEvent({ email: "rahman.s@aku.edu", code: "AAAAAAAA" }));
       triesLeft.push(res.body.details);
     }
 
-    const fifth = await call(world.verify, verifyEvent({ email: "rahman.s@aku.edu", code: "11111111" }));
+    const fifth = await call(world.verify, verifyEvent({ email: "rahman.s@aku.edu", code: "AAAAAAAA" }));
     const right = await call(world.verify, verifyEvent({ email: "rahman.s@aku.edu", code: CODE }));
 
     expect(triesLeft).toEqual([
@@ -567,7 +564,7 @@ describe("post /api/v1/accounts/sign-up/verify", () => {
   });
 
   it.each([
-    ["a wrong code", "11111111"],
+    ["a wrong code", "AAAAAAAA"],
     ["the right code", CODE],
   ])("refuses %s with 409 CONCURRENT_UPDATE_CONFLICT when another verify changed the Pending Sign-up first", async (_label, code) => {
     const pendingSignUpRepo = new RacedPendingSignUpRepository();
@@ -622,8 +619,8 @@ describe("post /api/v1/accounts/sign-up/verify", () => {
 
 describe("post /api/v1/accounts/sign-up/resend", () => {
   const EMAIL = "rahman.s@aku.edu";
-  const FIRST_CODE = "11112222";
-  const SECOND_CODE = "33334444";
+  const FIRST_CODE = "AAAABBBB";
+  const SECOND_CODE = "CCCCDDDD";
 
   it("emails the same code again a minute later, answers 202, and keeps the 30-day expiry", async () => {
     const world = makeWorld({
@@ -706,7 +703,7 @@ describe("post /api/v1/accounts/sign-up/resend", () => {
     const world = makeWorld();
     await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
     for (let i = 0; i < 5; i++) {
-      await call(world.verify, verifyEvent({ email: EMAIL, code: "99999999" }));
+      await call(world.verify, verifyEvent({ email: EMAIL, code: "ZZZZZZZZ" }));
     }
     world.clock.advanceSeconds(60);
 

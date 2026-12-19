@@ -34,10 +34,10 @@ paths:
     post:
       operationId: signUpInstructor
       tags: [Accounts]
-      summary: Start a sign-up and email an 8-digit code (no account yet)
+      summary: Start a sign-up and email an 8-character code (no account yet)
       description: >-
         Stores a Pending Sign-up (the email, an argon2id hash of the password
-        and a scrambled 8-digit code) and emails the code. No Instructor
+        and a scrambled 8-character code) and emails the code. No Instructor
         Account exists and no Account Token is issued until the code is
         confirmed with `POST /api/v1/accounts/sign-up/verify`. The code works
         until it is used, for up to 30 days. Signing up again with the same
@@ -163,7 +163,7 @@ paths:
       tags: [Accounts]
       summary: Email the same sign-up code again
       description: >-
-        Re-sends the same 8-digit code of the Pending Sign-up for this email.
+        Re-sends the same 8-character code of the Pending Sign-up for this email.
         At most one email a minute and five an hour per email, to protect the
         email quota. The 30-day expiry does not change. Any `Authorization`
         header is ignored. An expired or ended Pending Sign-up answers 404
@@ -1845,9 +1845,9 @@ components:
           example: rahman.s@aku.edu
         code:
           type: string
-          description: The 8-digit code from the email; spaces and dashes are ignored.
-          pattern: "^[0-9 -]{8,12}$"
-          example: "48210937"
+          description: The 8-character code from the email (capital letters and digits, never 0, O, 1 or I); case, spaces and dashes are ignored.
+          pattern: "^[A-Za-z0-9 -]{8,12}$"
+          example: "K7PM4RX9"
 
     SignUpResendRequest:
       type: object

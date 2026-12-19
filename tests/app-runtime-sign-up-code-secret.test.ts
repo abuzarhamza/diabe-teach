@@ -53,9 +53,9 @@ describe("appRuntime SIGN_UP_CODE_SECRET (sign-up-email-code 01)", () => {
       SIGN_UP_CODE_SECRET: "a-configured-sign-up-code-secret",
     });
 
-    const scrambled = deps.signUpCodeCipher!.scramble("48210937");
+    const scrambled = deps.signUpCodeCipher!.scramble("K7PM4RX9");
     expect(deps.signUpCodeCipher).toBeInstanceOf(HmacAesSignUpCodeCipher);
-    expect(new HmacAesSignUpCodeCipher("a-configured-sign-up-code-secret").matches("48210937", scrambled.hash)).toBe(true);
+    expect(new HmacAesSignUpCodeCipher("a-configured-sign-up-code-secret").matches("K7PM4RX9", scrambled.hash)).toBe(true);
   });
 
   it("without a secret, sign-up fails closed with a 500 and stores and sends nothing", async () => {

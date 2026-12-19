@@ -23,11 +23,19 @@ export class DevOutbox {
       .filter(message => message.to === wanted);
   }
 
-  /** The 8-digit code in the last message sent to `email`; throws when there is none. */
+  /** The sign-up code in an email's text ("Your Concept Chain sign-up code is K7PM4RX9."). */
+  public static readonly CODE_IN_TEXT = /sign-up code is ([A-Z2-9]{8})\b/;
+
+  /** The code in one email's text, or undefined. */
+  public static codeIn(text: string): string | undefined {
+    return DevOutbox.CODE_IN_TEXT.exec(text)?.[1];
+  }
+
+  /** The 8-character code in the last message sent to `email`; throws when there is none. */
   public static lastSignUpCodeFor(email: string): string {
     const last = DevOutbox.messagesTo(email).at(-1);
     const code = last
-      ? /\b(\d{8})\b/.exec(last.text)?.[1]
+      ? DevOutbox.codeIn(last.text)
       : undefined;
     if (!code) {
       throw new Error(`No sign-up code was emailed to the scenario's teacher in ${DevOutbox.PATH}.`);

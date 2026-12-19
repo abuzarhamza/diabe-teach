@@ -270,7 +270,7 @@ describe("openAPI response schema contract suite (api-testing-suite ticket 02)",
 
     const verifyRoute = wrap(createVerifySignUpHandler(deps), "/api/v1/accounts/sign-up/verify");
     const verify400 = await invoke(verifyRoute, "POST", "/api/v1/accounts/sign-up/verify", {
-      body: { email: "rahman.s@aku.edu", code: "11111111" },
+      body: { email: "rahman.s@aku.edu", code: "AAAAAAAA" },
     });
     expect(verify400.status).toBe(400);
     assertResponseMatchesOpenApi("verifySignUp", 400, verify400.body);

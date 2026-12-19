@@ -34,7 +34,7 @@ tests {
 docs {
   # POST /api/v1/accounts/sign-up/resend (`resendSignUpCode`)
 
-  Emails the **same** 8-digit code of the **Pending Sign-up** for this email again (decrypted from its stored ciphertext), for a teacher whose email did not arrive. At most one email a minute and five an hour per email, counting the email sign-up sent; the 30-day expiry does not change. Under `netlify dev` the email is appended to `.netlify/dev-outbox.jsonl`.
+  Emails the **same** 8-character code of the **Pending Sign-up** for this email again (decrypted from its stored ciphertext), for a teacher whose email did not arrive. At most one email a minute and five an hour per email, counting the email sign-up sent; the 30-day expiry does not change. Under `netlify dev` the email is appended to `.netlify/dev-outbox.jsonl`.
 
   Run after **Sign Up Instructor** and before **Verify Sign-up** to see `202` (wait a minute first) or `429`; in the collection's top-to-bottom run the sign-up is already verified, so it answers `404`.
 

@@ -19,28 +19,48 @@ function started(): PendingSignUp {
 }
 
 describe("sign-up code", () => {
-  it("zero-pads a random number to 8 digits", () => {
-    expect(SignUpCode.fromRandomNumber(4821).value).toBe("00004821");
-    expect(SignUpCode.fromRandomNumber(99_999_999).value).toBe("99999999");
+  it("is 8 characters from letters and digits that cannot be mistaken for each other", () => {
+    expect(SignUpCode.LENGTH).toBe(8);
+    expect(SignUpCode.ALPHABET).toBe("ABCDEFGHJKLMNPQRSTUVWXYZ23456789");
+    for (const confusable of ["0", "O", "1", "I"]) {
+      expect(SignUpCode.ALPHABET).not.toContain(confusable);
+    }
   });
 
-  it("refuses a random number that does not fit in 8 digits", () => {
-    expect(() => SignUpCode.fromRandomNumber(100_000_000)).toThrow(RangeError);
-    expect(() => SignUpCode.fromRandomNumber(-1)).toThrow(RangeError);
-    expect(() => SignUpCode.fromRandomNumber(1.5)).toThrow(RangeError);
+  it("builds a code from 8 random picks, one character of the alphabet each", () => {
+    const picks = [9, 30, 13, 11, 26, 15, 21, 31];
+    let next = 0;
+
+    const code = SignUpCode.generate((size) => {
+      expect(size).toBe(SignUpCode.ALPHABET.length);
+      return picks[next++]!;
+    });
+
+    expect(code.value).toBe("K8PM4RX9");
+    expect(next).toBe(8);
   });
 
-  it("reads a typed code, ignoring spaces and dashes", () => {
-    expect(SignUpCode.parse("4821 0937").value).toBe("48210937");
-    expect(SignUpCode.parse("4821-0937").value).toBe("48210937");
-    expect(SignUpCode.parse(" 48210937 ").value).toBe("48210937");
+  it("refuses a random pick outside the alphabet", () => {
+    for (const bad of [32, -1, 1.5]) {
+      expect(() => SignUpCode.generate(() => bad)).toThrow(RangeError);
+    }
   });
 
-  it("refuses a typed code that is not 8 digits", () => {
+  it("reads a typed code in any case, ignoring spaces and dashes", () => {
+    expect(SignUpCode.parse("K7PM 4RX9").value).toBe("K7PM4RX9");
+    expect(SignUpCode.parse("K7PM-4RX9").value).toBe("K7PM4RX9");
+    expect(SignUpCode.parse(" k7pm4rx9 ").value).toBe("K7PM4RX9");
+  });
+
+  it("refuses a typed code that is not 8 characters of the alphabet", () => {
     for (const raw of [
-      "1234567",
-      "123456789",
-      "abcdefgh",
+      "K7PM4RX",
+      "K7PM4RX9A",
+      "K7PM4RX0",
+      "K7PO4RX9",
+      "K7PM4RX1",
+      "K7PI4RX9",
+      "K7PM4RX!",
       "",
       undefined,
       48210937,

@@ -140,7 +140,7 @@ describe("mCP server: health, Instructor Accounts, auth and stdio isolation", ()
       // A wrong code counts a try
       const wrongRes = await harness.client.callTool({
         name: "verify_sign_up",
-        arguments: { email: teacherEmail, code: "11111111" },
+        arguments: { email: teacherEmail, code: "AAAAAAAA" },
       });
       expect(wrongRes.isError).toBe(true);
       expect(parseToolJson<{ code: string; details: unknown }>(wrongRes)).toMatchObject({

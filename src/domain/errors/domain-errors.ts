@@ -453,12 +453,12 @@ export class EmailAlreadyRegisteredError extends DomainError {
   }
 }
 
-/** A sign-up code that is missing or not 8 digits (spaces and dashes aside). */
+/** A sign-up code that is missing or not 8 characters of the code alphabet (spaces and dashes aside). */
 export class InvalidSignUpCodeError extends DomainError {
   public readonly code = "INVALID_REQUEST_BODY" as const;
 
   public constructor() {
-    super("The code must be the 8 digits from the email.", { field: "code" });
+    super("The code must be the 8 letters and numbers from the email.", { field: "code" });
   }
 }
 

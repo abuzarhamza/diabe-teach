@@ -21,7 +21,7 @@ import { SilentLogger } from "../services/silent-logger.js";
 
 /**
  * Sign-up's first step (ADR-0011): stores a Pending Sign-up and emails its
- * 8-digit code. No Instructor Account and no Account Token yet.
+ * 8-character code. No Instructor Account and no Account Token yet.
  */
 export class StartSignUpUseCase implements StartSignUpUseCasePort {
   readonly #accountRepo: InstructorAccountRepositoryPort;
@@ -107,7 +107,7 @@ export class StartSignUpUseCase implements StartSignUpUseCasePort {
     if (existing) {
       await this.#pendingSignUpRepo.delete(existing.email);
     }
-    const code = SignUpCode.fromRandomNumber(this.#codeSource.nextRandomNumber());
+    const code = SignUpCode.generate(size => this.#codeSource.randomIndex(size));
     const pendingSignUp = PendingSignUp.start({
       email,
       passwordHash,

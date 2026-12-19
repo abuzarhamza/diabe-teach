@@ -42,8 +42,8 @@ export const requestBodySchemas = {
         },
         "code": {
           "type": "string",
-          "description": "The 8-digit code from the email; spaces and dashes are ignored.",
-          "pattern": "^[0-9 -]{8,12}$"
+          "description": "The 8-character code from the email (capital letters and digits, never 0, O, 1 or I); case, spaces and dashes are ignored.",
+          "pattern": "^[A-Za-z0-9 -]{8,12}$"
         }
       }
     }

@@ -56,7 +56,7 @@ export function registerAccountTools(
     "sign_up_instructor",
     {
       title: "Start an Instructor Account Sign-up",
-      description: "Start creating an Instructor Account: emails an 8-digit code to the address (password minimum 10 characters). No account or Account Token yet; confirm the code with verify_sign_up. EMAIL_NOT_SENT (503) when the email cannot be sent: the sign-up waits, so try resend_sign_up_code later.",
+      description: "Start creating an Instructor Account: emails an 8-character code to the address (password minimum 10 characters). No account or Account Token yet; confirm the code with verify_sign_up. EMAIL_NOT_SENT (503) when the email cannot be sent: the sign-up waits, so try resend_sign_up_code later.",
       inputSchema: z.object({
         email: z.string().describe("Instructor email address (trimmed and lower-cased)."),
         password: z.string().describe("Password (minimum 10 characters)."),
@@ -86,10 +86,10 @@ export function registerAccountTools(
     "verify_sign_up",
     {
       title: "Verify an Instructor Account Sign-up",
-      description: "Confirm the 8-digit code emailed by sign_up_instructor: creates the Instructor Account and returns a 12-hour Account Token. A wrong code answers SIGN_UP_CODE_WRONG with triesLeft.",
+      description: "Confirm the 8-character code emailed by sign_up_instructor: creates the Instructor Account and returns a 12-hour Account Token. A wrong code answers SIGN_UP_CODE_WRONG with triesLeft.",
       inputSchema: z.object({
         email: z.string().describe("The email the sign-up was started with."),
-        code: z.string().describe("The 8-digit code from the email; spaces and dashes are ignored."),
+        code: z.string().describe("The 8-character code from the email (letters and digits); case, spaces and dashes are ignored."),
       }),
       annotations: {
         readOnlyHint: false,
@@ -119,7 +119,7 @@ export function registerAccountTools(
     "resend_sign_up_code",
     {
       title: "Send the Sign-up Code Again",
-      description: "Email the same 8-digit code of a waiting sign-up again. At most once a minute and five times an hour: RESEND_TOO_SOON gives retryAfterSec. SIGN_UP_NOT_FOUND when no sign-up waits (never started, expired or ended). EMAIL_NOT_SENT (503) when the email cannot be sent; the failed try does not count toward the limit.",
+      description: "Email the same 8-character code of a waiting sign-up again. At most once a minute and five times an hour: RESEND_TOO_SOON gives retryAfterSec. SIGN_UP_NOT_FOUND when no sign-up waits (never started, expired or ended). EMAIL_NOT_SENT (503) when the email cannot be sent; the failed try does not count toward the limit.",
       inputSchema: z.object({
         email: z.string().describe("The email the sign-up was started with."),
       }),

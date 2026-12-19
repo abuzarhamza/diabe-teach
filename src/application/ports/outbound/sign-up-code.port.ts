@@ -5,8 +5,8 @@ import type { ScrambledSignUpCode } from "../../../domain/pending-sign-up/pendin
  * production, a fixed one in tests.
  */
 export interface SignUpCodeSourcePort {
-  /** A whole number from 0 to 99 999 999 (the domain zero-pads it to 8 digits). */
-  nextRandomNumber: () => number;
+  /** A whole number from 0 to size - 1; the domain turns 8 of them into a code. */
+  randomIndex: (size: number) => number;
 }
 
 /**

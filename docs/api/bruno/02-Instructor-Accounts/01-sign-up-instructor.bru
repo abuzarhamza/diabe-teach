@@ -32,9 +32,9 @@ tests {
 docs {
   # POST /api/v1/accounts/sign-up (`signUpInstructor`)
 
-  Starts creating an **Instructor Account** (ADR-0011): stores a **Pending Sign-up** (the email trimmed and lower-cased, an Argon2id hash of the password of at least 10 characters, and a scrambled 8-digit code) and emails the code. No account and no Account Token exist yet: confirm the code with **Verify Sign-up**.
+  Starts creating an **Instructor Account** (ADR-0011): stores a **Pending Sign-up** (the email trimmed and lower-cased, an Argon2id hash of the password of at least 10 characters, and a scrambled 8-character code) and emails the code. No account and no Account Token exist yet: confirm the code with **Verify Sign-up**.
 
-  Under `netlify dev` nothing is sent: the email is appended to `.netlify/dev-outbox.jsonl`. Copy the 8-digit code from the last line's `text` into the `{{signUpCode}}` environment variable.
+  Under `netlify dev` nothing is sent: the email is appended to `.netlify/dev-outbox.jsonl`. Copy the 8-character code from the last line's `text` into the `{{signUpCode}}` environment variable.
 
   ## Responses & Error Codes (`ApiErrorCode`)
   - **`202 Accepted`**: `{ status: "code-sent", resendAfterSec }`

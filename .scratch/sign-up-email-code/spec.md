@@ -14,7 +14,7 @@ Today `Create account` makes an Instructor Account at once, with any email addre
 
 Creating an account becomes two steps:
 
-1. **Sign-up** stores a **Pending Sign-up** (email, password hash, a scrambled 8-digit code) and emails the code. No Instructor Account exists yet and no Account Token is issued.
+1. **Sign-up** stores a **Pending Sign-up** (email, password hash, a scrambled 8-character code) and emails the code. No Instructor Account exists yet and no Account Token is issued.
 2. **Verify** takes the email and the code. The right code turns the Pending Sign-up into the Instructor Account and returns an Account Token, exactly what sign-up returns today.
 
 The code works until it is used, for up to 30 days. Five wrong codes delete the Pending Sign-up. "Send the code again" re-sends the same code, at most once a minute and five times an hour, to protect the free email quota. Every Instructor Account is therefore verified by the time it exists, and accounts made before this change need nothing.
@@ -22,7 +22,7 @@ The code works until it is used, for up to 30 days. Five wrong codes delete the 
 ## User Stories
 
 1. As a teacher, I want a code emailed to me when I create an account, so that I can prove the address is mine.
-2. As a teacher, I want an 8-digit code I can type on any device, so that it works when my email is on my phone and the app on my laptop.
+2. As a teacher, I want an 8-character code (letters and digits) I can type on any device, so that it works when my email is on my phone and the app on my laptop.
 3. As a teacher, I want the code to keep working until I use it, for up to 30 days, so that I can finish later without a new email.
 4. As a teacher, I want the right code to create my account and sign me in at once, so that there is no extra sign-in step.
 5. As a teacher who typed a wrong code, I want to be told how many tries are left, so that I can check the email again.
@@ -35,7 +35,7 @@ The code works until it is used, for up to 30 days. Five wrong codes delete the 
 12. As a teacher who signed up before this change, I want my account to work as before, so that my classes are not disrupted.
 13. As the site owner, I want no unverified Instructor Accounts, so that the rest of the API (Game Sessions, Curriculum Packs) needs no verified checks.
 14. As the site owner, I want only a scrambled code stored, using a secret that is not in the database, so that a database leak reveals no working codes.
-15. As the site owner, I want five wrong codes to end the Pending Sign-up, so that nobody can guess an 8-digit code.
+15. As the site owner, I want five wrong codes to end the Pending Sign-up, so that nobody can guess an 8-character code.
 16. As the site owner, I want re-sends limited to one a minute and five an hour per email, so that nobody can burn the free email quota.
 17. As the site owner, I want sign-up to say clearly when the email could not be sent, so that teachers retry instead of waiting for nothing.
 18. As the site owner, I want the email service's message id recorded, so that I can trace a missing email with the provider.
@@ -50,11 +50,11 @@ The code works until it is used, for up to 30 days. Five wrong codes delete the 
 
 - New aggregate **Pending Sign-up** (glossary entry): one per email (trimmed, lower-cased, as `AccountEmail`). Fields: email, password hash, code hash, wrong-try count, send times in the current hour window, last sent time, last provider message id, created time, expiry (created + 30 days).
 - Rules, all with time from the Clock:
-  - `start(email, passwordHash, now)` makes a Pending Sign-up and its raw 8-digit code (returned once, never stored).
+  - `start(email, passwordHash, now)` makes a Pending Sign-up and its raw 8-character code (returned once, never stored).
   - `restart(passwordHash, now)` replaces the password hash, keeps the code and the expiry (story 9).
   - `verify(code, now)`: expired gives not-found; a wrong code adds one wrong try and reports tries left; the fifth wrong try ends the Pending Sign-up; the right code yields what the Instructor Account needs.
   - `canSend(now)`: refused within 60 s of the last send, or after 5 sends in the last hour, with the seconds to wait.
-- The 8-digit code comes from a cryptographically secure random source behind a port (tests use a fixed one), zero-padded.
+- The 8-character code uses capital letters and digits without 0, O, 1 and I (`ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, the Room Code alphabet); each character comes from a cryptographically secure random source behind a port (tests use a fixed one). A typed code is read in any case, ignoring spaces and dashes.
 - **Code scrambling:** HMAC-SHA-256 of the code with `SIGN_UP_CODE_SECRET` (a new Netlify secret, `openssl rand -base64 48`), compared in constant time. Losing the secret only invalidates unfinished sign-ups.
 
 **Use cases (application layer)**
@@ -118,5 +118,5 @@ The code works until it is used, for up to 30 days. Five wrong codes delete the 
 - New environment variables: `SIGN_UP_CODE_SECRET` (secret), `EMAIL_PROVIDER`, plus the provider's own key (for Resend, `RESEND_API_KEY` and `EMAIL_FROM`).
 - Free email quota at launch: Resend 100 emails a day. One sign-up is about one email.
 - Needs an ADR: "Instructor Accounts are created only after an emailed code" (extends ADR-0007).
-- Grilling decisions (2026-12-19): 8-digit code; valid until used, up to 30 days; 5 wrong tries end it; same code re-sent, 1 a minute and 5 an hour; pending sign-up first (Q2); 409 for an existing account (Q8); scrambled with `SIGN_UP_CODE_SECRET` (Q9).
+- Grilling decisions (2026-12-19): 8-character code (first 8 digits; changed to letters and digits the same day); valid until used, up to 30 days; 5 wrong tries end it; same code re-sent, 1 a minute and 5 an hour; pending sign-up first (Q2); 409 for an existing account (Q8); scrambled with `SIGN_UP_CODE_SECRET` (Q9).
 - Tickets: `issues/01`–`06` (01 first; 02–05 after 01 in any order; 06 needs the user).
