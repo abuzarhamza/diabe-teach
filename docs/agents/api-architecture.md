@@ -202,7 +202,14 @@ See `.scratch/structured-logging/spec.md` and the research note `.scratch/resear
 | `RESEND_API_KEY` | none | Resend API key (secret) | none | Required when `EMAIL_PROVIDER=resend`. Set it in Netlify's environment, never in the repo. |
 | `EMAIL_FROM` | none | e.g. `Concept Chain <no-reply@your-domain>` | none | Required when `EMAIL_PROVIDER=resend`; the domain must be verified in Resend. |
 | `SIGN_UP_CODE_SECRET` | `auth.sign_up_code_secret` | any non-empty string (secret; `openssl rand -base64 48`) | Deployed: unset, so sign-up and verify answer 500 (fail closed)<br>`netlify dev`: a public dev-only value (`DEV_ONLY_SIGN_UP_CODE_SECRET`) when unset | Scrambles sign-up codes (ADR-0011). Losing or changing it only invalidates unfinished sign-ups. Set it in Netlify's environment, never in the repo. |
+| `SITE_URL` | none | e.g. `https://your-domain` | Netlify's `URL`; `netlify dev`: `http://localhost:8888` | The sign-up email's "Enter your code" button links to its `/verify-email`; with no address the email has no button. |
 | `LOG_PRETTY` | `logging.pretty` | `true`, `false` | `netlify dev` (`NETLIFY_DEV=true`): `true`<br>Everywhere else: `false` | Guarded by `NETLIFY_DEV === "true"` (same pattern as `DEV_DISABLE_API_KEY`). Outside `netlify dev`, `LOG_PRETTY` and `logging.pretty` are ignored so deployed functions always emit single-line JSON. Use `LOG_PRETTY=false npm run dev:local` to emit raw JSON locally, or `LOG_LEVEL=silent npm run dev:local` for quiet server logs during BDD runs. |
+
+### Test the sign-up email with Resend
+
+- `RESEND_API_KEY=... EMAIL_FROM="Concept Chain <onboarding@resend.dev>" npm run email:test-sign-up-code -- --to you@example.com` renders the default sign-up code email with a sample code and sends it through `ResendEmailSender` (`scripts/send-test-sign-up-code-email.ts`). It reads `RESEND_API_KEY`, `EMAIL_FROM` and the optional `SITE_URL` from the shell only (no env file) and prints the recipient and the message id, never the key.
+- Without `--to` it sends to `delivered@resend.dev`, Resend's test address, which accepts the message and discards it.
+- Before the domain is verified, `EMAIL_FROM` can be `Concept Chain <onboarding@resend.dev>`. That shared sender only delivers to the Resend account owner's own address. Production needs a verified domain (`.scratch/transactional-email/issues/02`).
 
 ### Never-log rule and redaction safety net
 
