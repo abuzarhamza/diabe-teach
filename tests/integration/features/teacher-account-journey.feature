@@ -5,6 +5,7 @@ Feature: Teacher account journey
   So that I can sign in again on another day or device, and nobody else can take my email
 
   # sign-up-email-code 01: under netlify dev the code lands in .netlify/dev-outbox.jsonl.
+  # sign-up-verification-switch 01: under netlify dev every code is 88888888.
   @smoke
   Scenario: A teacher signs up, enters the emailed code, then signs in with the same email and password
     Given a teacher with a new email address
@@ -19,6 +20,17 @@ Feature: Teacher account journey
     Then the response status should be 200
     And the response should contain an Account Token for the teacher's email
     And the signed-in account should be the one created at sign-up
+
+  Scenario: Under netlify dev a teacher signs up by typing the fixed local code 8888-8888
+    Given a teacher with a new email address
+    When the teacher signs up with the password "correct horse battery"
+    Then the response status should be 202
+    When the teacher enters the code "8888-8888"
+    Then the response status should be 201
+    And the response should contain an Account Token for the teacher's email
+    When the teacher signs in with the password "correct horse battery"
+    Then the response status should be 200
+    And the response should contain an Account Token for the teacher's email
 
   Scenario: A wrong code is refused with the tries left, no account exists until the right code
     Given a teacher with a new email address

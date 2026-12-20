@@ -20,6 +20,7 @@ ADR-0007 let anyone create an Instructor Account with any email and signed them 
 - Every Instructor Account is therefore verified by the time it exists. Accounts made before this change need nothing, and the rest of the API needs no "verified" checks. Sign-in is unchanged: an email with only a Pending Sign-up is an unknown account.
 - `SIGN_UP_CODE_SECRET` comes from the environment, else `auth.sign_up_code_secret` in `.env.dev.yaml`. Under `netlify dev` with neither, a fixed, public dev-only secret is used so local work and BDD need no setup. A deployed site without it fails closed: sign-up, verify and resend answer 500 and log that the secret is missing, and no other route is affected.
 - (2026-12-19) The email's content (subject, text, HTML) comes from an injected `SignUpCodeEmailTemplatePort` (`render({ code, validForDays })`), passed to sign-up and resend next to the email sender; `AppRuntime` builds the default template once (sign-up-code-email-template ticket 01).
+- (2026-12-19) Under `netlify dev` (`NETLIFY_DEV=true`) only, every sign-up code is `88888888` (`DEV_ONLY_SIGN_UP_CODE`, from `FixedSignUpCodeSource`), so a developer types it without opening the outbox; the email is still written to the local outbox. A deployed site always uses the cryptographically secure source, the same guard as the dev-only secret (sign-up-verification-switch ticket 01). A switch to turn email verification off follows in ticket 02.
 
 ## Consequences
 

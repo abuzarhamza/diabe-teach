@@ -19,6 +19,7 @@ import { UnconfiguredEmailSender } from "./adapters/outbound/email/unconfigured-
 import { EnvYamlConfigLoader } from "./adapters/outbound/env-yaml-config-loader.js";
 import { FakeAccountTokenAdapter } from "./adapters/outbound/fake-account-token-adapter.js";
 import { FakeCapabilityTokenAdapter } from "./adapters/outbound/fake-capability-token-adapter.js";
+import { FixedSignUpCodeSource } from "./adapters/outbound/fixed-sign-up-code-source.js";
 import { HmacAccountTokenAdapter } from "./adapters/outbound/hmac-account-token-adapter.js";
 import { HmacAesSignUpCodeCipher } from "./adapters/outbound/hmac-aes-sign-up-code-cipher.js";
 import { HmacCapabilityTokenAdapter } from "./adapters/outbound/hmac-capability-token-adapter.js";
@@ -51,6 +52,13 @@ import { UnconfiguredSignUpCodeCipher } from "./adapters/outbound/unconfigured-s
  * netlify dev: a deployed site needs its own SIGN_UP_CODE_SECRET.
  */
 export const DEV_ONLY_SIGN_UP_CODE_SECRET = "diabe-teach-netlify-dev-only-sign-up-code-secret";
+
+/**
+ * Every sign-up code under `netlify dev`, so a developer can type it without
+ * opening the outbox. Public on purpose and never used outside netlify dev:
+ * a deployed site always picks a cryptographically secure random code.
+ */
+export const DEV_ONLY_SIGN_UP_CODE = "88888888";
 
 /** The site address under `netlify dev`, for the sign-up email's button. */
 const DEV_SITE_URL = "http://localhost:8888";
@@ -326,7 +334,10 @@ export class AppRuntime {
 
     return {
       ...AppRuntime.#buildRepositories(config, env, logger),
-      signUpCodeSource: new CryptoSignUpCodeSource(),
+      // Only netlify dev gets the fixed code; same guard as the dev-only secret.
+      signUpCodeSource: env.NETLIFY_DEV === "true"
+        ? new FixedSignUpCodeSource(DEV_ONLY_SIGN_UP_CODE)
+        : new CryptoSignUpCodeSource(),
       // Without a secret on a deployed site, sign-up and verify fail closed.
       signUpCodeCipher: config.signUpCodeSecret === undefined
         ? new UnconfiguredSignUpCodeCipher()
