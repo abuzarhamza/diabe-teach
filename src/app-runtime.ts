@@ -12,8 +12,8 @@ import { Argon2PasswordHasher } from "./adapters/outbound/argon2-password-hasher
 import { CryptoBoardSeedGenerator } from "./adapters/outbound/crypto-board-seed-generator.js";
 import { CryptoIdGenerator } from "./adapters/outbound/crypto-id-generator.js";
 import { CryptoSignUpCodeSource } from "./adapters/outbound/crypto-sign-up-code-source.js";
+import { ConceptChainSignUpCodeEmailTemplate } from "./adapters/outbound/email/concept-chain-sign-up-code-email-template.js";
 import { DEV_OUTBOX_PATH, OutboxEmailSender } from "./adapters/outbound/email/outbox-email-sender.js";
-import { PlainSignUpCodeEmailTemplate } from "./adapters/outbound/email/plain-sign-up-code-email-template.js";
 import { ResendEmailSender } from "./adapters/outbound/email/resend-email-sender.js";
 import { UnconfiguredEmailSender } from "./adapters/outbound/email/unconfigured-email-sender.js";
 import { EnvYamlConfigLoader } from "./adapters/outbound/env-yaml-config-loader.js";
@@ -51,6 +51,9 @@ import { UnconfiguredSignUpCodeCipher } from "./adapters/outbound/unconfigured-s
  * netlify dev: a deployed site needs its own SIGN_UP_CODE_SECRET.
  */
 export const DEV_ONLY_SIGN_UP_CODE_SECRET = "diabe-teach-netlify-dev-only-sign-up-code-secret";
+
+/** The site address under `netlify dev`, for the sign-up email's button. */
+const DEV_SITE_URL = "http://localhost:8888";
 
 export interface LoadEnvConfigOptions {
   readonly yamlFilePath?: string | false;
@@ -132,7 +135,23 @@ export class AppRuntime {
       ) ?? (env.NETLIFY_DEV === "true"
         ? DEV_ONLY_SIGN_UP_CODE_SECRET
         : undefined),
+      siteUrl: AppRuntime.#resolveSiteUrl(env),
     };
+  }
+
+  /**
+   * This site's own address, for the sign-up email's button: SITE_URL (a
+   * custom domain) wins over Netlify's built-in URL; under netlify dev it is
+   * localhost:8888. A deployed site with neither gets none, and the email
+   * then has no button rather than a broken link.
+   */
+  static #resolveSiteUrl(env: NodeJS.ProcessEnv): string | undefined {
+    return AppRuntime.#trimOrFallback(
+      env.SITE_URL,
+      AppRuntime.#trimOrFallback(env.URL),
+    ) ?? (env.NETLIFY_DEV === "true"
+      ? DEV_SITE_URL
+      : undefined);
   }
 
   /**
@@ -326,7 +345,7 @@ export class AppRuntime {
       requireApiKey: Boolean(config.apiKey),
       logger,
       emailSender: AppRuntime.#buildEmailSender(config.email, logger),
-      signUpCodeEmailTemplate: new PlainSignUpCodeEmailTemplate(),
+      signUpCodeEmailTemplate: new ConceptChainSignUpCodeEmailTemplate({ siteUrl: config.siteUrl }),
     };
   }
 

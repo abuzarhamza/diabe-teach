@@ -39,7 +39,7 @@ src/
 │       │                     PinoLogger + MongoCredentialStripper
 │       ├── email/            EmailSenderPort adapters: ResendEmailSender, OutboxEmailSender,
 │       │                     FakeEmailSender, UnconfiguredEmailSender (transactional-email);
-│       │                     PlainSignUpCodeEmailTemplate (SignUpCodeEmailTemplatePort)
+│       │                     ConceptChainSignUpCodeEmailTemplate (SignUpCodeEmailTemplatePort)
 │       └── postgres/         Drizzle schema.ts, Postgres*Repository, PostgresConnectionManager,
 │                             PostgresSystemPackSeeder, PostgresCredentialStripper (ADR-0010)
 drizzle/migrations/           SQL migrations generated from schema.ts (`npm run db:generate`), committed

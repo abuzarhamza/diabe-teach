@@ -58,6 +58,12 @@ export interface RuntimeEnvConfig {
    * without one, where sign-up and verify fail closed.
    */
   readonly signUpCodeSecret?: string;
+  /**
+   * From SITE_URL, else Netlify's URL; `http://localhost:8888` under netlify
+   * dev. Undefined on a deployed site with neither: the sign-up email then
+   * has no button.
+   */
+  readonly siteUrl?: string;
 }
 
 export interface ProductionDependencies {
