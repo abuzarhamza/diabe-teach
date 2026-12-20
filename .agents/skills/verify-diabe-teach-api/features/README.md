@@ -11,7 +11,7 @@ This directory is the source we maintain for verifying the user-facing behaviour
 
 ## Driving conventions
 
-- Every recipe starts from the baseline unless its preconditions say otherwise. Recipes that need a teacher create one with a unique email, so recipes can run one after another on the same instance.
+- Every recipe starts from the baseline unless its preconditions say otherwise. Recipes that need a teacher create one with a unique email (sign-up `202`, then verify with the dev code `88888888` for the Account Token), so recipes can run one after another on the same instance.
 - Every write is one `vapi req <feature-id> <label> …` call. Use the feature file's id (for example `teacher-accounts`) as `<feature>`, so its evidence lands in `.verification/<run-id>/<feature-id>/`.
 - Pass tokens with `--auth <var>` after saving them with `--save`. Never paste a token or the API key onto a command line.
 - Treat every command as literal: keep paths, JSON field names and error codes as written.
@@ -36,9 +36,9 @@ Each feature file starts with an H1 title and one paragraph that describes the b
 
 ## Features
 
-Proof status at `37e2b89`: the whole `teacher-accounts` recipe has been executed and passes. The other four recipes were written from the Bruno collection, the handlers and one probe of the response shape, but have not been executed end to end. The first run of each one is also its check: fix the recipe where the API answers differently, and report a real defect as a finding.
+Proof status at `6a93e4e` (run `proof-sign-up-email-code`): the whole `teacher-accounts` recipe (email-code sign-up) and the whole `curriculum-packs` recipe have been executed and pass. The other three recipes were written from the Bruno collection, the handlers and one probe of the response shape, but have not been executed end to end. The first run of each one is also its check: fix the recipe where the API answers differently, and report a real defect as a finding.
 
-- [Teacher accounts](./teacher-accounts.md) (`teacher-accounts`) covers sign-up, sign-in, `GET /accounts/me`, email normalisation, the credential errors, lockout, and the token kind each route accepts.
+- [Teacher accounts](./teacher-accounts.md) (`teacher-accounts`) covers email-code sign-up (sign-up, the dev outbox email, verify, resend), sign-in, `GET /accounts/me`, email normalisation, the credential errors, lockout, and the token kind each route accepts.
 - [Curriculum packs](./curriculum-packs.md) (`curriculum-packs`) covers listing and fetching packs, answer-key redaction, and validating, registering, archiving and unarchiving a pack.
 - [Classroom session lifecycle](./session-lifecycle.md) (`session-lifecycle`) covers creating a session, joining it with a room code, reading its state, advancing or extending a phase, leaving and ending.
 - [Concept chains and adjudication](./concept-chains.md) (`concept-chains`) covers submitting a chain, the chain-list visibility rule, peer votes, the Instructor Final Ruling and round standings.
