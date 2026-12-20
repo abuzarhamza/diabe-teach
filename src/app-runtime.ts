@@ -5,6 +5,7 @@ import type {
   ProductionDependencies,
   RuntimeEnvConfig,
 } from "./app-runtime.types.js";
+import type { SignUpEmailVerification } from "./application/ports/inbound/sign-up-without-verification.port.js";
 import type { EmailSenderPort } from "./application/ports/outbound/email-sender.port.js";
 import type { LoggerPort, LogLevel } from "./application/ports/outbound/logger.port.js";
 import { Resend } from "resend";
@@ -144,7 +145,24 @@ export class AppRuntime {
         ? DEV_ONLY_SIGN_UP_CODE_SECRET
         : undefined),
       siteUrl: AppRuntime.#resolveSiteUrl(env),
+      signUpEmailVerification: AppRuntime.#resolveSignUpEmailVerification(env),
     };
+  }
+
+  /**
+   * SIGN_UP_EMAIL_VERIFICATION: `on` (the default, so forgetting it never
+   * weakens sign-up) emails a code first (ADR-0011); `off` creates the
+   * account at sign-up and needs no SIGN_UP_CODE_SECRET or email provider.
+   * Any other value is a startup error, so a typo never silently picks one.
+   */
+  static #resolveSignUpEmailVerification(env: NodeJS.ProcessEnv): SignUpEmailVerification {
+    const value = AppRuntime.#trimOrFallback(env.SIGN_UP_EMAIL_VERIFICATION)?.toLowerCase() ?? "on";
+    if (value !== "on" && value !== "off") {
+      throw new Error(
+        `SIGN_UP_EMAIL_VERIFICATION "${value}" is not supported: use "on" (the default) or "off".`,
+      );
+    }
+    return value;
   }
 
   /**
@@ -357,6 +375,7 @@ export class AppRuntime {
       logger,
       emailSender: AppRuntime.#buildEmailSender(config.email, logger),
       signUpCodeEmailTemplate: new ConceptChainSignUpCodeEmailTemplate({ siteUrl: config.siteUrl }),
+      signUpEmailVerification: config.signUpEmailVerification,
     };
   }
 

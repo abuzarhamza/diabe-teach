@@ -89,4 +89,26 @@ describe("mcp server contract parity with docs/api/openapi.yaml", () => {
       await harness.close();
     }
   });
+
+  it("sign-up answers 201 (verification off) and 202 (verification on) in the contract, and sign_up_instructor describes both (sign-up-verification-switch 02)", async () => {
+    const doc = parseYaml(readFileSync(OPENAPI_PATH, "utf8")) as {
+      paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: { $ref?: string } }> }> }>>;
+    };
+    const signUp = doc.paths["/api/v1/accounts/sign-up"]!.post!.responses;
+    const verify = doc.paths["/api/v1/accounts/sign-up/verify"]!.post!.responses;
+
+    expect(Object.keys(signUp)).toEqual(expect.arrayContaining(["201", "202"]));
+    expect(signUp["201"]!.content!["application/json"]!.schema).toEqual(verify["201"]!.content!["application/json"]!.schema);
+
+    const harness = await createConnectedMcpHarness();
+    try {
+      const { tools } = await harness.client.listTools();
+      const description = tools.find(tool => tool.name === "sign_up_instructor")?.description ?? "";
+      expect(description).toContain("code-sent");
+      expect(description).toContain("accountToken");
+    }
+    finally {
+      await harness.close();
+    }
+  });
 });

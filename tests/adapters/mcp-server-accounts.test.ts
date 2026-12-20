@@ -29,6 +29,58 @@ describe("mCP server: health, Instructor Accounts, auth and stdio isolation", ()
     }
   });
 
+  it("the sign-up tool description names both answers: a code emailed, or the account at once when verification is off", async () => {
+    const harness = await createConnectedMcpHarness();
+    try {
+      const { tools } = await harness.client.listTools();
+      const description = tools.find(t => t.name === "sign_up_instructor")?.description;
+
+      expect(description).toMatch(/code-sent/);
+      expect(description).toMatch(/verify_sign_up/);
+      expect(description).toMatch(/SIGN_UP_EMAIL_VERIFICATION/);
+      expect(description).toMatch(/Account Token/);
+    }
+    finally {
+      await harness.close();
+    }
+  });
+
+  it("with SIGN_UP_EMAIL_VERIFICATION=off, sign_up_instructor creates the account at once and returns a working Account Token, emailing nothing", async () => {
+    const world = createInMemoryMcpDependencies();
+    const harness = await createConnectedMcpHarness(undefined, {
+      ...world,
+      deps: { ...world.deps, signUpEmailVerification: "off" },
+    });
+    try {
+      const signUpRes = await harness.client.callTool({
+        name: "sign_up_instructor",
+        arguments: { email: "Dr.Rahman@AKU.edu", password: "correct-horse-battery-staple" },
+      });
+      expect(signUpRes.isError).not.toBe(true);
+      const signedUp = parseToolJson<{ accountId: string; email: string; accountToken: string; expiresAt: string }>(signUpRes);
+      expect(signedUp.email).toBe("dr.rahman@aku.edu");
+      expect(signUpRes.structuredContent).toEqual(signedUp);
+      expect((harness.deps.emailSender as FakeEmailSender).sent).toHaveLength(0);
+      expect(await harness.deps.pendingSignUpRepo.findByEmail("dr.rahman@aku.edu")).toBeNull();
+
+      const meRes = await harness.client.callTool({
+        name: "get_current_instructor_account",
+        arguments: { accountToken: signedUp.accountToken },
+      });
+      expect(meRes.isError).not.toBe(true);
+      expect(parseToolJson<{ accountId: string }>(meRes).accountId).toBe(signedUp.accountId);
+
+      const verifyRes = await harness.client.callTool({
+        name: "verify_sign_up",
+        arguments: { email: "dr.rahman@aku.edu", code: MCP_TEST_SIGN_UP_CODE },
+      });
+      expect(parseToolJson<{ code: string }>(verifyRes).code).toBe("SIGN_UP_NOT_FOUND");
+    }
+    finally {
+      await harness.close();
+    }
+  });
+
   it("lists health and Instructor Account tools with root object schemas and accurate annotations", async () => {
     const harness = await createConnectedMcpHarness();
     try {

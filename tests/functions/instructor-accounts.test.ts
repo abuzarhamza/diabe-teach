@@ -1,7 +1,7 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 import type { EmailSenderPort } from "../../src/application/ports/outbound/email-sender.port.js";
 import type { SignUpCodeEmailContent, SignUpCodeEmailInput, SignUpCodeEmailTemplatePort } from "../../src/application/ports/outbound/sign-up-code-email-template.port.js";
-import type { SignUpCodeSourcePort } from "../../src/application/ports/outbound/sign-up-code.port.js";
+import type { SignUpCodeCipherPort, SignUpCodeSourcePort } from "../../src/application/ports/outbound/sign-up-code.port.js";
 import type { PendingSignUp } from "../../src/domain/pending-sign-up/pending-sign-up.js";
 import { describe, expect, it } from "vitest";
 import { createGetCurrentAccountHandler } from "../../netlify/functions/accounts/get-current-account.js";
@@ -24,6 +24,7 @@ import { InMemoryGameSessionRepository } from "../../src/adapters/outbound/in-me
 import { InMemoryInstructorAccountRepository } from "../../src/adapters/outbound/in-memory-instructor-account-repository.js";
 import { InMemoryPendingSignUpRepository } from "../../src/adapters/outbound/in-memory-pending-sign-up-repository.js";
 import { PinoLogger } from "../../src/adapters/outbound/pino-logger.js";
+import { UnconfiguredSignUpCodeCipher } from "../../src/adapters/outbound/unconfigured-sign-up-code-cipher.js";
 import { DIABE_TEACH_PACK } from "../../src/domain/curriculum-pack/diabe-teach-pack.js";
 import { InstructorAccount } from "../../src/domain/instructor-account/instructor-account.js";
 import { InMemoryLogSink } from "../support/in-memory-log-sink.js";
@@ -84,6 +85,8 @@ interface WorldOptions {
   readonly pendingSignUpRepo?: InMemoryPendingSignUpRepository;
   readonly emailSender?: EmailSenderPort;
   readonly signUpCodeEmailTemplate?: SignUpCodeEmailTemplatePort;
+  readonly signUpEmailVerification?: "on" | "off";
+  readonly signUpCodeCipher?: SignUpCodeCipherPort;
 }
 
 function makeWorld(options: WorldOptions = {}) {
@@ -101,8 +104,11 @@ function makeWorld(options: WorldOptions = {}) {
     ...(options.signUpCodeEmailTemplate
       ? { signUpCodeEmailTemplate: options.signUpCodeEmailTemplate }
       : {}),
+    ...(options.signUpEmailVerification
+      ? { signUpEmailVerification: options.signUpEmailVerification }
+      : {}),
     signUpCodeSource: options.signUpCodeSource ?? new FixedSignUpCodeSource(),
-    signUpCodeCipher: new HmacAesSignUpCodeCipher("test-sign-up-code-secret"),
+    signUpCodeCipher: options.signUpCodeCipher ?? new HmacAesSignUpCodeCipher("test-sign-up-code-secret"),
     passwordHasher: new Argon2PasswordHasher(),
     accountTokenSigner: accountTokens,
     accountTokenVerifier: accountTokens,
@@ -669,9 +675,123 @@ describe("post /api/v1/accounts/sign-up/verify", () => {
     const raw = sink.raw;
     expect(raw).toContain("sign-up verified");
     expect(raw).toContain("account-1");
+    const created = sink.lines().find(line => line.msg === "instructor account created");
+    expect(created).toMatchObject({ verification: "email-code", accountId: "account-1" });
     for (const secret of ["rahman.s@aku.edu", CODE, PASSWORD]) {
       expect(raw).not.toContain(secret);
     }
+  });
+});
+
+describe("post /api/v1/accounts/sign-up with SIGN_UP_EMAIL_VERIFICATION=off", () => {
+  const EMAIL = "rahman.s@aku.edu";
+
+  it("creates the Instructor Account at once and answers 201 with a working Account Token, with no email and no Pending Sign-up", async () => {
+    const world = makeWorld({ signUpEmailVerification: "off" });
+
+    const res = await call(world.signUp, signUpEvent({ email: "  Rahman.S@AKU.edu ", password: PASSWORD }));
+
+    expect(res.status).toBe(201);
+    expect(res.body).toEqual({
+      accountId: "account-1",
+      email: EMAIL,
+      accountToken: expect.any(String),
+      expiresAt: "2026-11-19T20:00:00.000Z",
+    });
+    expect(world.emailSender.sent).toHaveLength(0);
+    expect(await world.pendingSignUpRepo.findByEmail(EMAIL)).toBeNull();
+    const stored = (await world.accountRepo.findByEmail(EMAIL))!;
+    expect(stored.passwordHash).toMatch(/^\$argon2id\$/);
+
+    const me = await call(world.me, makeEvent("GET", "/api/v1/accounts/me", { token: res.body.accountToken as string }));
+    expect(me.status).toBe(200);
+    expect(me.body).toMatchObject({ accountId: "account-1", email: EMAIL });
+
+    const signIn = await call(world.signIn, signInEvent({ email: EMAIL, password: PASSWORD }));
+    expect(signIn.status).toBe(200);
+  });
+
+  it("needs no sign-up code secret and no email provider", async () => {
+    const world = makeWorld({
+      signUpEmailVerification: "off",
+      emailSender: new UnconfiguredEmailSender(),
+      signUpCodeCipher: new UnconfiguredSignUpCodeCipher(),
+    });
+
+    const res = await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
+
+    expect(res.status).toBe(201);
+  });
+
+  it.each([
+    ["the same letters", EMAIL],
+    ["different capitals and surrounding spaces", "  Rahman.S@AKU.edu "],
+  ])("refuses an email already registered (%s) with 409", async (_label, secondEmail) => {
+    const world = makeWorld({ signUpEmailVerification: "off" });
+    expect((await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }))).status).toBe(201);
+
+    const res = await call(world.signUp, signUpEvent({ email: secondEmail, password: "another password" }));
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe("EMAIL_ALREADY_REGISTERED");
+    expect(world.accountRepo.storedRecords()).toHaveLength(1);
+  });
+
+  it("answers 400 for a 9-character password and creates nothing", async () => {
+    const world = makeWorld({ signUpEmailVerification: "off" });
+
+    const res = await call(world.signUp, signUpEvent({ email: EMAIL, password: "123456789" }));
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe("INVALID_REQUEST_BODY");
+    expect((res.body.details as Record<string, unknown>).field).toBe("password");
+    expect(world.accountRepo.storedRecords()).toHaveLength(0);
+  });
+
+  it("verify and resend answer 404 SIGN_UP_NOT_FOUND, before and after sign-up", async () => {
+    const world = makeWorld({ signUpEmailVerification: "off" });
+
+    for (const signedUp of [false, true]) {
+      if (signedUp) {
+        expect((await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }))).status).toBe(201);
+      }
+      const verify = await call(world.verify, verifyEvent({ email: EMAIL, code: CODE }));
+      expect(verify.status).toBe(404);
+      expect(verify.body.code).toBe("SIGN_UP_NOT_FOUND");
+      const resend = await call(world.resend, resendEvent({ email: EMAIL }));
+      expect(resend.status).toBe(404);
+      expect(resend.body.code).toBe("SIGN_UP_NOT_FOUND");
+    }
+    expect(world.emailSender.sent).toHaveLength(0);
+  });
+
+  it("logs \"instructor account created\" with verification off and the accountId, never the email or password", async () => {
+    const world = makeWorld({ signUpEmailVerification: "off" });
+    const sink = new InMemoryLogSink();
+    const logger = PinoLogger.create({ level: "debug", pretty: false, destination: sink });
+
+    await call(world.signUp, makeEvent("POST", "/api/v1/accounts/sign-up", {
+      body: { email: EMAIL, password: PASSWORD },
+      logger,
+    }));
+
+    expect(sink.lines().find(line => line.msg === "instructor account created"))
+      .toMatchObject({ verification: "off", accountId: "account-1" });
+    for (const secret of [EMAIL, PASSWORD]) {
+      expect(sink.raw).not.toContain(secret);
+    }
+  });
+});
+
+describe("post /api/v1/accounts/sign-up with SIGN_UP_EMAIL_VERIFICATION=on", () => {
+  it("is the emailed-code flow (202 code-sent)", async () => {
+    const world = makeWorld({ signUpEmailVerification: "on" });
+
+    const res = await call(world.signUp, signUpEvent({ email: "rahman.s@aku.edu", password: PASSWORD }));
+
+    expect(res.status).toBe(202);
+    expect(res.body).toEqual({ status: "code-sent", resendAfterSec: 60 });
+    expect(world.emailSender.sent).toHaveLength(1);
   });
 });
 

@@ -1,3 +1,4 @@
+import type { SignUpEmailVerification } from "../../../application/ports/inbound/sign-up-without-verification.port.js";
 import type { AccountTokenSignerPort, AccountTokenVerifierPort } from "../../../application/ports/outbound/account-token.port.js";
 import type { BoardSeedGeneratorPort, SeededRandomPort } from "../../../application/ports/outbound/board-randomness.port.js";
 import type { CapabilityTokenPort, CapabilityTokenSignerPort } from "../../../application/ports/outbound/capability-token.port.js";
@@ -34,6 +35,8 @@ export interface McpServerDependencies {
   readonly signUpCodeCipher: SignUpCodeCipherPort;
   readonly emailSender: EmailSenderPort;
   readonly signUpCodeEmailTemplate: SignUpCodeEmailTemplatePort;
+  /** SIGN_UP_EMAIL_VERIFICATION; `off` makes sign_up_instructor create the account at once. Unset is `on`. */
+  readonly signUpEmailVerification?: SignUpEmailVerification;
   readonly passwordHasher: PasswordHasherPort;
   readonly accountTokenSigner: AccountTokenSignerPort;
   readonly accountTokenVerifier: AccountTokenVerifierPort;

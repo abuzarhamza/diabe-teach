@@ -294,6 +294,17 @@ describe("openAPI response schema contract suite (api-testing-suite ticket 02)",
     expect(signUp409.status).toBe(409);
     assertResponseMatchesOpenApi("signUpInstructor", 409, signUp409.body);
 
+    // signUpInstructor 201: SIGN_UP_EMAIL_VERIFICATION=off creates the account at once
+    const signUpOffRoute = wrap(
+      createSignUpHandler({ ...deps, signUpEmailVerification: "off" }),
+      "/api/v1/accounts/sign-up",
+    );
+    const signUp201 = await invoke(signUpOffRoute, "POST", "/api/v1/accounts/sign-up", {
+      body: { email: "verification.off@aku.edu", password: "correct horse battery" },
+    });
+    expect(signUp201.status).toBe(201);
+    assertResponseMatchesOpenApi("signUpInstructor", 201, signUp201.body);
+
     // 2. signInInstructor (200 & 401)
     const signInRoute = wrap(createSignInHandler(deps), "/api/v1/accounts/sign-in");
     const signIn200 = await invoke(signInRoute, "POST", "/api/v1/accounts/sign-in", {

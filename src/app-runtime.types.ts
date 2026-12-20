@@ -1,3 +1,4 @@
+import type { SignUpEmailVerification } from "./application/ports/inbound/sign-up-without-verification.port.js";
 import type { AccountTokenSignerPort, AccountTokenVerifierPort } from "./application/ports/outbound/account-token.port.js";
 import type { BoardSeedGeneratorPort, SeededRandomPort } from "./application/ports/outbound/board-randomness.port.js";
 import type { CapabilityTokenPort, CapabilityTokenSignerPort } from "./application/ports/outbound/capability-token.port.js";
@@ -64,6 +65,8 @@ export interface RuntimeEnvConfig {
    * has no button.
    */
   readonly siteUrl?: string;
+  /** From SIGN_UP_EMAIL_VERIFICATION; `on` when unset. */
+  readonly signUpEmailVerification: SignUpEmailVerification;
 }
 
 export interface ProductionDependencies {
@@ -94,4 +97,6 @@ export interface ProductionDependencies {
   readonly emailSender?: EmailSenderPort;
   /** Writes the sign-up code email (subject, text, HTML); built once, shared by sign-up and resend. */
   readonly signUpCodeEmailTemplate?: SignUpCodeEmailTemplatePort;
+  /** `off` makes sign-up create the account at once (201); `on`, or unset, emails a code (202). */
+  readonly signUpEmailVerification?: SignUpEmailVerification;
 }

@@ -123,7 +123,7 @@ Every `/api/v1` route uses this one middy chain. `before` steps run in this orde
 ## 4. Composition root and persistence
 
 - `AppRuntime` (`src/app-runtime.ts`) is a static class:
-  - `loadEnvConfig` reads env vars, falling back to `.env.dev.yaml` through `EnvYamlConfigLoader`: `DATABASE_PROVIDER` (`database.provider`; `mongo` or `postgres`, default `mongo`), `DATABASE_URL` then `NETLIFY_DB_URL` (`postgres.url`; read only for `postgres`, required then), `MONGODB_URI`, `MONGODB_DB_NAME`, `CAPABILITY_TOKEN_SECRET`, `ACCOUNT_TOKEN_SECRET`, `SIGN_UP_CODE_SECRET` (`auth.sign_up_code_secret`; under `netlify dev` a public dev-only value when unset, see §8), `API_KEY`, `LOG_LEVEL` (`logging.level`), `LOG_PRETTY` (`logging.pretty`), `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` (env only, no YAML key);
+  - `loadEnvConfig` reads env vars, falling back to `.env.dev.yaml` through `EnvYamlConfigLoader`: `DATABASE_PROVIDER` (`database.provider`; `mongo` or `postgres`, default `mongo`), `DATABASE_URL` then `NETLIFY_DB_URL` (`postgres.url`; read only for `postgres`, required then), `MONGODB_URI`, `MONGODB_DB_NAME`, `CAPABILITY_TOKEN_SECRET`, `ACCOUNT_TOKEN_SECRET`, `SIGN_UP_CODE_SECRET` (`auth.sign_up_code_secret`; under `netlify dev` a public dev-only value when unset, see §8), `API_KEY`, `LOG_LEVEL` (`logging.level`), `LOG_PRETTY` (`logging.pretty`), `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM`, `SIGN_UP_EMAIL_VERIFICATION` (env only, no YAML key);
   - `buildProductionDependencies` wires the Mongo or the Postgres repositories (by `DATABASE_PROVIDER`), the sign-up code source (`CryptoSignUpCodeSource`) and cipher (`HmacAesSignUpCodeCipher`, or `UnconfiguredSignUpCodeCipher` without a secret), token adapters, clock, write-conflict backoff (`TimerWriteConflictBackoff`), seed/random, argon2 hasher, id generator, `PinoLogger` (`buildLogger`) and the `emailSender` (by `EMAIL_PROVIDER`, see below);
   - `getProductionDependencies` caches that wiring per warm container;
   - `setProductionDependencies` lets tests swap it.
@@ -202,6 +202,7 @@ See `.scratch/structured-logging/spec.md` and the research note `.scratch/resear
 | `RESEND_API_KEY` | none | Resend API key (secret) | none | Required when `EMAIL_PROVIDER=resend`. Set it in Netlify's environment, never in the repo. |
 | `EMAIL_FROM` | none | e.g. `Concept Chain <no-reply@your-domain>` | none | Required when `EMAIL_PROVIDER=resend`; the domain must be verified in Resend. |
 | `SIGN_UP_CODE_SECRET` | `auth.sign_up_code_secret` | any non-empty string (secret; `openssl rand -base64 48`) | Deployed: unset, so sign-up and verify answer 500 (fail closed)<br>`netlify dev`: a public dev-only value (`DEV_ONLY_SIGN_UP_CODE_SECRET`) when unset | Scrambles sign-up codes (ADR-0011). Losing or changing it only invalidates unfinished sign-ups. Set it in Netlify's environment, never in the repo. |
+| `SIGN_UP_EMAIL_VERIFICATION` | none | `on`, `off` | `on` (deployed and `netlify dev`) | `on`: sign-up emails a code and answers 202 (ADR-0011). `off`: sign-up creates the Instructor Account at once and answers 201 with the Account Token; no email, no Pending Sign-up, verify and resend answer 404, and neither `SIGN_UP_CODE_SECRET` nor `EMAIL_PROVIDER` is needed. Trimmed, any case; any other value is a startup error. Accounts made while it is `off` are not email-verified. |
 | `SITE_URL` | none | e.g. `https://your-domain` | Netlify's `URL`; `netlify dev`: `http://localhost:8888` | The sign-up email's "Enter your code" button links to its `/verify-email`; with no address the email has no button. |
 | `LOG_PRETTY` | `logging.pretty` | `true`, `false` | `netlify dev` (`NETLIFY_DEV=true`): `true`<br>Everywhere else: `false` | Guarded by `NETLIFY_DEV === "true"` (same pattern as `DEV_DISABLE_API_KEY`). Outside `netlify dev`, `LOG_PRETTY` and `logging.pretty` are ignored so deployed functions always emit single-line JSON. Use `LOG_PRETTY=false npm run dev:local` to emit raw JSON locally, or `LOG_LEVEL=silent npm run dev:local` for quiet server logs during BDD runs. |
 
@@ -228,6 +229,7 @@ Every line below is emitted through the request's child logger, so it also carri
 | HTTP wrapper | `"request completed"` | `status`, `durationMs`, optional `errorCode` (`5xx` logs at `error`) |
 | Accounts | `"sign-up code sent"` | `messageId` |
 | Accounts | `"sign-up verified"` | `accountId` |
+| Accounts | `"instructor account created"` | `accountId`, `verification` (`"email-code"` or `"off"`) |
 | Accounts | `"instructor signed in"` | `accountId` |
 | Accounts | `"sign-in wrong password"` | `accountId`, `failedCount` |
 | Accounts | `"instructor account locked"` | `accountId`, `lockedUntil` |

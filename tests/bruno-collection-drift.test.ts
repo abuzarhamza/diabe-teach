@@ -236,6 +236,17 @@ describe("bruno manual testing collection and standalone HTML documentation (bru
     expect(byFile.get("05-Chains-and-Adjudication/01-submit-chain.bru")?.postResponseScript).toContain("chainId");
   });
 
+  it("the sign-up request accepts 201 (verification off, chaining the Account Token) or 202, and its docs name both (sign-up-verification-switch 02)", () => {
+    const signUp = bruRequests.find(req => req.filePath === "02-Instructor-Accounts/01-sign-up-instructor.bru")!;
+    const raw = readFileSync(join(BRUNO_DIR, signUp.filePath), "utf8");
+
+    expect(raw).toMatch(/\[201, 202, 409\]/);
+    expect(signUp.postResponseScript).toContain("accountToken");
+    expect(signUp.docs).toContain("201 Created");
+    expect(signUp.docs).toContain("202 Accepted");
+    expect(signUp.docs).toContain("SIGN_UP_EMAIL_VERIFICATION");
+  });
+
   it("every JSON request body in the Bruno collection satisfies the compiled Ajv OpenAPI request schema", () => {
     const ajv = new Ajv2020({
       strict: true,

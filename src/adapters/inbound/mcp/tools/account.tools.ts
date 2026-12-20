@@ -6,6 +6,7 @@ import { z } from "zod";
 import { GetCurrentInstructorAccountUseCase } from "../../../../application/use-cases/get-current-instructor-account.use-case.js";
 import { ResendSignUpCodeUseCase } from "../../../../application/use-cases/resend-sign-up-code.use-case.js";
 import { SignInInstructorUseCase } from "../../../../application/use-cases/sign-in-instructor.use-case.js";
+import { SignUpWithoutVerificationUseCase } from "../../../../application/use-cases/sign-up-without-verification.use-case.js";
 import { StartSignUpUseCase } from "../../../../application/use-cases/start-sign-up.use-case.js";
 import { VerifySignUpUseCase } from "../../../../application/use-cases/verify-sign-up.use-case.js";
 
@@ -15,6 +16,16 @@ export function registerAccountTools(
   auth: McpAuthResolver,
   executor: McpToolExecutor,
 ): void {
+  const signUpWithoutVerificationUseCase = deps.signUpEmailVerification === "off"
+    ? new SignUpWithoutVerificationUseCase({
+        accountRepo: deps.accountRepo,
+        passwordHasher: deps.passwordHasher,
+        accountTokenSigner: deps.accountTokenSigner,
+        idGenerator: deps.idGenerator,
+        clock: deps.clock,
+      })
+    : undefined;
+
   const signUpUseCase = new StartSignUpUseCase({
     accountRepo: deps.accountRepo,
     pendingSignUpRepo: deps.pendingSignUpRepo,
@@ -58,7 +69,7 @@ export function registerAccountTools(
     "sign_up_instructor",
     {
       title: "Start an Instructor Account Sign-up",
-      description: "Start creating an Instructor Account: emails an 8-character code to the address (password minimum 10 characters). No account or Account Token yet; confirm the code with verify_sign_up. EMAIL_NOT_SENT (503) when the email cannot be sent: the sign-up waits, so try resend_sign_up_code later.",
+      description: "Create an Instructor Account (password minimum 10 characters). Two answers, depending on the server's SIGN_UP_EMAIL_VERIFICATION setting: with verification on (the default) it emails an 8-character code and answers { status: \"code-sent\", resendAfterSec }, with no account or Account Token yet, so ask for the code and confirm it with verify_sign_up; EMAIL_NOT_SENT (503) when the email cannot be sent: the sign-up waits, so try resend_sign_up_code later. With verification off it creates the account at once and answers { accountId, email, accountToken, expiresAt } with a 12-hour Account Token, and no code is needed. EMAIL_ALREADY_REGISTERED when the email already has an account.",
       inputSchema: z.object({
         email: z.string().describe("Instructor email address (trimmed and lower-cased)."),
         password: z.string().describe("Password (minimum 10 characters)."),
@@ -75,6 +86,15 @@ export function registerAccountTools(
       run: async () => {
         const body = { email: args.email, password: args.password };
         executor.validateRequestBody("signUpInstructor", body);
+        if (signUpWithoutVerificationUseCase) {
+          const created = await signUpWithoutVerificationUseCase.execute(body, executor.logger);
+          return {
+            accountId: created.accountId,
+            email: created.email,
+            accountToken: created.accountToken,
+            expiresAt: created.expiresAt,
+          };
+        }
         const result = await signUpUseCase.execute(body, executor.logger);
         return {
           status: result.status,

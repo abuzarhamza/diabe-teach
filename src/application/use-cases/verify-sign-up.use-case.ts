@@ -77,6 +77,7 @@ export class VerifySignUpUseCase implements VerifySignUpUseCasePort {
     const account = await this.#createAccount(pendingSignUp, now);
     await this.#pendingSignUpRepo.delete(pendingSignUp.email);
     logger.info({ accountId: account.accountId }, "sign-up verified");
+    logger.info({ accountId: account.accountId, verification: "email-code" }, "instructor account created");
 
     const issued = await this.#accountTokenSigner.signAccountToken(
       { accountId: account.accountId, email: account.email },
