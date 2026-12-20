@@ -19,7 +19,7 @@ A teacher with an Instructor Account signs in on `/login` with email and passwor
 Preconditions:
 
 - Baseline from [README](./README.md). `/login` shows the form, not the panel.
-- An account exists: `vapi req teacher-sign-in setup-sign-up POST /api/v1/accounts/sign-up --json '{"email":"signin.teacher@example.edu","password":"correct horse battery"}' --expect 201`. For the lock, create a second one, `lock.teacher@example.edu`, the same way.
+- An account exists: `vapi req teacher-sign-in setup-sign-up POST /api/v1/accounts/sign-up --json '{"email":"signin.teacher@example.edu","password":"correct horse battery"}' --expect 202`, then confirm the emailed code (always `88888888` locally, see [Create a teacher account](./create-account.md)): `vapi req teacher-sign-in setup-verify POST /api/v1/accounts/sign-up/verify --json '{"email":"signin.teacher@example.edu","code":"88888888"}' --expect 201`. For the lock, create a second one, `lock.teacher@example.edu`, the same way.
 
 Steps:
 
