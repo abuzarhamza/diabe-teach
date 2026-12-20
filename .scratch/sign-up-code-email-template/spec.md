@@ -116,4 +116,4 @@ The email that carries a sign-up code is plain: one sentence of HTML with the co
 
 - The pasted Resend example (`new Resend(key)`, `resend.emails.send({ from, to, subject, html })`) is what `ResendEmailSender` already does, adding `text`, a 10-second timeout, and `EmailDeliveryFailedError` on any failure. The key must come from `RESEND_API_KEY`, never be written in code as in the example.
 - Free tier at launch: Resend 100 emails a day. One sign-up is about one email.
-- Tickets: not cut yet (run to-tickets on this spec).
+- Tickets: `issues/01`–`04` (01 first; 02 and 03 after 01 in any order; 04 needs the owner).
