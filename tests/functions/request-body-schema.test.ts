@@ -720,7 +720,7 @@ describe("every route declares its OpenAPI operationId to createApiHandler (api-
     expect(implementation, "imports its implementation").toBeDefined();
 
     const source = readFileSync(resolve(functionsDir, `${implementation}.ts`), "utf8");
-    const declared = /createApiHandler\(rawHandler, \{[\s\S]*?\}, "(\w+)"\)/.exec(source)?.[1];
+    const declared = /createApiHandler\(rawHandler, \{[\s\S]*?\}, "(\w+)"(?:, \{[^}]*\})?\)/.exec(source)?.[1];
     expect(declared, "passes an operationId to createApiHandler").toBeDefined();
     expect(apiOperationIds).toContain(declared);
     expect(specRoutes.get(declared!)).toEqual({ method, path });

@@ -22,6 +22,11 @@ export const requestBodySchemas = {
           "type": "string",
           "minLength": 10,
           "maxLength": 1024
+        },
+        "cf-turnstile-response": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "The Cloudflare Turnstile widget's token. Required when the site's bot check is on (TURNSTILE_SECRET_KEY set), ignored when it is off. Each token works once."
         }
       }
     }
@@ -60,6 +65,11 @@ export const requestBodySchemas = {
           "type": "string",
           "format": "email",
           "maxLength": 254
+        },
+        "cf-turnstile-response": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "The Cloudflare Turnstile widget's token. Required when the site's bot check is on (TURNSTILE_SECRET_KEY set), ignored when it is off. Each token works once."
         }
       }
     }
@@ -77,6 +87,11 @@ export const requestBodySchemas = {
         "password": {
           "type": "string",
           "maxLength": 1024
+        },
+        "cf-turnstile-response": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "The Cloudflare Turnstile widget's token. Required when the site's bot check is on (TURNSTILE_SECRET_KEY set), ignored when it is off. Each token works once."
         }
       }
     }

@@ -24,6 +24,7 @@ import { FixedSignUpCodeSource } from "./adapters/outbound/fixed-sign-up-code-so
 import { HmacAccountTokenAdapter } from "./adapters/outbound/hmac-account-token-adapter.js";
 import { HmacAesSignUpCodeCipher } from "./adapters/outbound/hmac-aes-sign-up-code-cipher.js";
 import { HmacCapabilityTokenAdapter } from "./adapters/outbound/hmac-capability-token-adapter.js";
+import { TurnstileHumanCheck } from "./adapters/outbound/human-check/turnstile-human-check.js";
 import {
   DEFAULT_MONGODB_DB_NAME,
   MongoCurriculumPackRepository,
@@ -146,6 +147,9 @@ export class AppRuntime {
         : undefined),
       siteUrl: AppRuntime.#resolveSiteUrl(env),
       signUpEmailVerification: AppRuntime.#resolveSignUpEmailVerification(env),
+      // The bot check is on exactly when the secret is set, under netlify dev too
+      // (Cloudflare's test secret lets a developer try it); unset keeps it off.
+      turnstileSecretKey: AppRuntime.#trimOrFallback(env.TURNSTILE_SECRET_KEY),
     };
   }
 
@@ -376,6 +380,9 @@ export class AppRuntime {
       emailSender: AppRuntime.#buildEmailSender(config.email, logger),
       signUpCodeEmailTemplate: new ConceptChainSignUpCodeEmailTemplate({ siteUrl: config.siteUrl }),
       signUpEmailVerification: config.signUpEmailVerification,
+      humanCheck: config.turnstileSecretKey === undefined
+        ? undefined
+        : new TurnstileHumanCheck({ secretKey: config.turnstileSecretKey }),
     };
   }
 
