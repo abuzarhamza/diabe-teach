@@ -21,7 +21,8 @@ function credentialsFrom(form: HTMLFormElement): Credentials {
 }
 
 // Teacher login (claudPoc/concept-chain/login.html): sign in to an Instructor Account (then Game Setup),
-// or create one: Create account emails a code and opens "Enter your code" (/verify-email) with the email.
+// or create one: Create account emails a code and opens "Enter your code" (/verify-email) with the email,
+// or, when the site runs with email verification off, signs the teacher in and opens Game Setup.
 // A teacher who is already signed in sees the signed-in panel instead of the form.
 // Below it, the learner's Quick Join (room code and name), which needs no account.
 export function LoginPage() {
@@ -48,11 +49,17 @@ export function LoginPage() {
   });
 
   const signUp = useCreateAccount({
-    onSuccess: ({ email }) => navigate("/verify-email", {
-      state: {
-        email: email.trim(),
-      },
-    }),
+    onSuccess: (result, { email }) => {
+      if (result.kind === "signed-in") {
+        navigate("/setup");
+        return;
+      }
+      navigate("/verify-email", {
+        state: {
+          email: email.trim(),
+        },
+      });
+    },
     onError: error => focusField(loginErrorView(error).focusField),
   });
 

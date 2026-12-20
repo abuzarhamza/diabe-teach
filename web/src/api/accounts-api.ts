@@ -28,16 +28,32 @@ export interface SignUpCodeSent {
   resendAfterSec: number;
 }
 
-// POST /api/v1/accounts/sign-up (202): stores a Pending Sign-up and emails an 8-character code (ADR-0011).
-// No account and no Account Token yet: the teacher confirms the code with verifySignUp.
-// The email is trimmed here; the server lower-cases it.
-export async function signUpInstructor(email: string, password: string): Promise<SignUpCodeSent> {
-  return apiRequest<SignUpCodeSent>("POST", "/api/v1/accounts/sign-up", {
+// What sign-up answered: "code-sent" (202, verification on) or the stored account (201, verification off).
+export type SignUpResult
+  = | { kind: "code-sent"; sent: SignUpCodeSent }
+    | { kind: "signed-in"; account: StoredAccount };
+
+function isCodeSent(body: SignUpCodeSent | AccountTokenResponse): body is SignUpCodeSent {
+  return (body as Partial<SignUpCodeSent>).status === "code-sent";
+}
+
+// POST /api/v1/accounts/sign-up. With email verification on (202) it stores a Pending Sign-up and emails an
+// 8-character code (ADR-0011): no account yet, the teacher confirms the code with verifySignUp.
+// With verification off (201) it creates the Instructor Account at once; the Account Token is saved.
+// The two answers are told apart by their body. The email is trimmed here; the server lower-cases it.
+export async function signUpInstructor(email: string, password: string): Promise<SignUpResult> {
+  const response = await apiRequest<SignUpCodeSent | AccountTokenResponse>("POST", "/api/v1/accounts/sign-up", {
     body: {
       email: email.trim(),
       password,
     },
   });
+  if (isCodeSent(response))
+    return { kind: "code-sent", sent: response };
+  return {
+    kind: "signed-in",
+    account: saveAccount(response),
+  };
 }
 
 // POST /api/v1/accounts/sign-up/verify (201): the right code creates the Instructor Account and signs it in.

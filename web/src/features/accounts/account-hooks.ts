@@ -1,5 +1,5 @@
 import type { StoredAccount } from "../../api/account-token-store.ts";
-import type { InstructorAccountView, SignUpCodeSent } from "../../api/accounts-api.ts";
+import type { InstructorAccountView, SignUpCodeSent, SignUpResult } from "../../api/accounts-api.ts";
 import type { ApiHttpError } from "../../api/http-client.ts";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { getCurrentAccount, resendSignUpCode, signInInstructor, signUpInstructor, verifySignUp } from "../../api/accounts-api.ts";
@@ -33,14 +33,16 @@ export function useSignIn({ onSuccess, onError }: SendCallbacks) {
   });
 }
 
-// Start creating an Instructor Account: POST /api/v1/accounts/sign-up. Emails a code; nobody is signed in yet.
-// `onSuccess` gets the credentials sent, so the screen can carry the email to "Enter your code".
-export function useCreateAccount({ onSuccess, onError }: { onSuccess: (credentials: Credentials) => void; onError: (error: ApiHttpError) => void }) {
-  return useMutation<SignUpCodeSent, ApiHttpError, Credentials>({
+// Create an Instructor Account: POST /api/v1/accounts/sign-up. Either emails a code (nobody signed in yet)
+// or, with verification off, creates the account and stores the Account Token.
+// `onSuccess` gets the result and the credentials sent, so the screen can open Game Setup or carry
+// the email to "Enter your code".
+export function useCreateAccount({ onSuccess, onError }: { onSuccess: (result: SignUpResult, credentials: Credentials) => void; onError: (error: ApiHttpError) => void }) {
+  return useMutation<SignUpResult, ApiHttpError, Credentials>({
     // The call `mutate(credentials)` makes.
     mutationFn: ({ email, password }) => signUpInstructor(email, password),
-    // Runs once the code is emailed.
-    onSuccess: (_sent, credentials) => onSuccess(credentials),
+    // Runs once the API accepts the sign-up (code emailed, or account created).
+    onSuccess: (result, credentials) => onSuccess(result, credentials),
     // Runs once the API refuses it; `error` then holds the refusal for the screen.
     onError,
   });

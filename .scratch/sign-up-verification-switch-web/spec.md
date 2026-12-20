@@ -1,6 +1,6 @@
 # Spec: Create account handles both sign-up answers (React web app)
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Scope:** the React web app only. The API is `../sign-up-verification-switch/spec.md`.
 

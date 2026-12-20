@@ -3,6 +3,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installFakeFetch } from "../../support/fake-fetch.ts";
+import { instructorAccountView, packListReply } from "../../support/pack-fixtures.ts";
 import { renderApp } from "../../support/render-app.tsx";
 
 const ACCOUNT_KEY = "cc-account-token-v1";
@@ -11,6 +12,13 @@ const SIGN_UP = "POST /api/v1/accounts/sign-up";
 const codeSent: FakeReply = {
   status: 202,
   body: { status: "code-sent", resendAfterSec: 60 },
+};
+
+const accountTokenResponse = {
+  accountId: "acc_02",
+  email: "new.teacher@aku.edu",
+  accountToken: "header.payload.signature",
+  expiresAt: "2099-01-01T12:00:00.000Z",
 };
 
 function refusal(status: number, code: string, message: string, details: Record<string, unknown> | null = null): FakeReply {
@@ -59,6 +67,27 @@ describe("teacher Login screen: Create account (react-login-screen 03)", () => {
     });
     expect(requests[0]!.headers.authorization).toBeUndefined();
     expect(localStorage.getItem(ACCOUNT_KEY)).toBeNull();
+  });
+
+  it("201 (verification off): stores the Account Token and lands on Game Setup without asking for a code", async () => {
+    const requests = installFakeFetch({
+      [SIGN_UP]: { status: 201, body: accountTokenResponse },
+      "GET /api/v1/accounts/me": { status: 200, body: instructorAccountView },
+      "GET /api/v1/packs": packListReply([]),
+    });
+    const { router } = renderApp("/login");
+
+    await createAccountWith("new.teacher@aku.edu", "correct-horse-battery");
+
+    expect(await screen.findByRole("heading", { name: "Game setup" })).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/setup");
+    expect(requests[0]).toMatchObject({
+      method: "POST",
+      path: "/api/v1/accounts/sign-up",
+      body: { email: "new.teacher@aku.edu", password: "correct-horse-battery" },
+    });
+    expect(requests[0]!.headers.authorization).toBeUndefined();
+    expect(JSON.parse(localStorage.getItem(ACCOUNT_KEY) ?? "null")).toEqual(accountTokenResponse);
   });
 
   it("password of 9 characters: says it is too short, focuses Password and sends no request", async () => {
