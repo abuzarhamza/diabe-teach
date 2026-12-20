@@ -11,6 +11,7 @@ import {
   verifyProblem,
 } from "../../domain/sign-up-code.ts";
 import { ErrorBanner } from "../shared/ErrorBanner.tsx";
+import { useHumanCheck } from "../shared/human-check.tsx";
 import { useResendSignUpCode, useVerifySignUp } from "./account-hooks.ts";
 
 // The email Create account carried here in the navigation state, or "" when the screen was opened directly.
@@ -32,6 +33,8 @@ export function VerifyEmailPage() {
   const focusedOnOpenRef = useRef(false);
   // A refusal found before anything is sent; server refusals come from the mutations.
   const [localProblem, setLocalProblem] = useState<SignUpCodeErrorView | null>(null);
+  // The bot check guards Send the code again only (it sends an email); the code itself needs none.
+  const humanCheck = useHumanCheck();
 
   function focusField(field: SignUpCodeField | null) {
     if (field === "email")
@@ -84,7 +87,14 @@ export function VerifyEmailPage() {
 
   function handleResend() {
     const email = emailValue();
-    attempt(resendProblem(email), () => resend.mutate(email));
+    const problem = resendProblem(email) ?? (humanCheck.problem
+      ? { sentence: humanCheck.problem, focusField: null }
+      : null);
+    attempt(problem, () => {
+      resend.mutate({ email, humanCheckToken: humanCheck.token });
+      // A token works once: ask the widget for a new one for the next send.
+      humanCheck.reset();
+    });
   }
 
   // The cursor starts in Code when the email is known, otherwise in Email (once, when the form first renders).
@@ -145,6 +155,7 @@ export function VerifyEmailPage() {
             />
             <span className="note" id="verify-code-hint">8 letters and numbers. Check your spam folder if it has not arrived.</span>
           </div>
+          {humanCheck.widget}
           <div className="row">
             <button className="btn primary" type="submit" disabled={isPending}>Create my account</button>
             <button className="btn" type="button" disabled={isPending} onClick={handleResend}>Send the code again</button>
