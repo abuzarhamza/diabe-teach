@@ -4,8 +4,11 @@ import type { McpServerDependencies } from "../mcp-server.types.js";
 import type { McpToolExecutor } from "../mcp-tool-executor.js";
 import { z } from "zod";
 import { GetCurrentInstructorAccountUseCase } from "../../../../application/use-cases/get-current-instructor-account.use-case.js";
+import { ResendSignUpCodeUseCase } from "../../../../application/use-cases/resend-sign-up-code.use-case.js";
 import { SignInInstructorUseCase } from "../../../../application/use-cases/sign-in-instructor.use-case.js";
-import { SignUpInstructorUseCase } from "../../../../application/use-cases/sign-up-instructor.use-case.js";
+import { SignUpWithoutVerificationUseCase } from "../../../../application/use-cases/sign-up-without-verification.use-case.js";
+import { StartSignUpUseCase } from "../../../../application/use-cases/start-sign-up.use-case.js";
+import { VerifySignUpUseCase } from "../../../../application/use-cases/verify-sign-up.use-case.js";
 
 export function registerAccountTools(
   server: McpServer,
@@ -13,11 +16,41 @@ export function registerAccountTools(
   auth: McpAuthResolver,
   executor: McpToolExecutor,
 ): void {
-  const signUpUseCase = new SignUpInstructorUseCase({
+  const signUpWithoutVerificationUseCase = deps.signUpEmailVerification === "off"
+    ? new SignUpWithoutVerificationUseCase({
+        accountRepo: deps.accountRepo,
+        passwordHasher: deps.passwordHasher,
+        accountTokenSigner: deps.accountTokenSigner,
+        idGenerator: deps.idGenerator,
+        clock: deps.clock,
+      })
+    : undefined;
+
+  const signUpUseCase = new StartSignUpUseCase({
     accountRepo: deps.accountRepo,
+    pendingSignUpRepo: deps.pendingSignUpRepo,
     passwordHasher: deps.passwordHasher,
+    signUpCodeSource: deps.signUpCodeSource,
+    signUpCodeCipher: deps.signUpCodeCipher,
+    emailSender: deps.emailSender,
+    signUpCodeEmailTemplate: deps.signUpCodeEmailTemplate,
+    clock: deps.clock,
+  });
+
+  const verifySignUpUseCase = new VerifySignUpUseCase({
+    accountRepo: deps.accountRepo,
+    pendingSignUpRepo: deps.pendingSignUpRepo,
+    signUpCodeCipher: deps.signUpCodeCipher,
     accountTokenSigner: deps.accountTokenSigner,
     idGenerator: deps.idGenerator,
+    clock: deps.clock,
+  });
+
+  const resendSignUpCodeUseCase = new ResendSignUpCodeUseCase({
+    pendingSignUpRepo: deps.pendingSignUpRepo,
+    signUpCodeCipher: deps.signUpCodeCipher,
+    emailSender: deps.emailSender,
+    signUpCodeEmailTemplate: deps.signUpCodeEmailTemplate,
     clock: deps.clock,
   });
 
@@ -35,8 +68,8 @@ export function registerAccountTools(
   server.registerTool(
     "sign_up_instructor",
     {
-      title: "Sign Up Instructor Account",
-      description: "Register a new Instructor Account with email and password (minimum 10 characters) and return a 12-hour Account Token.",
+      title: "Start an Instructor Account Sign-up",
+      description: "Create an Instructor Account (password minimum 10 characters). Two answers, depending on the server's SIGN_UP_EMAIL_VERIFICATION setting: with verification on (the default) it emails an 8-character code and answers { status: \"code-sent\", resendAfterSec }, with no account or Account Token yet, so ask for the code and confirm it with verify_sign_up; EMAIL_NOT_SENT (503) when the email cannot be sent: the sign-up waits, so try resend_sign_up_code later. With verification off it creates the account at once and answers { accountId, email, accountToken, expiresAt } with a 12-hour Account Token, and no code is needed. EMAIL_ALREADY_REGISTERED when the email already has an account.",
       inputSchema: z.object({
         email: z.string().describe("Instructor email address (trimmed and lower-cased)."),
         password: z.string().describe("Password (minimum 10 characters)."),
@@ -53,7 +86,46 @@ export function registerAccountTools(
       run: async () => {
         const body = { email: args.email, password: args.password };
         executor.validateRequestBody("signUpInstructor", body);
+        if (signUpWithoutVerificationUseCase) {
+          const created = await signUpWithoutVerificationUseCase.execute(body, executor.logger);
+          return {
+            accountId: created.accountId,
+            email: created.email,
+            accountToken: created.accountToken,
+            expiresAt: created.expiresAt,
+          };
+        }
         const result = await signUpUseCase.execute(body, executor.logger);
+        return {
+          status: result.status,
+          resendAfterSec: result.resendAfterSec,
+        };
+      },
+    }),
+  );
+
+  server.registerTool(
+    "verify_sign_up",
+    {
+      title: "Verify an Instructor Account Sign-up",
+      description: "Confirm the 8-character code emailed by sign_up_instructor: creates the Instructor Account and returns a 12-hour Account Token. A wrong code answers SIGN_UP_CODE_WRONG with triesLeft.",
+      inputSchema: z.object({
+        email: z.string().describe("The email the sign-up was started with."),
+        code: z.string().describe("The 8-character code from the email (letters and digits); case, spaces and dashes are ignored."),
+      }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
+    },
+    async args => executor.execute({
+      toolName: "verify_sign_up",
+      run: async () => {
+        const body = { email: args.email, code: args.code };
+        executor.validateRequestBody("verifySignUp", body);
+        const result = await verifySignUpUseCase.execute(body, executor.logger);
         return {
           accountId: result.accountId,
           email: result.email,
@@ -62,6 +134,35 @@ export function registerAccountTools(
         };
       },
       extractResultIds: result => ({ accountId: result.accountId }),
+    }),
+  );
+
+  server.registerTool(
+    "resend_sign_up_code",
+    {
+      title: "Send the Sign-up Code Again",
+      description: "Email the same 8-character code of a waiting sign-up again. At most once a minute and five times an hour: RESEND_TOO_SOON gives retryAfterSec. SIGN_UP_NOT_FOUND when no sign-up waits (never started, expired or ended). EMAIL_NOT_SENT (503) when the email cannot be sent; the failed try does not count toward the limit.",
+      inputSchema: z.object({
+        email: z.string().describe("The email the sign-up was started with."),
+      }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
+    },
+    async args => executor.execute({
+      toolName: "resend_sign_up_code",
+      run: async () => {
+        const body = { email: args.email };
+        executor.validateRequestBody("resendSignUpCode", body);
+        const result = await resendSignUpCodeUseCase.execute(body, executor.logger);
+        return {
+          status: result.status,
+          resendAfterSec: result.resendAfterSec,
+        };
+      },
     }),
   );
 

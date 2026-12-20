@@ -5,7 +5,7 @@ description: "Launch, health-check and drive the diabe-teach HTTP API (Netlify F
 
 # Verify the diabe-teach API
 
-diabe-teach is a concept-chaining classroom game. The surface a user touches is the **HTTP API**: 24 routes, one Netlify Functions v2 file per route in `netlify/functions/<route>.ts`, each with its own `config.path` and `method`. The contract is `docs/api/openapi.yaml`, but the code is what runs; where they disagree, trust the response and note the mismatch. `web/` is only an empty Vite scaffold as of `37e2b89`, so there is no UI to drive yet. Terms such as Game Session, Concept Chain and Instructor Final Ruling are defined in `GLOSSARY.md`.
+diabe-teach is a concept-chaining classroom game. The surface a user touches is the **HTTP API**: as of `6a93e4e`, 26 `/api/v1` routes plus `GET /api/health`, one Netlify Functions v2 file per route in `netlify/functions/<route>.ts`, each with its own `config.path` and `method`. (`netlify/functions/` also holds `/mcp`, which this skill does not cover, and the daily scheduled `delete-expired-sign-ups`, which has no route.) The contract is `docs/api/openapi.yaml`, but the code is what runs; where they disagree, trust the response and note the mismatch. `web/` now holds a React client (served by `npm run dev:local:web`, which turns the API key off), but this skill drives only the API. Terms such as Game Session, Concept Chain and Instructor Final Ruling are defined in `GLOSSARY.md`.
 
 Every helper lives in `.agents/skills/verify-diabe-teach-api/scripts/`. Run them from the repo root. Below, `vapi` is shorthand for `node --import tsx .agents/skills/verify-diabe-teach-api/scripts/vapi.ts`. Define it as a function at the start of every shell call, because shell state does not persist between calls. A function works in both bash and zsh, but `V="node …"; $V` does not work in zsh, which doesn't word-split variables.
 
@@ -63,13 +63,14 @@ There are three ways to drive the API, in order of preference.
    - `{{var}}` in the path or body is replaced from `<run-dir>/vars.json`. `--save accountToken=accountToken` stores a response field there, and `--auth accountToken` sends `Authorization: Bearer <that value>`. `vapi vars` lists the saved names.
    - `--expect-field accountId={{accountId}}` compares a response field (as a string) with a literal or a saved var. Use it to prove that a later read shows what an earlier write did.
    - The command exits 1 when an expectation fails. Its output is `PASS|FAIL <status> <METHOD> <path> -> <evidence file>` followed by the redacted body.
+   - `vapi outbox <feature> <label> <email> [--expect-count N] [--expect-sign-up-code CODE]` checks an email side effect (sign-up, resend) without printing the email: it reads `.netlify/dev-outbox.jsonl`, counts the emails to that address since this run's launch (the file outlives launches), and saves an evidence file with the last one's `sentAt`, subject and sign-up code. Never `cat` the outbox.
    - Pass `--json` for every POST that has a body, even an empty `'{}'`. The body is sent with `Content-Type: application/json`. `--bru-body docs/api/bruno/<folder>/<request>.bru` reuses that Bruno request's `body:json` block (its `{{vars}}` are filled the same way), so long bodies such as a pack definition don't have to be pasted. `vapi set name=value` puts a literal value into vars, for example `vapi set customPackId=endocrine-intro`.
 2. **`vapi bruno <feature> <folder>`** runs one folder of the Bruno collection (`docs/api/bruno/01-Health` … `06-Assessments-Survey-and-Lifecycle`) against the running server and saves Bruno's JSON report, with the key and tokens redacted, as `<run-dir>/<feature>/bruno-<folder>.json`. It only covers the happy path, and its pre-request scripts advance phases or create new sessions behind your back. Use it as a smoke check, not as proof of a sub-feature. `npm run test:bruno` runs the whole collection but saves no evidence.
 3. **BDD** (`npm run test:bdd <feature>`, with features in `tests/integration/features/`) is the regression suite. It needs the same server. Run one feature per run, and never in the middle of a verification run.
 
 **Auth model (ADR-0007).** Every `/api/v1/*` call needs `x-api-key`, which `vapi` adds for you. There are two kinds of bearer token, and a route that wants one refuses the other with `401 UNAUTHORIZED_TOKEN`:
 
-- **Account Token** (teacher): returned by sign-up and sign-in. Needed for `/accounts/me`, pack validate/register/archive/unarchive, and creating a `classroom` or `study-rct` session.
+- **Account Token** (teacher): returned by sign-up verify (`POST /accounts/sign-up/verify`) and by sign-in. Sign-up itself answers `202 { status: "code-sent" }` with no token (ADR-0011): it emails an 8-character code, which under netlify dev is always `88888888` and lands in `.netlify/dev-outbox.jsonl` instead of being sent. So "sign up a teacher" is two calls: sign-up `--expect 202`, then verify with `{"email","code":"88888888"}` `--expect 201 --save accountToken=accountToken`. (A server run with `SIGN_UP_EMAIL_VERIFICATION=off` answers `201` with the token at sign-up; `launch.sh` leaves it on.) Needed for `/accounts/me`, pack validate/register/archive/unarchive, and creating a `classroom` or `study-rct` session.
 - **Capability Token** (per session): `instructorToken`, returned by create-session, and `participantToken`, returned by join (or by a `solo` create). Needed for every `/api/v1/sessions/:sessionId/*` route.
 
 **Routes** (the method and path come from each function's `config`):
@@ -77,7 +78,7 @@ There are three ways to drive the API, in order of preference.
 | Feature | Method and path |
 |---|---|
 | health | `GET /api/health` (no key needed) |
-| accounts | `POST /api/v1/accounts/sign-up`, `POST /api/v1/accounts/sign-in`, `GET /api/v1/accounts/me` |
+| accounts | `POST /api/v1/accounts/sign-up`, `POST /api/v1/accounts/sign-up/verify`, `POST /api/v1/accounts/sign-up/resend`, `POST /api/v1/accounts/sign-in`, `GET /api/v1/accounts/me` |
 | packs | `GET /api/v1/packs[?includeArchived=true]`, `GET /api/v1/packs/:packId`, `GET /api/v1/packs/:packId/versions/:version`, `POST /api/v1/packs/validate`, `POST /api/v1/packs`, `POST /api/v1/packs/:packId/archive`, `POST /api/v1/packs/:packId/unarchive` |
 | sessions | `POST /api/v1/sessions`, `POST /api/v1/sessions/join`, `GET /api/v1/sessions/:sessionId`, `POST /api/v1/sessions/:sessionId/phase`, `POST /api/v1/sessions/:sessionId/phase/extend`, `POST /api/v1/sessions/:sessionId/leave`, `POST /api/v1/sessions/:sessionId/end` |
 | chains | `POST` and `GET /api/v1/sessions/:sessionId/rounds/:roundNumber/chains`, `POST /api/v1/sessions/:sessionId/rounds/:roundNumber/chains/:chainId/adjudicate`, `GET /api/v1/sessions/:sessionId/rounds/:roundNumber/standings` |
@@ -94,6 +95,7 @@ Everything goes under `.verification/<run-id>/`. That folder is git-ignored, and
 | File | What it shows |
 |---|---|
 | `doctor.json` | instance identity: git HEAD, listener PIDs, statuses and checks |
+| `<feature>/NN-<label>.json` from `vapi outbox` | the emails netlify dev wrote to the dev outbox for one recipient since launch: count, last `sentAt`, subject and sign-up code (never the body) |
 | `<feature>/NN-<label>.json` | one request and response: method, URL, headers with the key and bearer value replaced by the var name, body, status, response body, expectations, `PASS`/`FAIL` verdict |
 | `<feature>/bruno-<folder>.json` | Bruno report, when you used `vapi bruno` |
 | `dev-local.stdout.log`, `dev-local.log` | the server's own log, with one pino line per request (copied at cleanup) |
@@ -124,7 +126,7 @@ If you are confirming by hand, `lsof -ti tcp:8888 -sTCP:LISTEN` printing nothing
 | Script | How to call it |
 |---|---|
 | `scripts/launch.sh` | `.agents/skills/verify-diabe-teach-api/scripts/launch.sh [run-id]` |
-| `scripts/vapi.ts` | `node --import tsx .agents/skills/verify-diabe-teach-api/scripts/vapi.ts init [run-id] \| doctor \| req … \| bruno <feature> <folder> \| set name=value \| vars` |
+| `scripts/vapi.ts` | `node --import tsx .agents/skills/verify-diabe-teach-api/scripts/vapi.ts init [run-id] \| doctor \| req … \| outbox <feature> <label> <email> [--expect-count N] [--expect-sign-up-code CODE] \| bruno <feature> <folder> \| set name=value \| vars` |
 | `scripts/cleanup.sh` | `.agents/skills/verify-diabe-teach-api/scripts/cleanup.sh` |
 
 `vapi.ts` is deliberately a thin wrapper over `fetch`. It exists so the API key never appears on a command line or in a transcript. For anything it can't do, reuse the Bruno collection rather than writing new tooling.

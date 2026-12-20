@@ -40,7 +40,7 @@ A signed-in teacher reaches the Pack Library from the TopBar's `Packs` link, cli
 Preconditions:
 
 - Baseline from [README](./README.md), and `vweb doctor` is healthy. `vapi` and `vweb` are not on PATH: run them from the repo root as `node --import tsx .agents/skills/verify-diabe-teach-api/scripts/vapi.ts …` and `node --import tsx .agents/skills/verify-diabe-teach-web/scripts/vweb.ts …` (see [README](./README.md#commands)).
-- A teacher account made through the API: `vapi req pack-editor setup-sign-up POST /api/v1/accounts/sign-up --json '{"email":"editor.teacher@example.edu","password":"correct horse battery"}' --expect 201`.
+- A teacher account made through the API: `vapi req pack-editor setup-sign-up POST /api/v1/accounts/sign-up --json '{"email":"editor.teacher@example.edu","password":"correct horse battery"}' --expect 202`, then confirm the emailed code (always `88888888` locally, see [Create a teacher account](./create-account.md)): `vapi req pack-editor setup-verify POST /api/v1/accounts/sign-up/verify --json '{"email":"editor.teacher@example.edu","code":"88888888"}' --expect 201`.
 - The word list below, typed as one value (10 words, a blank entry, a semicolon, a tab and "insulin" again):
   `Insulin, Glucagon, Beta cell, , Alpha cell; GLUT4<TAB>Glycogen, Liver, Muscle, Ketones, HbA1c, insulin`.
 

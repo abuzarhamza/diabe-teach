@@ -238,6 +238,28 @@ export async function signUpInstructor(body: { email?: string; password?: string
   return toApiGatewayResult(res);
 }
 
+/** POST /api/v1/accounts/sign-up/verify: the emailed code turns the sign-up into an account. */
+export async function verifySignUp(body: { email?: string; code?: string }) {
+  const res = await request(BASE_URL)
+    .post("/api/v1/accounts/sign-up/verify")
+    .set("Content-Type", "application/json")
+    .set("x-api-key", API_KEY)
+    .send(body);
+
+  return toApiGatewayResult(res);
+}
+
+/** POST /api/v1/accounts/sign-up/resend: emails the same sign-up code again. */
+export async function resendSignUpCode(body: { email?: string }) {
+  const res = await request(BASE_URL)
+    .post("/api/v1/accounts/sign-up/resend")
+    .set("Content-Type", "application/json")
+    .set("x-api-key", API_KEY)
+    .send(body);
+
+  return toApiGatewayResult(res);
+}
+
 export async function signInInstructor(body: { email?: string; password?: string }) {
   const res = await request(BASE_URL)
     .post("/api/v1/accounts/sign-in")

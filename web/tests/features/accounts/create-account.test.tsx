@@ -9,6 +9,11 @@ import { renderApp } from "../../support/render-app.tsx";
 const ACCOUNT_KEY = "cc-account-token-v1";
 const SIGN_UP = "POST /api/v1/accounts/sign-up";
 
+const codeSent: FakeReply = {
+  status: 202,
+  body: { status: "code-sent", resendAfterSec: 60 },
+};
+
 const accountTokenResponse = {
   accountId: "acc_02",
   email: "new.teacher@aku.edu",
@@ -44,7 +49,27 @@ describe("teacher Login screen: Create account (react-login-screen 03)", () => {
     expect(screen.getByLabelText("Password").getAttribute("aria-describedby")).toBe(hint.id);
   });
 
-  it("201 AccountTokenResponse: signs up with a trimmed email, stores the Account Token and lands on Game Setup", async () => {
+  it("202 code-sent: signs up with a trimmed email, stores no Account Token and opens \"Enter your code\"", async () => {
+    const requests = installFakeFetch({
+      [SIGN_UP]: codeSent,
+    });
+    const { router } = renderApp("/login");
+
+    await createAccountWith("  New.Teacher@AKU.edu ", "correct-horse-battery");
+
+    expect(await screen.findByRole("heading", { name: "Enter your code" })).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/verify-email");
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({
+      method: "POST",
+      path: "/api/v1/accounts/sign-up",
+      body: { email: "New.Teacher@AKU.edu", password: "correct-horse-battery" },
+    });
+    expect(requests[0]!.headers.authorization).toBeUndefined();
+    expect(localStorage.getItem(ACCOUNT_KEY)).toBeNull();
+  });
+
+  it("201 (verification off): stores the Account Token and lands on Game Setup without asking for a code", async () => {
     const requests = installFakeFetch({
       [SIGN_UP]: { status: 201, body: accountTokenResponse },
       "GET /api/v1/accounts/me": { status: 200, body: instructorAccountView },
@@ -52,15 +77,14 @@ describe("teacher Login screen: Create account (react-login-screen 03)", () => {
     });
     const { router } = renderApp("/login");
 
-    await createAccountWith("  New.Teacher@AKU.edu ", "correct-horse-battery");
+    await createAccountWith("new.teacher@aku.edu", "correct-horse-battery");
 
     expect(await screen.findByRole("heading", { name: "Game setup" })).toBeTruthy();
     expect(router.state.location.pathname).toBe("/setup");
-    // The sign-up comes first; Game Setup's guard then confirms the teacher (react-login-screen 05).
     expect(requests[0]).toMatchObject({
       method: "POST",
       path: "/api/v1/accounts/sign-up",
-      body: { email: "New.Teacher@AKU.edu", password: "correct-horse-battery" },
+      body: { email: "new.teacher@aku.edu", password: "correct-horse-battery" },
     });
     expect(requests[0]!.headers.authorization).toBeUndefined();
     expect(JSON.parse(localStorage.getItem(ACCOUNT_KEY) ?? "null")).toEqual(accountTokenResponse);
@@ -68,7 +92,7 @@ describe("teacher Login screen: Create account (react-login-screen 03)", () => {
 
   it("password of 9 characters: says it is too short, focuses Password and sends no request", async () => {
     const requests = installFakeFetch({
-      [SIGN_UP]: { status: 201, body: accountTokenResponse },
+      [SIGN_UP]: codeSent,
     });
     renderApp("/login");
 
@@ -82,7 +106,7 @@ describe("teacher Login screen: Create account (react-login-screen 03)", () => {
 
   it("email not shaped like an email: says so, focuses Email and sends no request", async () => {
     const requests = installFakeFetch({
-      [SIGN_UP]: { status: 201, body: accountTokenResponse },
+      [SIGN_UP]: codeSent,
     });
     renderApp("/login");
 
@@ -138,8 +162,6 @@ describe("teacher Login screen: Create account (react-login-screen 03)", () => {
       [SIGN_UP]: () => new Promise<FakeReply>((resolve) => {
         answer = resolve;
       }),
-      "GET /api/v1/accounts/me": { status: 200, body: instructorAccountView },
-      "GET /api/v1/packs": packListReply([]),
     });
     const { router } = renderApp("/login");
     const signIn = screen.getByRole("button", { name: "Sign in" });
@@ -150,8 +172,8 @@ describe("teacher Login screen: Create account (react-login-screen 03)", () => {
     await waitFor(() => expect(createAccount.hasAttribute("disabled")).toBe(true));
     expect(signIn.hasAttribute("disabled")).toBe(true);
 
-    answer({ status: 201, body: accountTokenResponse });
+    answer(codeSent);
 
-    await waitFor(() => expect(router.state.location.pathname).toBe("/setup"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/verify-email"));
   });
 });

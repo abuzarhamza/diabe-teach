@@ -9,6 +9,8 @@ const OPENAPI_PATH = join(REPO_ROOT, "docs/api/openapi.yaml");
 
 const OPERATION_ID_TO_MCP_TOOL: Readonly<Record<string, string>> = {
   signUpInstructor: "sign_up_instructor",
+  verifySignUp: "verify_sign_up",
+  resendSignUpCode: "resend_sign_up_code",
   signInInstructor: "sign_in_instructor",
   getCurrentInstructorAccount: "get_current_instructor_account",
   listCurriculumPacks: "list_curriculum_packs",
@@ -35,7 +37,7 @@ const OPERATION_ID_TO_MCP_TOOL: Readonly<Record<string, string>> = {
 };
 
 describe("mcp server contract parity with docs/api/openapi.yaml", () => {
-  it("exposes exactly 25 tools matching all 24 implemented OpenAPI operations plus check_api_health, excluding unimplemented SSE stream", async () => {
+  it("exposes exactly 27 tools matching all 26 implemented OpenAPI operations plus check_api_health, excluding the unimplemented SSE stream", async () => {
     const doc = parseYaml(readFileSync(OPENAPI_PATH, "utf8")) as {
       paths: Record<string, Record<string, { "operationId"?: string; "x-implemented"?: boolean }>>;
     };
@@ -56,7 +58,7 @@ describe("mcp server contract parity with docs/api/openapi.yaml", () => {
       }
     }
 
-    expect(implementedOps).toHaveLength(24);
+    expect(implementedOps).toHaveLength(26);
     expect(unimplementedOps).toEqual(["streamGameSessionEvents"]);
 
     const expectedTools = [
@@ -73,7 +75,7 @@ describe("mcp server contract parity with docs/api/openapi.yaml", () => {
       const { tools } = await harness.client.listTools();
       const registeredNames = tools.map(tool => tool.name).sort();
 
-      expect(registeredNames).toHaveLength(25);
+      expect(registeredNames).toHaveLength(27);
       expect(registeredNames).toEqual(expectedTools);
       expect(registeredNames.some(name => name.includes("stream"))).toBe(false);
 
@@ -82,6 +84,28 @@ describe("mcp server contract parity with docs/api/openapi.yaml", () => {
         expect(tool.annotations?.openWorldHint, `${tool.name} openWorldHint`).toBe(false);
         expect(tool.description?.trim().length ?? 0, `${tool.name} description`).toBeGreaterThan(10);
       }
+    }
+    finally {
+      await harness.close();
+    }
+  });
+
+  it("sign-up answers 201 (verification off) and 202 (verification on) in the contract, and sign_up_instructor describes both (sign-up-verification-switch 02)", async () => {
+    const doc = parseYaml(readFileSync(OPENAPI_PATH, "utf8")) as {
+      paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema?: { $ref?: string } }> }> }>>;
+    };
+    const signUp = doc.paths["/api/v1/accounts/sign-up"]!.post!.responses;
+    const verify = doc.paths["/api/v1/accounts/sign-up/verify"]!.post!.responses;
+
+    expect(Object.keys(signUp)).toEqual(expect.arrayContaining(["201", "202"]));
+    expect(signUp["201"]!.content!["application/json"]!.schema).toEqual(verify["201"]!.content!["application/json"]!.schema);
+
+    const harness = await createConnectedMcpHarness();
+    try {
+      const { tools } = await harness.client.listTools();
+      const description = tools.find(tool => tool.name === "sign_up_instructor")?.description ?? "";
+      expect(description).toContain("code-sent");
+      expect(description).toContain("accountToken");
     }
     finally {
       await harness.close();

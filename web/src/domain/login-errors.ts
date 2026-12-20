@@ -27,8 +27,16 @@ export const MIN_PASSWORD_LENGTH = 10;
 // The same shape the server checks (src/domain/instructor-account/account-email.ts).
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 
+// True when the trimmed email is shaped like x@y.z, the shape the server accepts.
+export function isEmailShaped(email: string): boolean {
+  return EMAIL_SHAPE.test(email.trim());
+}
+
+// The sentence for an email or code-send that failed at the email service (503 EMAIL_NOT_SENT).
+export const EMAIL_NOT_SENT_SENTENCE = "We couldn't send the email. Try again in a few minutes.";
+
 // The sentence for a field the sign-up rules refuse, whether found here or named by the server's details.field.
-const FIELD_SENTENCES: Record<LoginField, string> = {
+export const FIELD_SENTENCES: Record<LoginField, string> = {
   email: "Enter a valid email address, like name@school.org.",
   password: `Password too short: use at least ${MIN_PASSWORD_LENGTH} characters.`,
 };
@@ -69,6 +77,8 @@ export function loginErrorView(error: ApiRefusal): LoginErrorView {
         ? { sentence: FIELD_SENTENCES[field], focusField: field }
         : { sentence: error.message, focusField: null };
     }
+    case "EMAIL_NOT_SENT":
+      return { sentence: EMAIL_NOT_SENT_SENTENCE, focusField: null };
     case "NETWORK_ERROR":
       return { sentence: NETWORK_ERROR_SENTENCE, focusField: null };
     default:
@@ -88,7 +98,7 @@ export function signInCredentialsProblem(email: string, password: string): Login
 // Sign-up refuses locally what the API would refuse with 400 INVALID_REQUEST_BODY: an email not shaped like
 // x@y.z (after trimming) and a password under MIN_PASSWORD_LENGTH characters. The email is checked first.
 export function signUpCredentialsProblem(email: string, password: string): LoginErrorView | null {
-  if (!EMAIL_SHAPE.test(email.trim()))
+  if (!isEmailShaped(email))
     return { sentence: FIELD_SENTENCES.email, focusField: "email" };
   if (password.length < MIN_PASSWORD_LENGTH)
     return { sentence: FIELD_SENTENCES.password, focusField: "password" };

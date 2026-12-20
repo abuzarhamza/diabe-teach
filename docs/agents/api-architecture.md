@@ -4,7 +4,7 @@ How the backend is built **today**. Read this before designing, implementing or 
 
 Checked against the code at commit `b8ef47c` (2026-11-19; the last code change is `bcab708`, api-hardening 01). Source and tests win over this page: if they disagree, trust the code and fix this page.
 
-Decision records: ADR-0001 (subject-agnostic packs), ADR-0002 (hexagonal layers, Netlify, MongoDB), ADR-0004 (fail-closed bearer tokens, JWT), ADR-0005 (npm-first, middy), ADR-0006 (pack lifecycle), ADR-0007 (Instructor Accounts, Account Token, Pack Version pinning), ADR-0008 (Simple 3-layer DDD React + Vite frontend under `web/src/{domain,api,features}`), ADR-0009 (MCP inbound adapter), ADR-0010 (PostgreSQL adapter beside MongoDB, `DATABASE_PROVIDER`). ADR-0002 and ADR-0004 also describe an `OpenApiHttpApp` router and a single `api.ts` entrypoint that commit `3c5f131` removed; see the "Superseded in part" note at the top of each.
+Decision records: ADR-0001 (subject-agnostic packs), ADR-0002 (hexagonal layers, Netlify, MongoDB), ADR-0004 (fail-closed bearer tokens, JWT), ADR-0005 (npm-first, middy), ADR-0006 (pack lifecycle), ADR-0007 (Instructor Accounts, Account Token, Pack Version pinning), ADR-0008 (Simple 3-layer DDD React + Vite frontend under `web/src/{domain,api,features}`), ADR-0009 (MCP inbound adapter), ADR-0010 (PostgreSQL adapter beside MongoDB, `DATABASE_PROVIDER`), ADR-0011 (Instructor Accounts created only after an emailed code). ADR-0002 and ADR-0004 also describe an `OpenApiHttpApp` router and a single `api.ts` entrypoint that commit `3c5f131` removed; see the "Superseded in part" note at the top of each.
 
 **There is no central router.** There is no `OpenApiHttpApp`, no `openapi-backend`, no `src/adapters/inbound/http/create-app.ts`, no `netlify/functions/api.ts`, no `BaseHttpHandler`, and no SSE stream route. `docs/api/openapi.yaml` is the API contract, but nothing reads it at runtime.
 
@@ -18,12 +18,13 @@ src/
 │   ├── curriculum-pack/      CurriculumPack, PackId, DIABE_TEACH_PACK
 │   ├── game-session/         GameSession, ConceptChain, BoardDealer, RoomCode, SessionId
 │   ├── instructor-account/   InstructorAccount, AccountEmail, AccountPasswordPolicy
+│   ├── pending-sign-up/      PendingSignUp, SignUpCode (ADR-0011)
 │   └── errors/               domain-errors.ts (+ .types.ts)
 ├── application/
 │   ├── ports/
 │   │   ├── inbound/*.port.ts            use-case command/result contracts; HTTP routes and MCP tools call these
 │   │   └── outbound/*.port.ts           what outbound adapters implement (clock, tokens, logger, ...)
-│   │       └── persistence/*.port.ts    the three repositories (a mongo/ and a postgres/ implementation each)
+│   │       └── persistence/*.port.ts    the four repositories (a mongo/ and a postgres/ implementation each)
 │   ├── use-cases/*.use-case.ts
 │   ├── services/             SessionPackLoader, GameSessionUpdateRetrier, pack validator
 │   └── dtos/                 *.dto.ts contracts + projector classes (role-aware redaction)
@@ -36,6 +37,9 @@ src/
 │   └── outbound/             Mongo (mongoose) + in-memory repositories, token adapters,
 │       │                     clock, id/seed generators, argon2 hasher, YAML env loader,
 │       │                     PinoLogger + MongoCredentialStripper
+│       ├── email/            EmailSenderPort adapters: ResendEmailSender, OutboxEmailSender,
+│       │                     FakeEmailSender, UnconfiguredEmailSender (transactional-email);
+│       │                     ConceptChainSignUpCodeEmailTemplate (SignUpCodeEmailTemplatePort)
 │       └── postgres/         Drizzle schema.ts, Postgres*Repository, PostgresConnectionManager,
 │                             PostgresSystemPackSeeder, PostgresCredentialStripper (ADR-0010)
 drizzle/migrations/           SQL migrations generated from schema.ts (`npm run db:generate`), committed
@@ -44,6 +48,7 @@ netlify/functions/
 ├── packs/<route>.ts          Handler implementations for pack routes
 ├── sessions/<route>.ts       Handler implementations for session routes
 ├── accounts/<route>.ts       Handler implementations for account routes
+├── delete-expired-sign-ups.ts  Scheduled function (`config.schedule: "@daily"`, no path or method, so no HTTP route)
 └── health.ts                 GET /api/health (no middleware)
 ```
 
@@ -69,9 +74,9 @@ The composition roots are `src/app-runtime.ts`, the handler files under `netlify
 
 ## 2. Domain and application
 
-- **Aggregates**: `GameSession` (participants, rounds, chains, verdicts, assessments, survey, phase state machine, pinned `packVersion`), `CurriculumPack` (identified by `PackId` + `version`; system/archived flags, `createdBy`), `InstructorAccount` (email, password hash, sign-in lock).
+- **Aggregates**: `GameSession` (participants, rounds, chains, verdicts, assessments, survey, phase state machine, pinned `packVersion`), `CurriculumPack` (identified by `PackId` + `version`; system/archived flags, `createdBy`), `InstructorAccount` (email, password hash, sign-in lock), `PendingSignUp` (a sign-up waiting for its emailed 8-character code; ADR-0011).
 - Domain code returns values or throws `DomainError` subclasses (`src/domain/errors/domain-errors.ts`), never HTTP status codes.
-- **Outbound ports** (`src/application/ports/outbound/`; the three repositories in `outbound/persistence/`): `CurriculumPackRepositoryPort`, `GameSessionRepositoryPort`, `InstructorAccountRepositoryPort`, `CapabilityTokenPort` / `CapabilityTokenSignerPort`, `AccountTokenSignerPort` / `AccountTokenVerifierPort`, `PasswordHasherPort`, `ClockPort`, `WriteConflictBackoffPort`, `IdGeneratorPort`, `SeededRandomPort` / `BoardSeedGeneratorPort`, `LoggerPort`. There is no narrative-adjudicator or event-publisher port.
+- **Outbound ports** (`src/application/ports/outbound/`; the three repositories in `outbound/persistence/`): `CurriculumPackRepositoryPort`, `GameSessionRepositoryPort`, `InstructorAccountRepositoryPort`, `PendingSignUpRepositoryPort`, `SignUpCodeSourcePort` / `SignUpCodeCipherPort`, `EmailSenderPort`, `SignUpCodeEmailTemplatePort`, `CapabilityTokenPort` / `CapabilityTokenSignerPort`, `AccountTokenSignerPort` / `AccountTokenVerifierPort`, `PasswordHasherPort`, `ClockPort`, `WriteConflictBackoffPort`, `IdGeneratorPort`, `SeededRandomPort` / `BoardSeedGeneratorPort`, `LoggerPort`. There is no narrative-adjudicator or event-publisher port.
 - **Role-aware projection**: `curriculum-pack-projector.ts` and `public-session-state-projector.ts` strip answers (`correctIndex`, `explanation`) and private state unless the caller's token allows it. Never mutate the aggregate to hide fields.
 - **Pack Version pinning** (ADR-0007): sessions store `packVersion`; `SessionPackLoader` loads the pinned version and falls back to the latest one for old sessions.
 
@@ -101,32 +106,35 @@ Every `/api/v1` route uses this one middy chain. `before` steps run in this orde
    - `BearerAuth` (the default) takes a **Capability Token** and sets `event.auth`;
    - `AccountAuth` takes an **Account Token** and sets `event.account`;
    - `BearerOrAccountAuth` (only the two pack reads) takes either kind, sets whichever verified, and refuses a token that verifies as neither; the use case decides what each caller sees (answer keys for an instructor or an Account Token);
-   - `none` (sign-up, sign-in) ignores the `Authorization` header.
+   - `none` (sign-up, sign-up verify, sign-up resend, sign-in) ignores the `Authorization` header.
 
    A token that is present but malformed, invalid, expired or of the wrong kind is a 401 (fail closed). With `tokenRequired: true`, a missing token is a 401 **before the body is read**.
 2. **`requestSizeLimitMiddleware`** (`request-size-limit.middleware.ts`): a raw body over 256 KB (`MAX_REQUEST_BODY_BYTES`, counted in bytes, not characters) is a 413 `PAYLOAD_TOO_LARGE`, before anything parses it. Auth runs first, so a caller without a required token still gets 401.
 3. **`jsonObjectBodyMiddleware`**: `@middy/http-json-body-parser`, then "must be a JSON object". Malformed JSON, a missing JSON content type, or an array/string/number/null body is a 400 `INVALID_REQUEST_BODY`. An empty body is left as `undefined`.
-4. **`domainErrorMiddleware`** (onError): maps each `DomainError` subclass to its status (400/401/403/404/409/413/422/423) with body `{ code, message, details? }` (`ApiErrorResponse`). **When you add a new `DomainError`, add it here**, or it falls through to 500.
+4. **`domainErrorMiddleware`** (onError): maps each `DomainError` subclass to its status (400/401/403/404/409/413/422/423/429/503; `EmailDeliveryFailedError` and its `EmailNotConfiguredError` → 503 `EMAIL_NOT_SENT`) with body `{ code, message, details? }` (`ApiErrorResponse`). **When you add a new `DomainError`, add it here**, or it falls through to 500.
 5. **`unexpectedErrorMiddleware`** (onError, last): any other error is a 500 `{ code: "INTERNAL_ERROR", message: "An unexpected error occurred." }`. The stack is only logged, never sent.
 
 ### Two token kinds (ADR-0007)
 
 - **Capability Token**: per Game Session (`role`, `sessionId`, `participantId`). Issued by create/join session. Used for everything inside a running game.
-- **Account Token**: an Instructor Account, valid 12 hours. Issued by sign-up/sign-in. Needed to start a classroom or study Game Session and for every pack write (validate, register, archive, unarchive).
+- **Account Token**: an Instructor Account, valid 12 hours. Issued by sign-up verify (`POST /api/v1/accounts/sign-up/verify`, ADR-0011) and sign-in; sign-up itself only emails a code. Needed to start a classroom or study Game Session and for every pack write (validate, register, archive, unarchive).
 - Both are HS256 JWTs signed with `jose` (`HmacCapabilityTokenAdapter`, `HmacAccountTokenAdapter`). They use separate secrets (`CAPABILITY_TOKEN_SECRET`, `ACCOUNT_TOKEN_SECRET`) and carry a `kind` claim (`src/adapters/outbound/token-kinds.ts`), so one kind is never accepted as the other. Without a secret, `AppRuntime` falls back to in-memory fake token adapters (local development only).
 
 ## 4. Composition root and persistence
 
 - `AppRuntime` (`src/app-runtime.ts`) is a static class:
-  - `loadEnvConfig` reads env vars, falling back to `.env.dev.yaml` through `EnvYamlConfigLoader`: `DATABASE_PROVIDER` (`database.provider`; `mongo` or `postgres`, default `mongo`), `DATABASE_URL` then `NETLIFY_DB_URL` (`postgres.url`; read only for `postgres`, required then), `MONGODB_URI`, `MONGODB_DB_NAME`, `CAPABILITY_TOKEN_SECRET`, `ACCOUNT_TOKEN_SECRET`, `API_KEY`, `LOG_LEVEL` (`logging.level`), `LOG_PRETTY` (`logging.pretty`);
-  - `buildProductionDependencies` wires the Mongo or the Postgres repositories (by `DATABASE_PROVIDER`), token adapters, clock, write-conflict backoff (`TimerWriteConflictBackoff`), seed/random, argon2 hasher, id generator and `PinoLogger` (`buildLogger`);
+  - `loadEnvConfig` reads env vars, falling back to `.env.dev.yaml` through `EnvYamlConfigLoader`: `DATABASE_PROVIDER` (`database.provider`; `mongo` or `postgres`, default `mongo`), `DATABASE_URL` then `NETLIFY_DB_URL` (`postgres.url`; read only for `postgres`, required then), `MONGODB_URI`, `MONGODB_DB_NAME`, `CAPABILITY_TOKEN_SECRET`, `ACCOUNT_TOKEN_SECRET`, `SIGN_UP_CODE_SECRET` (`auth.sign_up_code_secret`; under `netlify dev` a public dev-only value when unset, see §8), `API_KEY`, `LOG_LEVEL` (`logging.level`), `LOG_PRETTY` (`logging.pretty`), `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM`, `SIGN_UP_EMAIL_VERIFICATION` (env only, no YAML key);
+  - `buildProductionDependencies` wires the Mongo or the Postgres repositories (by `DATABASE_PROVIDER`), the sign-up code source (`CryptoSignUpCodeSource`) and cipher (`HmacAesSignUpCodeCipher`, or `UnconfiguredSignUpCodeCipher` without a secret), token adapters, clock, write-conflict backoff (`TimerWriteConflictBackoff`), seed/random, argon2 hasher, id generator, `PinoLogger` (`buildLogger`) and the `emailSender` (by `EMAIL_PROVIDER`, see below);
   - `getProductionDependencies` caches that wiring per warm container;
   - `setProductionDependencies` lets tests swap it.
 - Many `ProductionDependencies` fields are optional, and handlers force them with `!`. A missing dependency therefore fails at runtime, not at compile time (environment backlog, 2026-11-19).
 - Each store's adapter has its own folder: `src/adapters/outbound/mongo/` and `src/adapters/outbound/postgres/`. Store-neutral adapters (clock, tokens, logger, YAML config loader, in-memory repositories, `pack-version-order`) stay in `src/adapters/outbound/`.
 - MongoDB goes through mongoose (`src/adapters/outbound/mongo/*.schema.ts`), with `MongoConnectionManager` in `mongo/mongo-client-singleton.ts` caching the connection.
-- `DATABASE_PROVIDER` (`mongo` by default, or `postgres` with `DATABASE_URL` / `NETLIFY_DB_URL`) picks the store behind the three repositories; nothing else differs. With `postgres`, `AppRuntime` builds `Postgres*Repository` (one of each per runtime; no MongoDB connection) over `PostgresConnectionManager` (`src/adapters/outbound/postgres/`), which caches one Drizzle database and `pg` Pool per URL and is the one place the driver is chosen. Repositories take a function returning the current database, so they survive a pool being ended and reopened. Under `netlify dev` the pool has one connection, and `PostgresDevWorkerRelease` ends it after each invocation, like the Mongo release. `PostgresCredentialStripper` cleans logged errors, and `postgresUrl`, `databaseUrl` and `url` are redacted keys.
-- Postgres schema (ADR-0010): `src/adapters/outbound/postgres/schema.ts`, 22 tables, plain columns (no JSONB), `text` ids, `timestamptz`, enums for closed unions, a `position` column wherever list order is observable, `text[]` for short plain-string lists, `has_*` flags or a nullable count (`pack_versions.calibration_board_row_count`) for absent vs empty. Name every column explicitly in `snake_case`. Child tables cascade to their own aggregate's parent only; there are no foreign keys between sessions, packs and accounts. Lookups by a value containing a NUL byte return "not found" without querying (Postgres `text` rejects `\u0000`). Drizzle is pinned at `1.0.0-rc.6`; adapters take the generic `PostgresDatabase` type and use the query builder.
+- `DATABASE_PROVIDER` (`mongo` by default, or `postgres` with `DATABASE_URL` / `NETLIFY_DB_URL`) picks the store behind the four repositories (packs, sessions, accounts, Pending Sign-ups); nothing else differs. With `postgres`, `AppRuntime` builds `Postgres*Repository` (one of each per runtime; no MongoDB connection) over `PostgresConnectionManager` (`src/adapters/outbound/postgres/`), which caches one Drizzle database and `pg` Pool per URL and is the one place the driver is chosen. Repositories take a function returning the current database, so they survive a pool being ended and reopened. Under `netlify dev` the pool has one connection, and `PostgresDevWorkerRelease` ends it after each invocation, like the Mongo release. `PostgresCredentialStripper` cleans logged errors, and `postgresUrl`, `databaseUrl` and `url` are redacted keys.
+- Email: `EmailSenderPort.send({ to, subject, text, html })` (`src/application/ports/outbound/email-sender.port.ts`) returns `{ messageId }`; every failure rejects with `EmailDeliveryFailedError` (code `EMAIL_NOT_SENT`, `src/application/errors/email-errors.ts`). `AppRuntime` picks the sender: under `netlify dev` always `OutboxEmailSender`, which appends one JSON line per message to `.netlify/dev-outbox.jsonl` (git-ignored) and sends nothing (and there every sign-up code is `88888888`, `DEV_ONLY_SIGN_UP_CODE`, so a developer types it without opening the outbox; a deployed site always uses `CryptoSignUpCodeSource`); otherwise `EMAIL_PROVIDER=resend` builds `ResendEmailSender` (the `resend` package, 10 s timeout, logs only `messageId`, `outcome` and Resend's error name) and needs `RESEND_API_KEY` and `EMAIL_FROM`; no `EMAIL_PROVIDER` gives `UnconfiguredEmailSender`, whose sends reject with `EmailNotConfiguredError` (fail closed); sign-up and resend then answer 503 `EMAIL_NOT_SENT`, the same as a refused or timed-out send. An unknown provider, or `resend` without its settings, is a startup error. Tests use `FakeEmailSender` (in memory, `failing` toggle).
+- Pending Sign-ups (ADR-0011): `PendingSignUpRepositoryPort` (`findByEmail`, `create`, version-guarded `update`, `delete`, `deleteExpired(now)` returning the count) on in-memory, Mongo (`pending_sign_ups` collection, unique `email`, TTL index on `expiresAt` with `expireAfterSeconds: 0`) and Postgres (`pending_sign_ups` table, `email` primary key, `sent_at timestamptz[]`, index on `expires_at`). The code is stored only as an HMAC-SHA-256 (`SIGN_UP_CODE_SECRET`, constant-time compare) and an AES-256-GCM ciphertext (key from the same secret via HKDF).
+- **Daily cleanup of expired sign-ups**: `netlify/functions/delete-expired-sign-ups.ts` is a Netlify scheduled function (`config = { schedule: "@daily" }`, midnight UTC; Netlify posts it a `{ next_run }` body it ignores). It has no `path`, so it is never an HTTP route, and it is not wrapped by `wrapLambdaHandler` (no middy chain, no API key); `tests/adapters/netlify-toml-redirects.test.ts` names it as the only scheduled function and checks it declares no path or method. It runs `DeleteExpiredSignUpsUseCase` through `AppRuntime` (so on the store `DATABASE_PROVIDER` picks), which calls `deleteExpired(clock.now())` to delete every Pending Sign-up whose `expiresAt` (30 days after it started) has passed, then runs `AppRuntime.invocationOptions.afterInvocation` to release dev connections. It logs only `"expired sign-ups deleted"` with `count`, never an email. On MongoDB the TTL index also deletes expired documents by itself (MongoDB's TTL monitor runs about once a minute), so the function mostly finds nothing there; PostgreSQL has no TTL and relies on the function. Code paths treat an expired Pending Sign-up as gone either way (`isOver(now)`), so a sign-up between expiry and the next cleanup sees "not found". The in-memory test MongoDB runs with `ttlMonitorEnabled=false`, because tests pin time with fixed clocks. Under `netlify dev` the function is not run on its schedule; invoke it with `netlify functions:invoke delete-expired-sign-ups`.
+- Postgres schema (ADR-0010): `src/adapters/outbound/postgres/schema.ts`, 23 tables, plain columns (no JSONB), `text` ids, `timestamptz`, enums for closed unions, a `position` column wherever list order is observable, `text[]` for short plain-string lists, `has_*` flags or a nullable count (`pack_versions.calibration_board_row_count`) for absent vs empty. Name every column explicitly in `snake_case`. Child tables cascade to their own aggregate's parent only; there are no foreign keys between sessions, packs and accounts. Lookups by a value containing a NUL byte return "not found" without querying (Postgres `text` rejects `\u0000`). Drizzle is pinned at `1.0.0-rc.6`; adapters take the generic `PostgresDatabase` type and use the query builder.
 - Changing the Postgres schema: edit `schema.ts`, run `npm run db:generate -- --name <what>` (needs no database), and commit the new folder in `drizzle/migrations/`. `npm run db:migrate` (`scripts/migrate-postgres.ts`) applies that folder and adds the System Pack to the Postgres at `DATABASE_URL_UNPOOLED` or `DATABASE_URL` (read from `.env.local` when present); it is idempotent and never prints the connection string.
 - Neon: the repo is linked to a Neon project (`neon.ts`, `@neon/config`, `@neon/env`; `.neon` and `.env.local` are git-ignored). `neon checkout <branch>` swaps `.env.local` to that branch's credentials; new branches expire after 7 days (`neon.ts`). To run the app on Neon locally: `npm run db:migrate`, then `netlify dev` with `.env.local` loaded and `DATABASE_PROVIDER=postgres`. Tests and `dev:local:postgres` apply the folder with Drizzle's migrator. The deployed build step (`drizzle-kit migrate` only when `DATABASE_PROVIDER=postgres`) and the deployed driver are postgres-adapter tickets 08 and 01, not built yet: until then Postgres runs locally and in tests only.
 - Postgres sessions save in one transaction whose first statement is the version-guarded header `UPDATE`, then write only the rows that changed since load. The baseline is a per-repository-instance `WeakMap`, which is why `AppRuntime` builds one repository of each kind per runtime; a session with no baseline is rewritten whole.
@@ -150,8 +158,8 @@ Every `/api/v1` route uses this one middy chain. `before` steps run in this orde
 ## 6. Test seams
 
 - **Handler tests** (`tests/functions/*.test.ts`, vitest): import `create<Route>Handler` from `netlify/functions/<area>/<route>.js`, pass in-memory repositories and token adapters, and call `handler(event, {})` with a Lambda-style event (`pathParameters`, `headers`, `body` as a string). They need no network and no Netlify CLI. `tests/functions/support/signed-in-teacher.ts` gives you an Account Token. `tests/middy-middlewares.test.ts` and `tests/functions/bad-request-body.test.ts` cover the shared chain.
-- **Repository contract suites** (`tests/adapters/*.contract.test.ts`): one suite runs against the in-memory, the Mongo and the Postgres adapter (in-memory MongoDB via `tests/integration/support/mongo-test-server.ts`; in-memory Postgres via `tests/integration/support/postgres-test-server.ts`, migrations applied, tables truncated between tests). Postgres-only behaviour (unique-violation mapping, rows written by a diff save, System Pack seeding) is tested through the repository in `tests/adapters/postgres-*.test.ts`. They cover curriculum packs, game sessions and instructor accounts.
-- **Real Postgres (opt-in)**: the Postgres registrations above run on Netlify's in-memory Postgres (`tests/integration/support/postgres-test-server.ts`), which is one session shared by every connection, so concurrent writers never contend for a row lock there. `npm run test:postgres:real` (sets `POSTGRES_REAL_TEST=1`; needs Docker running) reruns the instructor account contract and the classroom stampede (`tests/chaos/real-postgres-stampede.test.ts`) against a throwaway `postgres` container started by `@testcontainers/postgresql` on a random port with a per-run random password, then removes it. Without the flag those cases are skipped. Details in `tests/integration/support/real-postgres-test-server.ts`.
+- **Repository contract suites** (`tests/adapters/*.contract.test.ts`): one suite runs against the in-memory, the Mongo and the Postgres adapter (in-memory MongoDB via `tests/integration/support/mongo-test-server.ts`; in-memory Postgres via `tests/integration/support/postgres-test-server.ts`, migrations applied, tables truncated between tests). Postgres-only behaviour (unique-violation mapping, rows written by a diff save, System Pack seeding) is tested through the repository in `tests/adapters/postgres-*.test.ts`. They cover curriculum packs, game sessions, instructor accounts and Pending Sign-ups.
+- **Real Postgres (opt-in)**: the Postgres registrations above run on Netlify's in-memory Postgres (`tests/integration/support/postgres-test-server.ts`), which is one session shared by every connection, so concurrent writers never contend for a row lock there. `npm run test:postgres:real` (sets `POSTGRES_REAL_TEST=1`; needs Docker running) reruns the instructor account and Pending Sign-up contracts and the classroom stampede (`tests/chaos/real-postgres-stampede.test.ts`) against a throwaway `postgres` container started by `@testcontainers/postgresql` on a random port with a per-run random password, then removes it. Without the flag those cases are skipped. Details in `tests/integration/support/real-postgres-test-server.ts`.
 - **Domain tests** (`tests/domain/`): pure aggregate behaviour.
 - **BDD** (`tests/integration/features/*.feature`, cucumber): real HTTP against a running dev server (`http://localhost:8888`, or `NETLIFY_DEV_URL`).
 
@@ -190,12 +198,24 @@ See `.scratch/structured-logging/spec.md` and the research note `.scratch/resear
 | Variable | YAML key (`.env.dev.yaml`) | Allowed values | Defaults | Notes |
 |---|---|---|---|---|
 | `LOG_LEVEL` | `logging.level` | `trace`, `debug`, `info`, `warn`, `error`, `fatal`, `silent` | Deployed: `info`<br>`netlify dev` (`NETLIFY_DEV=true`): `debug`<br>Vitest (`tests/support/vitest-setup.ts`) & BDD runner (`scripts/run-bdd-sequential.ts`): `silent` | Env var wins over `.env.dev.yaml`. Any unknown value falls back to `info` and writes one `warn` line (`"LOG_LEVEL is not a known level; using info"` with `{ invalidLogLevel, logLevel: "info" }`). `netlify.toml` sets no `LOG_LEVEL`, keeping the deployed default at `info`. |
+| `EMAIL_PROVIDER` | none | `resend` | Deployed: unset, so sends fail closed with `EmailNotConfiguredError`<br>`netlify dev`: ignored, the outbox `.netlify/dev-outbox.jsonl` is always used | Any other value is a startup error. A new provider is one adapter in `src/adapters/outbound/email/` plus one case in `AppRuntime`. |
+| `RESEND_API_KEY` | none | Resend API key (secret) | none | Required when `EMAIL_PROVIDER=resend`. Set it in Netlify's environment, never in the repo. |
+| `EMAIL_FROM` | none | e.g. `Concept Chain <no-reply@your-domain>` | none | Required when `EMAIL_PROVIDER=resend`; the domain must be verified in Resend. |
+| `SIGN_UP_CODE_SECRET` | `auth.sign_up_code_secret` | any non-empty string (secret; `openssl rand -base64 48`) | Deployed: unset, so sign-up and verify answer 500 (fail closed)<br>`netlify dev`: a public dev-only value (`DEV_ONLY_SIGN_UP_CODE_SECRET`) when unset | Scrambles sign-up codes (ADR-0011). Losing or changing it only invalidates unfinished sign-ups. Set it in Netlify's environment, never in the repo. |
+| `SIGN_UP_EMAIL_VERIFICATION` | none | `on`, `off` | `on` (deployed and `netlify dev`) | `on`: sign-up emails a code and answers 202 (ADR-0011). `off`: sign-up creates the Instructor Account at once and answers 201 with the Account Token; no email, no Pending Sign-up, verify and resend answer 404, and neither `SIGN_UP_CODE_SECRET` nor `EMAIL_PROVIDER` is needed. Trimmed, any case; any other value is a startup error. Accounts made while it is `off` are not email-verified. |
+| `SITE_URL` | none | e.g. `https://your-domain` | Netlify's `URL`; `netlify dev`: `http://localhost:8888` | The sign-up email's "Enter your code" button links to its `/verify-email`; with no address the email has no button. |
 | `LOG_PRETTY` | `logging.pretty` | `true`, `false` | `netlify dev` (`NETLIFY_DEV=true`): `true`<br>Everywhere else: `false` | Guarded by `NETLIFY_DEV === "true"` (same pattern as `DEV_DISABLE_API_KEY`). Outside `netlify dev`, `LOG_PRETTY` and `logging.pretty` are ignored so deployed functions always emit single-line JSON. Use `LOG_PRETTY=false npm run dev:local` to emit raw JSON locally, or `LOG_LEVEL=silent npm run dev:local` for quiet server logs during BDD runs. |
+
+### Test the sign-up email with Resend
+
+- `RESEND_API_KEY=... EMAIL_FROM="Concept Chain <onboarding@resend.dev>" npm run email:test-sign-up-code -- --to you@example.com` renders the default sign-up code email with a sample code and sends it through `ResendEmailSender` (`scripts/send-test-sign-up-code-email.ts`). It reads `RESEND_API_KEY`, `EMAIL_FROM` and the optional `SITE_URL` from the shell only (no env file) and prints the recipient and the message id, never the key.
+- Without `--to` it sends to `delivered@resend.dev`, Resend's test address, which accepts the message and discards it.
+- Before the domain is verified, `EMAIL_FROM` can be `Concept Chain <onboarding@resend.dev>`. That shared sender only delivers to the Resend account owner's own address. Production needs a verified domain (`.scratch/transactional-email/issues/02`).
 
 ### Never-log rule and redaction safety net
 
 - **Call-site rule:** log identifiers (`sessionId`, `packId`, `accountId`, `participantId`, `chainId`, `roundNumber`) and outcomes (`status`, `errorCode`, `durationMs`, `mode`, `from`, `to`, `approved`, `decision`) only. **Never** pass `event`, `headers`, request or response `body`, whole domain objects, Capability Tokens, Account Tokens, `Authorization` headers, passwords, password hashes, teacher emails, learner display names, chain narratives, or MongoDB or Postgres connection strings.
-- **Pino `redact` backstop:** `PinoLogger` configures `redact: { paths: REDACT_PATHS, remove: true }` across 14 sensitive key names (`authorization`, `token`, `accountToken`, `instructorToken`, `participantToken`, `password`, `passwordHash`, `email`, `body`, `mongodbUri`, `uri`, `postgresUrl`, `databaseUrl`, `url`) at depths 0, 1 and 2 (`key`, `*.key`, `*.*.key` — 42 paths total, including `headers.authorization` and `req.headers.authorization`). This is a safety net for accidental nesting up to two objects deep, not permission to log raw objects.
+- **Pino `redact` backstop:** `PinoLogger` configures `redact: { paths: REDACT_PATHS, remove: true }` across 16 sensitive key names (`authorization`, `token`, `accountToken`, `instructorToken`, `participantToken`, `password`, `passwordHash`, `email`, `body`, `mongodbUri`, `uri`, `postgresUrl`, `databaseUrl`, `url`, `text`, `html`) at depths 0, 1 and 2 (`key`, `*.key`, `*.*.key`, including `headers.authorization` and `req.headers.authorization`), plus an email message's `to` at depths 1 and 2 only (`*.to`, `*.*.to`; a top-level `to` is the target phase of `"session phase changed"`) — 50 paths total. This is a safety net for accidental nesting up to two objects deep, not permission to log raw objects.
 - **MongoDB credential stripping:** `MongoCredentialStripper.strip(text)` (`src/adapters/outbound/mongo/mongo-credential-stripper.ts`) replaces `mongodb(+srv)://<userinfo>@` with `mongodb(+srv)://<redacted>@` in error messages and stacks inside `PinoLogger`'s `err` serializer before any error is written. `PostgresCredentialStripper` (`src/adapters/outbound/postgres/`) then removes `postgres(ql)://user[:password]@` the same way, keeping the host.
 
 ### Event catalogue (Ticket 06)
@@ -207,10 +227,13 @@ Every line below is emitted through the request's child logger, so it also carri
 | Area | `msg` | Fields |
 |---|---|---|
 | HTTP wrapper | `"request completed"` | `status`, `durationMs`, optional `errorCode` (`5xx` logs at `error`) |
-| Accounts | `"instructor signed up"` | `accountId` |
+| Accounts | `"sign-up code sent"` | `messageId` |
+| Accounts | `"sign-up verified"` | `accountId` |
+| Accounts | `"instructor account created"` | `accountId`, `verification` (`"email-code"` or `"off"`) |
 | Accounts | `"instructor signed in"` | `accountId` |
 | Accounts | `"sign-in wrong password"` | `accountId`, `failedCount` |
 | Accounts | `"instructor account locked"` | `accountId`, `lockedUntil` |
+| Accounts | `"expired sign-ups deleted"` (daily scheduled function) | `count` |
 | Packs | `"pack registered"` | `packId`, `version`, `accountId` |
 | Packs | `"pack archived"` / `"pack unarchived"` | `packId`, `accountId` |
 | Sessions | `"session created"` | `sessionId`, `mode`, `packId`, `packVersion` |
@@ -223,6 +246,7 @@ Every line below is emitted through the request's child logger, so it also carri
 | Chains | `"chain instructor ruling"` | `sessionId`, `chainId`, `approved` |
 | Assessments | `"assessment submitted"` | `sessionId`, `participantId`, `stage` |
 | Survey | `"survey submitted"` | `sessionId`, `participantId` |
+| Email | `"email sent"` (`ResendEmailSender`) | `messageId`, `outcome` |
 
 **`debug` — diagnostics (on in `netlify dev`, off by default when deployed)**
 
@@ -245,6 +269,8 @@ Every line below is emitted through the request's child logger, so it also carri
 | Accounts | `"sign-in refused: account locked"` | `accountId`, `lockedUntil` |
 | URL vs params | `"route parameters from URL and context.params disagree; using the URL"` | `pathname` |
 | Config | `"LOG_LEVEL is not a known level; using info"` | `invalidLogLevel`, `logLevel` |
+| Accounts | `"sign-up code not sent"` | `errorCode` (`EMAIL_NOT_SENT`); sign-up and resend then answer 503 |
+| Email | `"email not sent"` (`ResendEmailSender`) | `outcome`, `providerError` (Resend's error name, `timeout` or `request_failed`) |
 
 ### Querying JSON logs with `netlify logs` and `jq`
 
@@ -268,7 +294,7 @@ A Git-tracked **Bruno** collection lives under `docs/api/bruno/` (with standalon
 - **Collection structure (`docs/api/bruno/`):**
   - `bruno.json` and `collection.bru` (sets shared `x-api-key: {{apiKey}}` and `Accept: application/json` headers and overview docs).
   - `environments/Local Dev.bru` (`baseUrl: http://localhost:8888`, `apiKey: dev-local-api-key`) and `environments/Netlify Production.bru` (`baseUrl: https://diabe-teach.netlify.app` with sensitive keys in `vars:secret`).
-  - Numbered domain folders `01-Health` through `06-Assessments-Survey-and-Lifecycle` covering all 25 implemented REST endpoints (`GET /api/health` + all 24 `/api/v1/*` routes).
+  - Numbered domain folders `01-Health` through `06-Assessments-Survey-and-Lifecycle` covering all 26 implemented REST endpoints (`GET /api/health` + all 25 `/api/v1/*` routes). Sign-up's code comes by email: under `netlify dev` every code is `88888888` (`DEV_ONLY_SIGN_UP_CODE`, still written to `.netlify/dev-outbox.jsonl`), the Local Dev default for `{{signUpCode}}` before **Verify Sign-up**.
   - `script:post-response` hooks automatically save `accountToken`, `accountId`, `sessionId`, `roomCode`, `instructorToken`, `participantId`, `participantToken`, and `chainId` into environment variables so requests chain top-to-bottom without copy-pasting.
 - **Generating standalone HTML documentation:**
   ```bash
@@ -280,7 +306,7 @@ A Git-tracked **Bruno** collection lives under `docs/api/bruno/` (with standalon
 
 ## 10. Model Context Protocol (MCP) Inbound Adapter (ADR-0009)
 
-All 25 implemented endpoints (the 24 implemented `/api/v1/*` OpenAPI operations plus `GET /api/health`) are also exposed as MCP tools via a second Hexagonal inbound adapter (`src/adapters/inbound/mcp/`), using the official TypeScript SDK v2 (`@modelcontextprotocol/server`) and `zod`:
+All 26 implemented endpoints (the 25 implemented `/api/v1/*` OpenAPI operations plus `GET /api/health`) are also exposed as MCP tools via a second Hexagonal inbound adapter (`src/adapters/inbound/mcp/`), using the official TypeScript SDK v2 (`@modelcontextprotocol/server`) and `zod`:
 
 - **Hexagonal placement (`src/adapters/inbound/mcp/`):**
   - `create-mcp-server.ts` wires 6 domain tool modules (`health`, `account`, `pack`, `session`, `chain`, `assessment-analytics`) onto `McpServer`.
@@ -291,7 +317,7 @@ All 25 implemented endpoints (the 24 implemented `/api/v1/*` OpenAPI operations 
 - **Dual transport entrypoints:**
   - **Remote stateless Streamable HTTP (`netlify/functions/mcp.ts` at `POST /mcp`):** Uses `WebStandardStreamableHTTPServerTransport` (`sessionIdGenerator: undefined`, `enableJsonResponse: true`), enforces `x-api-key`, rejects non-`POST` requests with `405`, and releases `netlify dev` MongoDB worker threads in `finally`.
   - **Local `stdio` CLI (`scripts/mcp-stdio.ts` / `npm run mcp:stdio`):** Connects `StdioServerTransport` with `AppRuntime.buildProductionDependencies(env, { loggerDestination: process.stderr })` so Pino logs never corrupt JSON-RPC framing on `stdout`.
-- **Parity & verification:** `tests/contracts/mcp-openapi-parity.test.ts` guards 1-to-1 coverage against `docs/api/openapi.yaml` (all 24 implemented operations + `check_api_health`, excluding `streamGameSessionEvents`), and `tests/adapters/mcp-server-*.test.ts` + `tests/functions/mcp.test.ts` verify all 25 tools via `InMemoryTransport` and Web `Request`/`Response`.
+- **Parity & verification:** `tests/contracts/mcp-openapi-parity.test.ts` guards 1-to-1 coverage against `docs/api/openapi.yaml` (all 26 implemented operations + `check_api_health`, excluding the `x-implemented: false` operation `streamGameSessionEvents`), and `tests/adapters/mcp-server-*.test.ts` + `tests/functions/mcp.test.ts` verify all 27 tools (sign-up is `sign_up_instructor`, optionally `resend_sign_up_code`, then `verify_sign_up`) via `InMemoryTransport` and Web `Request`/`Response`.
 
 
 

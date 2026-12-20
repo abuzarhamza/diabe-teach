@@ -12,6 +12,7 @@
  *   node --import tsx .agents/skills/verify-diabe-teach-api/scripts/vapi.ts init [run-id]
  *   node --import tsx .agents/skills/verify-diabe-teach-api/scripts/vapi.ts doctor
  *   node --import tsx .agents/skills/verify-diabe-teach-api/scripts/vapi.ts req <feature> <label> <METHOD> <path> [options]
+ *   node --import tsx .agents/skills/verify-diabe-teach-api/scripts/vapi.ts outbox <feature> <label> <email> [--expect-count N] [--expect-sign-up-code CODE]
  *   node --import tsx .agents/skills/verify-diabe-teach-api/scripts/vapi.ts bruno <feature> <bruno-folder>
  *   node --import tsx .agents/skills/verify-diabe-teach-api/scripts/vapi.ts set name=value
  *   node --import tsx .agents/skills/verify-diabe-teach-api/scripts/vapi.ts vars
@@ -28,6 +29,11 @@
  *                         (`{{var}}` allowed; repeatable)
  *   --save name=dot.path  store a response field in vars (repeatable)
  *
+ * outbox: reads `.netlify/dev-outbox.jsonl` (where netlify dev appends every
+ * email instead of sending it) and records, for one recipient, how many emails
+ * this run's server wrote and the last one's sentAt, subject and sign-up code.
+ * Bodies and links are never copied into evidence.
+ *
  * Evidence goes to `.verification/<run-id>/<feature>/NN-<label>.json`
  * (git-ignored, never deleted by cleanup). Token values and the API key are
  * redacted in evidence; the live values stay in `<run-dir>/vars.json`, which
@@ -35,7 +41,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -46,6 +52,7 @@ const BASE_URL = process.env.VERIFY_BASE_URL || "http://localhost:8888";
 const VERIFY_ROOT = join(REPO_ROOT, ".verification");
 const CURRENT_FILE = join(VERIFY_ROOT, "CURRENT");
 const DEV_LOG = join(REPO_ROOT, ".netlify/dev-local.log");
+const DEV_OUTBOX = join(REPO_ROOT, ".netlify/dev-outbox.jsonl");
 
 process.chdir(REPO_ROOT);
 
@@ -360,6 +367,59 @@ function bruno(args: string[]): void {
   process.exitCode = exitCode;
 }
 
+/**
+ * The side effect of a sign-up or resend: the emails written to the dev outbox
+ * for one recipient since this run's server started (the outbox file outlives
+ * launches, so older lines are ignored; the start is `dev-local.pid`'s mtime).
+ */
+function outbox(args: string[]): void {
+  const [feature, label, rawEmail, ...rest] = args;
+  if (!feature || !label || !rawEmail) {
+    throw new Error("usage: outbox <feature> <label> <email> [--expect-count N] [--expect-sign-up-code CODE]");
+  }
+  const options = parseOptions(rest);
+  const to = rawEmail.trim().toLowerCase();
+  const pidFile = join(runDir(), "dev-local.pid");
+  const since = existsSync(pidFile) ? statSync(pidFile).mtime.toISOString() : null;
+  const lines = existsSync(DEV_OUTBOX) ? readFileSync(DEV_OUTBOX, "utf8").split("\n").filter(line => line.trim()) : [];
+  const messages = lines
+    .map(line => JSON.parse(line) as { to: string; sentAt: string; subject: string; text: string })
+    .filter(message => message.to === to && (since === null || message.sentAt >= since));
+  const last = messages.at(-1);
+  const code = last ? /sign-up code is ([A-Z0-9]{8})\b/.exec(last.text)?.[1] ?? null : null;
+
+  const failures: string[] = [];
+  const expectCount = options.get("--expect-count")?.[0];
+  if (expectCount !== undefined && Number(expectCount) !== messages.length) {
+    failures.push(`expected ${expectCount} email(s) to ${to}, found ${messages.length}`);
+  }
+  const expectSignUpCode = options.get("--expect-sign-up-code")?.[0];
+  if (expectSignUpCode !== undefined && code !== expectSignUpCode) {
+    failures.push(`expected the last email's sign-up code ${expectSignUpCode}, got ${String(code)}`);
+  }
+  const evidence = {
+    feature,
+    label,
+    at: new Date().toISOString(),
+    outbox: ".netlify/dev-outbox.jsonl",
+    to,
+    since,
+    count: messages.length,
+    last: last ? { sentAt: last.sentAt, subject: last.subject, signUpCode: code } : null,
+    expectations: { count: expectCount ?? null, signUpCode: expectSignUpCode ?? null },
+    verdict: failures.length === 0 ? "PASS" : "FAIL",
+    failures,
+  };
+  const file = nextEvidencePath(feature, label);
+  writeFileSync(file, `${JSON.stringify(evidence, null, 2)}\n`);
+  console.log(`${evidence.verdict} outbox ${to}: ${messages.length} email(s) -> ${file.replace(`${REPO_ROOT}/`, "")}`);
+  console.log(JSON.stringify(evidence.last));
+  for (const failure of failures) {
+    console.log(`  ${failure}`);
+  }
+  process.exitCode = failures.length === 0 ? 0 : 1;
+}
+
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
   switch (command) {
@@ -372,6 +432,9 @@ async function main(): Promise<void> {
     case "req":
       await req(args);
       break;
+    case "outbox":
+      outbox(args);
+      break;
     case "bruno":
       bruno(args);
       break;
@@ -382,7 +445,7 @@ async function main(): Promise<void> {
       console.log(Object.keys(loadVars()).join("\n"));
       break;
     default:
-      console.error("usage: vapi.ts init [run-id] | doctor | req <feature> <label> <METHOD> <path> [options] | bruno <feature> <folder> | set name=value | vars");
+      console.error("usage: vapi.ts init [run-id] | doctor | req <feature> <label> <METHOD> <path> [options] | outbox <feature> <label> <email> [options] | bruno <feature> <folder> | set name=value | vars");
       process.exitCode = 2;
   }
 }

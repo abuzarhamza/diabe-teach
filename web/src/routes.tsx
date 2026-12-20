@@ -1,6 +1,7 @@
 import type { RouteObject } from "react-router";
 import { Navigate } from "react-router";
 import { LoginPage } from "./features/accounts/LoginPage.tsx";
+import { VerifyEmailPage } from "./features/accounts/VerifyEmailPage.tsx";
 import { GameSetupPage } from "./features/game-session/GameSetupPage.tsx";
 import { SessionShellPage } from "./features/game-session/SessionShellPage.tsx";
 import { PackDetailPage } from "./features/packs/PackDetailPage.tsx";
@@ -11,6 +12,8 @@ import { TeacherRoute } from "./features/shared/TeacherRoute.tsx";
 
 export const routes: RouteObject[] = [
   { path: "/login", element: <LoginPage /> },
+  // "Enter your code": confirms the emailed sign-up code (ADR-0011). Public: no account exists yet.
+  { path: "/verify-email", element: <VerifyEmailPage /> },
   // In-game screens use the tab's Capability Token seat (session-seat-store.ts), not the Account Token.
   { path: "/sessions/:sessionId", element: <SessionShellPage /> },
   // Teacher-only screens: signed-out teachers are sent to /login with the reason.

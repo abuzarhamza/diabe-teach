@@ -5,19 +5,26 @@ import type { LoggerPort } from "../outbound/logger.port.js";
 import type { PasswordHasherPort } from "../outbound/password-hasher.port.js";
 import type { InstructorAccountRepositoryPort } from "../outbound/persistence/instructor-account-repository.port.js";
 
-export interface SignUpInstructorCommand {
+/**
+ * SIGN_UP_EMAIL_VERIFICATION: `on` (the default) emails a code before the
+ * account exists (ADR-0011); `off` creates the account at sign-up.
+ */
+export type SignUpEmailVerification = "on" | "off";
+
+export interface SignUpWithoutVerificationCommand {
   readonly email: unknown;
   readonly password: unknown;
 }
 
-export interface SignUpInstructorResult {
+/** The new Instructor Account, signed in (the same shape as verify's). */
+export interface SignUpWithoutVerificationResult {
   readonly accountId: string;
   readonly email: string;
   readonly accountToken: string;
   readonly expiresAt: Date;
 }
 
-export interface SignUpInstructorDependencies {
+export interface SignUpWithoutVerificationDependencies {
   readonly accountRepo: InstructorAccountRepositoryPort;
   readonly passwordHasher: PasswordHasherPort;
   readonly accountTokenSigner: AccountTokenSignerPort;
@@ -25,6 +32,9 @@ export interface SignUpInstructorDependencies {
   readonly clock: ClockPort;
 }
 
-export interface SignUpInstructorUseCasePort {
-  execute: (command: SignUpInstructorCommand, logger?: LoggerPort) => Promise<SignUpInstructorResult>;
+export interface SignUpWithoutVerificationUseCasePort {
+  execute: (
+    command: SignUpWithoutVerificationCommand,
+    logger?: LoggerPort,
+  ) => Promise<SignUpWithoutVerificationResult>;
 }

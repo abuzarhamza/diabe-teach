@@ -11,6 +11,9 @@ export async function startMongoTestServer(): Promise<string> {
   mongoServer = await MongoMemoryServer.create({
     instance: {
       dbName: "diabe-teach-test",
+      // Tests pin time with fixed clocks; the TTL monitor uses the real clock
+      // and would delete fixed-date documents (Pending Sign-ups) mid-test.
+      args: ["--setParameter", "ttlMonitorEnabled=false"],
     },
   });
 

@@ -20,7 +20,7 @@ A teacher who opens a teacher-only screen (`/setup`, `/packs`, `/packs/new`, `/p
 Preconditions:
 
 - Baseline from [README](./README.md), and `cc-account-token-v1` is absent.
-- For `redirect-expired` and `redirect-not-accepted`, a teacher signed in through the `/login` form (`vapi req signed-out-redirect setup-sign-up POST /api/v1/accounts/sign-up --json '{"email":"guard.teacher@example.edu","password":"correct horse battery"}' --expect 201`, then sign in in the browser).
+- For `redirect-expired` and `redirect-not-accepted`, a teacher signed in through the `/login` form (`vapi req signed-out-redirect setup-sign-up POST /api/v1/accounts/sign-up --json '{"email":"guard.teacher@example.edu","password":"correct horse battery"}' --expect 202`, then confirm the emailed code (always `88888888` locally, see [Create a teacher account](./create-account.md)): `vapi req signed-out-redirect setup-verify POST /api/v1/accounts/sign-up/verify --json '{"email":"guard.teacher@example.edu","code":"88888888"}' --expect 201`, then sign in in the browser).
 
 Steps:
 

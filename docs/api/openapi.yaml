@@ -34,13 +34,24 @@ paths:
     post:
       operationId: signUpInstructor
       tags: [Accounts]
-      summary: Create an Instructor Account with an email and a password, and sign it in
+      summary: Sign up (emails an 8-character code, or creates the account when verification is off)
       description: >-
-        Anyone with an email can sign up: no verification email and no
-        university check in the proof-of-concept phase. The email is trimmed
-        and lower-cased before it is stored, and must be unique. The password
-        must be at least 10 characters; it is stored only as an argon2id hash.
-        Any `Authorization` header is ignored.
+        Stores a Pending Sign-up (the email, an argon2id hash of the password
+        and a scrambled 8-character code) and emails the code. No Instructor
+        Account exists and no Account Token is issued until the code is
+        confirmed with `POST /api/v1/accounts/sign-up/verify`. The code works
+        until it is used, for up to 30 days. Signing up again with the same
+        email while a Pending Sign-up exists replaces the password, keeps the
+        same code and the same 30-day expiry, and re-sends the code when the
+        re-send limit allows (at most one email a minute and five an hour per
+        email); otherwise it answers 202 without sending. The email is
+        trimmed and lower-cased; the password must be at least 10
+        characters. Any `Authorization` header is ignored. The server setting
+        `SIGN_UP_EMAIL_VERIFICATION` picks the answer: `on` (the default)
+        answers 202 as above; `off` creates the Instructor Account at once,
+        sends no email, stores no Pending Sign-up and answers 201 with the
+        account and an Account Token (the same body as verify's 201). With
+        verification off, verify and resend answer 404 SIGN_UP_NOT_FOUND.
       security:
         - ApiKeyAuth: []
       requestBody:
@@ -51,11 +62,22 @@ paths:
               $ref: "#/components/schemas/AccountCredentialsRequest"
       responses:
         "201":
-          description: Instructor Account created and signed in
+          description: >-
+            SIGN_UP_EMAIL_VERIFICATION is off: the Instructor Account is
+            created and signed in at once. No email is sent.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/AccountTokenResponse"
+        "202":
+          description: >-
+            SIGN_UP_EMAIL_VERIFICATION is on (the default): Pending Sign-up
+            stored and the code emailed (or already emailed less than a minute
+            ago). No Account Token yet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignUpCodeSentResponse"
         "400":
           description: >-
             INVALID_REQUEST_BODY. The body is not a JSON object, the email is
@@ -77,11 +99,136 @@ paths:
         "409":
           description: >-
             EMAIL_ALREADY_REGISTERED. An Instructor Account already has this
-            email, compared after trimming and lower-casing.
+            email, compared after trimming and lower-casing. No email is sent.
+            Or CONCURRENT_UPDATE_CONFLICT: another request for the same email
+            changed its Pending Sign-up at the same moment; nothing was
+            emailed, safe to retry.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          $ref: "#/components/responses/EmailNotSentError"
+
+  /api/v1/accounts/sign-up/verify:
+    post:
+      operationId: verifySignUp
+      tags: [Accounts]
+      summary: Confirm the emailed code, create the Instructor Account and sign it in
+      description: >-
+        The right code turns the Pending Sign-up into the Instructor Account
+        (with the password chosen at sign-up), deletes the Pending Sign-up and
+        returns a 12-hour Account Token, the same response sign-in gives. A
+        wrong code counts one try; the fifth wrong code ends the Pending
+        Sign-up, and the teacher starts again with sign-up. The email is
+        trimmed and lower-cased; spaces and dashes in the code are ignored.
+        Any `Authorization` header is ignored.
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignUpVerifyRequest"
+      responses:
+        "201":
+          description: Instructor Account created and signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountTokenResponse"
+        "400":
+          description: >-
+            INVALID_REQUEST_BODY (the body is not a JSON object, or the email
+            or code is missing or malformed; `details.field` names the field),
+            or SIGN_UP_CODE_WRONG (the code does not match; `details.triesLeft`
+            is how many tries remain, from 4 down to 1). The fifth wrong code
+            answers 404 instead.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "413":
+          $ref: "#/components/responses/PayloadTooLargeError"
+        "401":
+          description: UNAUTHORIZED_TOKEN. Missing or invalid x-api-key header.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          $ref: "#/components/responses/SignUpNotFoundError"
+        "409":
+          description: >-
+            EMAIL_ALREADY_REGISTERED. An Instructor Account was created for
+            this email in the meantime; the Pending Sign-up is deleted. Or
+            CONCURRENT_UPDATE_CONFLICT: another verify for the same email was
+            checked at the same moment; this code was not counted or used,
+            safe to retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+
+  /api/v1/accounts/sign-up/resend:
+    post:
+      operationId: resendSignUpCode
+      tags: [Accounts]
+      summary: Email the same sign-up code again
+      description: >-
+        Re-sends the same 8-character code of the Pending Sign-up for this email.
+        At most one email a minute and five an hour per email, to protect the
+        email quota. The 30-day expiry does not change. Any `Authorization`
+        header is ignored. An expired or ended Pending Sign-up answers 404
+        and nothing is sent.
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignUpResendRequest"
+      responses:
+        "202":
+          description: >-
+            The same code emailed again. `resendAfterSec` is how long until it
+            may be sent again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignUpCodeSentResponse"
+        "400":
+          description: >-
+            INVALID_REQUEST_BODY. The body is not a JSON object, or the email
+            is missing or not shaped like an email. `details.field` names the
+            field.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "413":
+          $ref: "#/components/responses/PayloadTooLargeError"
+        "401":
+          description: UNAUTHORIZED_TOKEN. Missing or invalid x-api-key header.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          $ref: "#/components/responses/SignUpNotFoundError"
+        "429":
+          description: >-
+            RESEND_TOO_SOON. The last email went out less than a minute ago,
+            or five went out in the last hour. `details.retryAfterSec` is how
+            many seconds to wait. Nothing is sent.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          $ref: "#/components/responses/EmailNotSentError"
 
   /api/v1/accounts/sign-in:
     post:
@@ -1525,6 +1672,28 @@ components:
         enum: [1, 2]
 
   responses:
+    EmailNotSentError:
+      description: >-
+        EMAIL_NOT_SENT. The email service refused or did not answer, so the
+        code was not emailed. The Pending Sign-up is kept (with the password
+        just sent) and the failed send does not count towards the one a
+        minute / five an hour limit; try `POST /api/v1/accounts/sign-up/resend`
+        in a few minutes. A deployed site with no email service configured
+        answers this same 503 (its message says email is not configured)
+        until an operator sets one up.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+    SignUpNotFoundError:
+      description: >-
+        SIGN_UP_NOT_FOUND. No Pending Sign-up for this email: it was never
+        started, it expired after 30 days, the code was already used, or five
+        wrong codes ended it. Start again with `POST /api/v1/accounts/sign-up`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
     BadRequestError:
       description: >-
         INVALID_REQUEST_BODY. The body is not valid JSON, was sent without
@@ -1634,6 +1803,10 @@ components:
         - PHASE_HAS_NO_TIMER
         - PARTICIPANT_HAS_LEFT
         - PAYLOAD_TOO_LARGE
+        - SIGN_UP_CODE_WRONG
+        - SIGN_UP_NOT_FOUND
+        - RESEND_TOO_SOON
+        - EMAIL_NOT_SENT
         - INTERNAL_ERROR
 
     ApiErrorResponse:
@@ -1661,6 +1834,44 @@ components:
           type: string
           minLength: 10
           maxLength: 1024
+
+    SignUpCodeSentResponse:
+      type: object
+      required: [status, resendAfterSec]
+      properties:
+        status:
+          type: string
+          enum: [code-sent]
+        resendAfterSec:
+          type: integer
+          minimum: 0
+          description: Seconds until `POST /api/v1/accounts/sign-up/resend` may send again.
+          example: 60
+
+    SignUpVerifyRequest:
+      type: object
+      required: [email, code]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          example: rahman.s@aku.edu
+        code:
+          type: string
+          description: The 8-character code from the email (capital letters and digits, never 0, O, 1 or I); case, spaces and dashes are ignored.
+          pattern: "^[A-Za-z0-9 -]{8,12}$"
+          example: "K7PM4RX9"
+
+    SignUpResendRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          example: rahman.s@aku.edu
 
     SignInRequest:
       type: object

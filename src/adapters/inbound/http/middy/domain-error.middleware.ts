@@ -1,5 +1,6 @@
 import type { MiddlewareObj } from "@middy/core";
 import type { RequestLogFields } from "../lambda-to-v2-wrapper.types.js";
+import { EmailDeliveryFailedError } from "../../../../application/errors/email-errors.js";
 import {
   AccountTemporarilyLockedError,
   AdjudicationLockedError,
@@ -19,6 +20,7 @@ import {
   InvalidCredentialsError,
   InvalidPhaseExtensionError,
   InvalidPhaseTransitionError,
+  InvalidSignUpCodeError,
   InvalidSurveyResponseError,
   InvalidTimerConfigError,
   MalformedRequestBodyError,
@@ -32,11 +34,15 @@ import {
   PackValidationFailedError,
   ParticipantHasLeftError,
   PayloadTooLargeError,
+  PendingSignUpChangedError,
   PhaseClosedForSubmissionsError,
   PhaseHasNoTimerError,
+  ResendTooSoonError,
   RoomCodeNotFoundError,
   SessionAlreadyCompletedError,
   SessionNotFoundError,
+  SignUpCodeWrongError,
+  SignUpNotFoundError,
   SoloSessionNotJoinableError,
   SurveyAlreadySubmittedError,
   SurveyCommentsTooLongError,
@@ -74,6 +80,8 @@ export function domainErrorMiddleware(): MiddlewareObj<any, any> {
           || error instanceof MalformedRequestBodyError
           || error instanceof InvalidAccountEmailError
           || error instanceof InvalidAccountPasswordError
+          || error instanceof InvalidSignUpCodeError
+          || error instanceof SignUpCodeWrongError
         ) {
           statusCode = 400;
         }
@@ -81,6 +89,7 @@ export function domainErrorMiddleware(): MiddlewareObj<any, any> {
           error instanceof PackNotFoundError
           || error instanceof SessionNotFoundError
           || error instanceof RoomCodeNotFoundError
+          || error instanceof SignUpNotFoundError
         ) {
           statusCode = 404;
         }
@@ -99,6 +108,7 @@ export function domainErrorMiddleware(): MiddlewareObj<any, any> {
           || error instanceof SessionAlreadyCompletedError
           || error instanceof PhaseHasNoTimerError
           || error instanceof SoloSessionNotJoinableError
+          || error instanceof PendingSignUpChangedError
         ) {
           statusCode = 409;
         }
@@ -115,6 +125,14 @@ export function domainErrorMiddleware(): MiddlewareObj<any, any> {
         }
         else if (error instanceof AccountTemporarilyLockedError) {
           statusCode = 423;
+        }
+        else if (error instanceof ResendTooSoonError) {
+          statusCode = 429;
+        }
+        // The email service refused or timed out, or (EmailNotConfiguredError,
+        // a subclass) a deployed site has no email provider: retry later.
+        else if (error instanceof EmailDeliveryFailedError) {
+          statusCode = 503;
         }
         else if (error instanceof ChainNotFoundError) {
           statusCode = 404;

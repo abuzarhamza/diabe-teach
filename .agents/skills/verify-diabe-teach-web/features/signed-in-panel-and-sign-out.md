@@ -20,7 +20,7 @@ A signed-in teacher who opens `/login` sees a panel instead of the form: "Signed
 Preconditions:
 
 - Baseline from [README](./README.md).
-- An account exists: `vapi req signed-in-panel setup-sign-up POST /api/v1/accounts/sign-up --json '{"email":"panel.teacher@example.edu","password":"correct horse battery"}' --expect 201`. Sign in as that teacher in tab 1 through the `/login` form (a token made by `vapi` is not in the browser).
+- An account exists: `vapi req signed-in-panel setup-sign-up POST /api/v1/accounts/sign-up --json '{"email":"panel.teacher@example.edu","password":"correct horse battery"}' --expect 202`, then confirm the emailed code (always `88888888` locally, see [Create a teacher account](./create-account.md)): `vapi req signed-in-panel setup-verify POST /api/v1/accounts/sign-up/verify --json '{"email":"panel.teacher@example.edu","code":"88888888"}' --expect 201`. Sign in as that teacher in tab 1 through the `/login` form (a token made by `vapi` is not in the browser).
 
 Steps:
 

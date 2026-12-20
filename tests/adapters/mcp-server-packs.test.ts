@@ -4,6 +4,7 @@ import {
   createConnectedMcpHarness,
   createInMemoryMcpDependencies,
   parseToolJson,
+  signUpTeacherViaMcp,
 } from "./mcp-test-harness.js";
 
 function makeCustomPackPayload(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -81,12 +82,7 @@ describe("mcp server: shared Curriculum Pack library tools", () => {
     const harness = await createConnectedMcpHarness();
     try {
       // Sign up teacher for Account Token
-      const signUp = parseToolJson<{ accountToken: string }>(
-        await harness.client.callTool({
-          name: "sign_up_instructor",
-          arguments: { email: "author@aku.edu", password: "valid-password-123" },
-        }),
-      );
+      const signUp = await signUpTeacherViaMcp(harness.client, "author@aku.edu", "valid-password-123");
       const { accountToken } = signUp;
 
       // Anonymous validate & register are refused fail-closed

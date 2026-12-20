@@ -20,8 +20,9 @@ function credentialsFrom(form: HTMLFormElement): Credentials {
   };
 }
 
-// Teacher login (claudPoc/concept-chain/login.html): sign in to an Instructor Account, or create one
-// (sign-up signs the teacher in at once), then Game Setup.
+// Teacher login (claudPoc/concept-chain/login.html): sign in to an Instructor Account (then Game Setup),
+// or create one: Create account emails a code and opens "Enter your code" (/verify-email) with the email,
+// or, when the site runs with email verification off, signs the teacher in and opens Game Setup.
 // A teacher who is already signed in sees the signed-in panel instead of the form.
 // Below it, the learner's Quick Join (room code and name), which needs no account.
 export function LoginPage() {
@@ -48,7 +49,17 @@ export function LoginPage() {
   });
 
   const signUp = useCreateAccount({
-    onSuccess: () => navigate("/setup"),
+    onSuccess: (result, { email }) => {
+      if (result.kind === "signed-in") {
+        navigate("/setup");
+        return;
+      }
+      navigate("/verify-email", {
+        state: {
+          email: email.trim(),
+        },
+      });
+    },
     onError: error => focusField(loginErrorView(error).focusField),
   });
 
@@ -60,7 +71,7 @@ export function LoginPage() {
     : null);
 
   // Runs the pre-check, then sends with `send` (one mutation) after clearing every earlier refusal.
-  function attempt(credentials: Credentials, problem: LoginErrorView | null, send: typeof signIn) {
+  function attempt(credentials: Credentials, problem: LoginErrorView | null, send: { mutate: (credentials: Credentials) => void }) {
     setLocalProblem(problem);
     signIn.reset();
     signUp.reset();
@@ -143,6 +154,7 @@ export function LoginPage() {
                   <button className="btn" type="button" disabled={isPending} onClick={handleCreateAccount}>Create account</button>
                 </div>
                 <ErrorBanner sentence={shown?.sentence} error={localProblem ? null : serverError} />
+                <p className="foot"><Link to="/verify-email">Already have a code? Enter it</Link></p>
               </form>
             )}
 

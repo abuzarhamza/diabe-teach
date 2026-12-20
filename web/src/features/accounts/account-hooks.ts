@@ -1,8 +1,8 @@
 import type { StoredAccount } from "../../api/account-token-store.ts";
-import type { InstructorAccountView } from "../../api/accounts-api.ts";
+import type { InstructorAccountView, SignUpCodeSent, SignUpResult } from "../../api/accounts-api.ts";
 import type { ApiHttpError } from "../../api/http-client.ts";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { getCurrentAccount, signInInstructor, signUpInstructor } from "../../api/accounts-api.ts";
+import { getCurrentAccount, resendSignUpCode, signInInstructor, signUpInstructor, verifySignUp } from "../../api/accounts-api.ts";
 
 // The only accounts file that uses TanStack Query. Screens call these hooks by what they do;
 // each returns TanStack's result object: `mutate`, `isPending`, `error`, `data`, `reset`.
@@ -33,14 +33,39 @@ export function useSignIn({ onSuccess, onError }: SendCallbacks) {
   });
 }
 
-// Create an Instructor Account: POST /api/v1/accounts/sign-up. Signs the teacher in at once on success.
-export function useCreateAccount({ onSuccess, onError }: SendCallbacks) {
-  return useMutation<StoredAccount, ApiHttpError, Credentials>({
+// Create an Instructor Account: POST /api/v1/accounts/sign-up. Either emails a code (nobody signed in yet)
+// or, with verification off, creates the account and stores the Account Token.
+// `onSuccess` gets the result and the credentials sent, so the screen can open Game Setup or carry
+// the email to "Enter your code".
+export function useCreateAccount({ onSuccess, onError }: { onSuccess: (result: SignUpResult, credentials: Credentials) => void; onError: (error: ApiHttpError) => void }) {
+  return useMutation<SignUpResult, ApiHttpError, Credentials>({
     // The call `mutate(credentials)` makes.
     mutationFn: ({ email, password }) => signUpInstructor(email, password),
-    // Runs once the account exists and the teacher is signed in.
-    onSuccess,
+    // Runs once the API accepts the sign-up (code emailed, or account created).
+    onSuccess: (result, credentials) => onSuccess(result, credentials),
     // Runs once the API refuses it; `error` then holds the refusal for the screen.
+    onError,
+  });
+}
+
+export interface SignUpCodeEntry {
+  email: string;
+  code: string;
+}
+
+// Confirm the emailed code: POST /api/v1/accounts/sign-up/verify. Creates the account and stores the Account Token.
+export function useVerifySignUp({ onSuccess, onError }: SendCallbacks) {
+  return useMutation<StoredAccount, ApiHttpError, SignUpCodeEntry>({
+    mutationFn: ({ email, code }) => verifySignUp(email, code),
+    onSuccess,
+    onError,
+  });
+}
+
+// Email the same code again: POST /api/v1/accounts/sign-up/resend.
+export function useResendSignUpCode({ onError }: Pick<SendCallbacks, "onError">) {
+  return useMutation<SignUpCodeSent, ApiHttpError, string>({
+    mutationFn: email => resendSignUpCode(email),
     onError,
   });
 }

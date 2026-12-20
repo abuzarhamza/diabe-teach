@@ -1,9 +1,9 @@
 import type {
-  SignUpInstructorCommand,
-  SignUpInstructorDependencies,
-  SignUpInstructorResult,
-  SignUpInstructorUseCasePort,
-} from "../ports/inbound/sign-up-instructor.port.js";
+  SignUpWithoutVerificationCommand,
+  SignUpWithoutVerificationDependencies,
+  SignUpWithoutVerificationResult,
+  SignUpWithoutVerificationUseCasePort,
+} from "../ports/inbound/sign-up-without-verification.port.js";
 import type { AccountTokenSignerPort } from "../ports/outbound/account-token.port.js";
 import type { ClockPort } from "../ports/outbound/clock.port.js";
 import type { IdGeneratorPort } from "../ports/outbound/id-generator.port.js";
@@ -17,17 +17,17 @@ import { InstructorAccount } from "../../domain/instructor-account/instructor-ac
 import { SilentLogger } from "../services/silent-logger.js";
 
 /**
- * Creates an Instructor Account from an email and a password and signs the
- * teacher straight in. No verification email in the PoC.
+ * Sign-up with SIGN_UP_EMAIL_VERIFICATION=off: creates the Instructor Account
+ * at once and signs it in, as before ADR-0011. No email, no Pending Sign-up.
  */
-export class SignUpInstructorUseCase implements SignUpInstructorUseCasePort {
+export class SignUpWithoutVerificationUseCase implements SignUpWithoutVerificationUseCasePort {
   readonly #accountRepo: InstructorAccountRepositoryPort;
   readonly #passwordHasher: PasswordHasherPort;
   readonly #accountTokenSigner: AccountTokenSignerPort;
   readonly #idGenerator: IdGeneratorPort;
   readonly #clock: ClockPort;
 
-  public constructor(deps: SignUpInstructorDependencies) {
+  public constructor(deps: SignUpWithoutVerificationDependencies) {
     this.#accountRepo = deps.accountRepo;
     this.#passwordHasher = deps.passwordHasher;
     this.#accountTokenSigner = deps.accountTokenSigner;
@@ -36,9 +36,9 @@ export class SignUpInstructorUseCase implements SignUpInstructorUseCasePort {
   }
 
   public async execute(
-    command: SignUpInstructorCommand,
+    command: SignUpWithoutVerificationCommand,
     logger: LoggerPort = new SilentLogger(),
-  ): Promise<SignUpInstructorResult> {
+  ): Promise<SignUpWithoutVerificationResult> {
     const email = AccountEmail.parse(command.email);
     const password = AccountPasswordPolicy.accept(command.password);
 
@@ -56,7 +56,7 @@ export class SignUpInstructorUseCase implements SignUpInstructorUseCasePort {
       createdAt: now,
     });
     await this.#accountRepo.create(account);
-    logger.info({ accountId: account.accountId }, "instructor signed up");
+    logger.info({ accountId: account.accountId, verification: "off" }, "instructor account created");
 
     const issued = await this.#accountTokenSigner.signAccountToken(
       { accountId: account.accountId, email: account.email },

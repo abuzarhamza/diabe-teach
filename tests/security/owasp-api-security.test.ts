@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { createGetCurrentAccountHandler } from "../../netlify/functions/accounts/get-current-account.js";
 import { createSignInHandler } from "../../netlify/functions/accounts/sign-in.js";
 import { createSignUpHandler } from "../../netlify/functions/accounts/sign-up.js";
+import { createVerifySignUpHandler } from "../../netlify/functions/accounts/verify-sign-up.js";
 import { createAdjudicateChainHandler } from "../../netlify/functions/sessions/adjudicate-chain.js";
 import { createCreateSessionHandler } from "../../netlify/functions/sessions/create-session.js";
 import { createEndSessionHandler } from "../../netlify/functions/sessions/end-session.js";
@@ -24,12 +25,16 @@ import { createTransitionPhaseHandler } from "../../netlify/functions/sessions/t
 import { wrapLambdaHandler } from "../../src/adapters/inbound/http/lambda-to-v2-wrapper.js";
 import { Argon2PasswordHasher } from "../../src/adapters/outbound/argon2-password-hasher.js";
 import { CryptoBoardSeedGenerator } from "../../src/adapters/outbound/crypto-board-seed-generator.js";
+import { FakeEmailSender } from "../../src/adapters/outbound/email/fake-email-sender.js";
 import { FakeClock } from "../../src/adapters/outbound/fake-clock.js";
+import { FixedSignUpCodeSource } from "../../src/adapters/outbound/fixed-sign-up-code-source.js";
 import { HmacAccountTokenAdapter } from "../../src/adapters/outbound/hmac-account-token-adapter.js";
+import { HmacAesSignUpCodeCipher } from "../../src/adapters/outbound/hmac-aes-sign-up-code-cipher.js";
 import { HmacCapabilityTokenAdapter } from "../../src/adapters/outbound/hmac-capability-token-adapter.js";
 import { InMemoryCurriculumPackRepository } from "../../src/adapters/outbound/in-memory-curriculum-pack-repository.js";
 import { InMemoryGameSessionRepository } from "../../src/adapters/outbound/in-memory-game-session-repository.js";
 import { InMemoryInstructorAccountRepository } from "../../src/adapters/outbound/in-memory-instructor-account-repository.js";
+import { InMemoryPendingSignUpRepository } from "../../src/adapters/outbound/in-memory-pending-sign-up-repository.js";
 import { SeedrandomSeededRandom } from "../../src/adapters/outbound/seedrandom-seeded-random.js";
 import { DIABE_TEACH_PACK } from "../../src/domain/curriculum-pack/diabe-teach-pack.js";
 
@@ -72,6 +77,10 @@ describe("penetration & API Security Tests: OWASP API Top 10 & Cross-Session BOL
 
   const sharedDeps = {
     accountRepo,
+    pendingSignUpRepo: new InMemoryPendingSignUpRepository(),
+    emailSender: new FakeEmailSender(),
+    signUpCodeSource: new FixedSignUpCodeSource(),
+    signUpCodeCipher: new HmacAesSignUpCodeCipher(randomBytes(32).toString("hex")),
     packRepo,
     sessionRepo,
     passwordHasher,
@@ -91,6 +100,7 @@ describe("penetration & API Security Tests: OWASP API Top 10 & Cross-Session BOL
     wrapLambdaHandler(handler as unknown as LambdaHandler, { path });
 
   const signUp = wrap(createSignUpHandler(sharedDeps), "/api/v1/accounts/sign-up");
+  const verifySignUp = wrap(createVerifySignUpHandler(sharedDeps), "/api/v1/accounts/sign-up/verify");
   const signIn = wrap(createSignInHandler(sharedDeps), "/api/v1/accounts/sign-in");
   const getCurrentAccount = wrap(createGetCurrentAccountHandler(sharedDeps), "/api/v1/accounts/me");
   const createSession = wrap(createCreateSessionHandler(sharedDeps), "/api/v1/sessions");
@@ -156,8 +166,15 @@ describe("penetration & API Security Tests: OWASP API Top 10 & Cross-Session BOL
         password: "StrongPassword123!",
       },
     });
-    expect(signUpRes.status).toBe(201);
-    const signedUp = (await signUpRes.json()) as { accountId: string; accountToken: string };
+    expect(signUpRes.status).toBe(202);
+    const verifyRes = await invoke(verifySignUp, "POST", "/api/v1/accounts/sign-up/verify", {
+      body: {
+        email: "sec.instructor@aku.edu",
+        code: FixedSignUpCodeSource.DEFAULT_CODE,
+      },
+    });
+    expect(verifyRes.status).toBe(201);
+    const signedUp = (await verifyRes.json()) as { accountId: string; accountToken: string };
     accountId = signedUp.accountId;
     accountToken = signedUp.accountToken;
 
@@ -578,6 +595,15 @@ describe("penetration & API Security Tests: OWASP API Top 10 & Cross-Session BOL
           body: {
             email: { $gt: "" },
             password: "StrongPassword123!",
+          },
+        },
+        {
+          name: "verifySignUp code $ne operator",
+          handler: verifySignUp,
+          path: "/api/v1/accounts/sign-up/verify",
+          body: {
+            email: "sec.instructor@aku.edu",
+            code: { $ne: null },
           },
         },
         {
