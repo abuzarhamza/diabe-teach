@@ -38,6 +38,7 @@ function resolveProductionMcpDeps(): {
       signUpCodeSource: prod.signUpCodeSource!,
       signUpCodeCipher: prod.signUpCodeCipher!,
       emailSender: prod.emailSender!,
+      signUpCodeEmailTemplate: prod.signUpCodeEmailTemplate!,
       passwordHasher: prod.passwordHasher!,
       accountTokenSigner: prod.accountTokenSigner!,
       accountTokenVerifier: prod.accountTokenVerifier!,

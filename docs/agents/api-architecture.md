@@ -38,7 +38,8 @@ src/
 │       │                     clock, id/seed generators, argon2 hasher, YAML env loader,
 │       │                     PinoLogger + MongoCredentialStripper
 │       ├── email/            EmailSenderPort adapters: ResendEmailSender, OutboxEmailSender,
-│       │                     FakeEmailSender, UnconfiguredEmailSender (transactional-email)
+│       │                     FakeEmailSender, UnconfiguredEmailSender (transactional-email);
+│       │                     PlainSignUpCodeEmailTemplate (SignUpCodeEmailTemplatePort)
 │       └── postgres/         Drizzle schema.ts, Postgres*Repository, PostgresConnectionManager,
 │                             PostgresSystemPackSeeder, PostgresCredentialStripper (ADR-0010)
 drizzle/migrations/           SQL migrations generated from schema.ts (`npm run db:generate`), committed
@@ -75,7 +76,7 @@ The composition roots are `src/app-runtime.ts`, the handler files under `netlify
 
 - **Aggregates**: `GameSession` (participants, rounds, chains, verdicts, assessments, survey, phase state machine, pinned `packVersion`), `CurriculumPack` (identified by `PackId` + `version`; system/archived flags, `createdBy`), `InstructorAccount` (email, password hash, sign-in lock), `PendingSignUp` (a sign-up waiting for its emailed 8-character code; ADR-0011).
 - Domain code returns values or throws `DomainError` subclasses (`src/domain/errors/domain-errors.ts`), never HTTP status codes.
-- **Outbound ports** (`src/application/ports/outbound/`; the three repositories in `outbound/persistence/`): `CurriculumPackRepositoryPort`, `GameSessionRepositoryPort`, `InstructorAccountRepositoryPort`, `PendingSignUpRepositoryPort`, `SignUpCodeSourcePort` / `SignUpCodeCipherPort`, `EmailSenderPort`, `CapabilityTokenPort` / `CapabilityTokenSignerPort`, `AccountTokenSignerPort` / `AccountTokenVerifierPort`, `PasswordHasherPort`, `ClockPort`, `WriteConflictBackoffPort`, `IdGeneratorPort`, `SeededRandomPort` / `BoardSeedGeneratorPort`, `LoggerPort`. There is no narrative-adjudicator or event-publisher port.
+- **Outbound ports** (`src/application/ports/outbound/`; the three repositories in `outbound/persistence/`): `CurriculumPackRepositoryPort`, `GameSessionRepositoryPort`, `InstructorAccountRepositoryPort`, `PendingSignUpRepositoryPort`, `SignUpCodeSourcePort` / `SignUpCodeCipherPort`, `EmailSenderPort`, `SignUpCodeEmailTemplatePort`, `CapabilityTokenPort` / `CapabilityTokenSignerPort`, `AccountTokenSignerPort` / `AccountTokenVerifierPort`, `PasswordHasherPort`, `ClockPort`, `WriteConflictBackoffPort`, `IdGeneratorPort`, `SeededRandomPort` / `BoardSeedGeneratorPort`, `LoggerPort`. There is no narrative-adjudicator or event-publisher port.
 - **Role-aware projection**: `curriculum-pack-projector.ts` and `public-session-state-projector.ts` strip answers (`correctIndex`, `explanation`) and private state unless the caller's token allows it. Never mutate the aggregate to hide fields.
 - **Pack Version pinning** (ADR-0007): sessions store `packVersion`; `SessionPackLoader` loads the pinned version and falls back to the latest one for old sessions.
 

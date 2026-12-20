@@ -13,6 +13,7 @@ import { CryptoBoardSeedGenerator } from "./adapters/outbound/crypto-board-seed-
 import { CryptoIdGenerator } from "./adapters/outbound/crypto-id-generator.js";
 import { CryptoSignUpCodeSource } from "./adapters/outbound/crypto-sign-up-code-source.js";
 import { DEV_OUTBOX_PATH, OutboxEmailSender } from "./adapters/outbound/email/outbox-email-sender.js";
+import { PlainSignUpCodeEmailTemplate } from "./adapters/outbound/email/plain-sign-up-code-email-template.js";
 import { ResendEmailSender } from "./adapters/outbound/email/resend-email-sender.js";
 import { UnconfiguredEmailSender } from "./adapters/outbound/email/unconfigured-email-sender.js";
 import { EnvYamlConfigLoader } from "./adapters/outbound/env-yaml-config-loader.js";
@@ -325,6 +326,7 @@ export class AppRuntime {
       requireApiKey: Boolean(config.apiKey),
       logger,
       emailSender: AppRuntime.#buildEmailSender(config.email, logger),
+      signUpCodeEmailTemplate: new PlainSignUpCodeEmailTemplate(),
     };
   }
 

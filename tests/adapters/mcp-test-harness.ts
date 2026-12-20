@@ -6,6 +6,7 @@ import { Argon2PasswordHasher } from "../../src/adapters/outbound/argon2-passwor
 import { CryptoBoardSeedGenerator } from "../../src/adapters/outbound/crypto-board-seed-generator.js";
 import { CryptoIdGenerator } from "../../src/adapters/outbound/crypto-id-generator.js";
 import { FakeEmailSender } from "../../src/adapters/outbound/email/fake-email-sender.js";
+import { PlainSignUpCodeEmailTemplate } from "../../src/adapters/outbound/email/plain-sign-up-code-email-template.js";
 import { FakeClock } from "../../src/adapters/outbound/fake-clock.js";
 import { FixedSignUpCodeSource } from "../../src/adapters/outbound/fixed-sign-up-code-source.js";
 import { HmacAccountTokenAdapter } from "../../src/adapters/outbound/hmac-account-token-adapter.js";
@@ -64,6 +65,7 @@ export function createInMemoryMcpDependencies(): {
     signUpCodeSource: new FixedSignUpCodeSource(),
     signUpCodeCipher: new HmacAesSignUpCodeCipher(TEST_SIGN_UP_CODE_SECRET),
     emailSender: new FakeEmailSender(),
+    signUpCodeEmailTemplate: new PlainSignUpCodeEmailTemplate(),
     passwordHasher: new Argon2PasswordHasher(),
     accountTokenSigner: accountTokens,
     accountTokenVerifier: accountTokens,

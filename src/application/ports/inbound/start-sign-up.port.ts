@@ -4,6 +4,7 @@ import type { LoggerPort } from "../outbound/logger.port.js";
 import type { PasswordHasherPort } from "../outbound/password-hasher.port.js";
 import type { InstructorAccountRepositoryPort } from "../outbound/persistence/instructor-account-repository.port.js";
 import type { PendingSignUpRepositoryPort } from "../outbound/persistence/pending-sign-up-repository.port.js";
+import type { SignUpCodeEmailTemplatePort } from "../outbound/sign-up-code-email-template.port.js";
 import type { SignUpCodeCipherPort, SignUpCodeSourcePort } from "../outbound/sign-up-code.port.js";
 
 export interface StartSignUpCommand {
@@ -24,6 +25,8 @@ export interface StartSignUpDependencies {
   readonly signUpCodeSource: SignUpCodeSourcePort;
   readonly signUpCodeCipher: SignUpCodeCipherPort;
   readonly emailSender: EmailSenderPort;
+  /** Writes the sign-up code email's subject, text and HTML. */
+  readonly signUpCodeEmailTemplate: SignUpCodeEmailTemplatePort;
   readonly clock: ClockPort;
 }
 

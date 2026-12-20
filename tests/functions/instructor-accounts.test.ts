@@ -1,5 +1,6 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";
 import type { EmailSenderPort } from "../../src/application/ports/outbound/email-sender.port.js";
+import type { SignUpCodeEmailContent, SignUpCodeEmailInput, SignUpCodeEmailTemplatePort } from "../../src/application/ports/outbound/sign-up-code-email-template.port.js";
 import type { SignUpCodeSourcePort } from "../../src/application/ports/outbound/sign-up-code.port.js";
 import type { PendingSignUp } from "../../src/domain/pending-sign-up/pending-sign-up.js";
 import { describe, expect, it } from "vitest";
@@ -62,10 +63,27 @@ class RacedPendingSignUpRepository extends InMemoryPendingSignUpRepository {
   }
 }
 
+/** Returns fixed content and remembers what it was asked to render. */
+class FixedSignUpCodeEmailTemplate implements SignUpCodeEmailTemplatePort {
+  public static readonly CONTENT: SignUpCodeEmailContent = {
+    subject: "Fixed subject",
+    text: "Fixed text",
+    html: "<p>Fixed html</p>",
+  };
+
+  public readonly rendered: SignUpCodeEmailInput[] = [];
+
+  public render(input: SignUpCodeEmailInput): SignUpCodeEmailContent {
+    this.rendered.push(input);
+    return FixedSignUpCodeEmailTemplate.CONTENT;
+  }
+}
+
 interface WorldOptions {
   readonly signUpCodeSource?: SignUpCodeSourcePort;
   readonly pendingSignUpRepo?: InMemoryPendingSignUpRepository;
   readonly emailSender?: EmailSenderPort;
+  readonly signUpCodeEmailTemplate?: SignUpCodeEmailTemplatePort;
 }
 
 function makeWorld(options: WorldOptions = {}) {
@@ -80,6 +98,9 @@ function makeWorld(options: WorldOptions = {}) {
     accountRepo,
     pendingSignUpRepo,
     emailSender: options.emailSender ?? fakeEmailSender,
+    ...(options.signUpCodeEmailTemplate
+      ? { signUpCodeEmailTemplate: options.signUpCodeEmailTemplate }
+      : {}),
     signUpCodeSource: options.signUpCodeSource ?? new FixedSignUpCodeSource(),
     signUpCodeCipher: new HmacAesSignUpCodeCipher("test-sign-up-code-secret"),
     passwordHasher: new Argon2PasswordHasher(),
@@ -319,6 +340,43 @@ describe("post /api/v1/accounts/sign-up", () => {
     for (const secret of ["rahman.s@aku.edu", CODE, PASSWORD]) {
       expect(raw).not.toContain(secret);
     }
+  });
+});
+
+describe("the sign-up code email comes from the injected template", () => {
+  const EMAIL = "rahman.s@aku.edu";
+
+  it("sign-up sends exactly what the template returned, to the Pending Sign-up's email, with the code and 30 days", async () => {
+    const template = new FixedSignUpCodeEmailTemplate();
+    const world = makeWorld({ signUpCodeEmailTemplate: template });
+
+    const res = await call(world.signUp, signUpEvent({ email: " Rahman.S@AKU.edu ", password: PASSWORD }));
+
+    expect(res.status).toBe(202);
+    expect(template.rendered).toEqual([
+      { code: CODE, validForDays: 30 },
+    ]);
+    expect(world.emailSender.sent).toHaveLength(1);
+    const { messageId: _messageId, ...sent } = world.emailSender.sent[0]!;
+    expect(sent).toEqual({ to: EMAIL, ...FixedSignUpCodeEmailTemplate.CONTENT });
+  });
+
+  it("\"send the code again\" sends exactly what the template returned, to the Pending Sign-up's email", async () => {
+    const template = new FixedSignUpCodeEmailTemplate();
+    const world = makeWorld({ signUpCodeEmailTemplate: template });
+    await call(world.signUp, signUpEvent({ email: EMAIL, password: PASSWORD }));
+    world.clock.advanceSeconds(61);
+
+    const res = await call(world.resend, resendEvent({ email: EMAIL }));
+
+    expect(res.status).toBe(202);
+    expect(template.rendered).toEqual([
+      { code: CODE, validForDays: 30 },
+      { code: CODE, validForDays: 30 },
+    ]);
+    expect(world.emailSender.sent).toHaveLength(2);
+    const { messageId: _messageId, ...sent } = world.emailSender.sent[1]!;
+    expect(sent).toEqual({ to: EMAIL, ...FixedSignUpCodeEmailTemplate.CONTENT });
   });
 });
 

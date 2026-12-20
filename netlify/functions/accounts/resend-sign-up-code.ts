@@ -22,6 +22,7 @@ export function createResendSignUpCodeHandler(dependencies?: ResendSignUpCodeHan
     pendingSignUpRepo: deps.pendingSignUpRepo!,
     signUpCodeCipher: deps.signUpCodeCipher!,
     emailSender: deps.emailSender!,
+    signUpCodeEmailTemplate: deps.signUpCodeEmailTemplate!,
     clock: deps.clock!,
   });
 

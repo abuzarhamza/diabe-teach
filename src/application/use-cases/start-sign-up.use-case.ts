@@ -5,7 +5,6 @@ import type {
   StartSignUpUseCasePort,
 } from "../ports/inbound/start-sign-up.port.js";
 import type { ClockPort } from "../ports/outbound/clock.port.js";
-import type { EmailSenderPort } from "../ports/outbound/email-sender.port.js";
 import type { LoggerPort } from "../ports/outbound/logger.port.js";
 import type { PasswordHasherPort } from "../ports/outbound/password-hasher.port.js";
 import type { InstructorAccountRepositoryPort } from "../ports/outbound/persistence/instructor-account-repository.port.js";
@@ -29,7 +28,7 @@ export class StartSignUpUseCase implements StartSignUpUseCasePort {
   readonly #passwordHasher: PasswordHasherPort;
   readonly #codeSource: SignUpCodeSourcePort;
   readonly #codeCipher: SignUpCodeCipherPort;
-  readonly #emailSender: EmailSenderPort;
+  readonly #signUpCodeEmail: SignUpCodeEmail;
   readonly #clock: ClockPort;
 
   public constructor(deps: StartSignUpDependencies) {
@@ -38,7 +37,10 @@ export class StartSignUpUseCase implements StartSignUpUseCasePort {
     this.#passwordHasher = deps.passwordHasher;
     this.#codeSource = deps.signUpCodeSource;
     this.#codeCipher = deps.signUpCodeCipher;
-    this.#emailSender = deps.emailSender;
+    this.#signUpCodeEmail = new SignUpCodeEmail({
+      emailSender: deps.emailSender,
+      template: deps.signUpCodeEmailTemplate,
+    });
     this.#clock = deps.clock;
   }
 
@@ -68,7 +70,7 @@ export class StartSignUpUseCase implements StartSignUpUseCasePort {
         resendAfterSec: permission.retryAfterSec,
       };
     }
-    const sent = await SignUpCodeEmail.send(this.#emailSender, pendingSignUp.email, code, logger);
+    const sent = await this.#signUpCodeEmail.send(pendingSignUp.email, code, logger);
     pendingSignUp.recordSent(sent.messageId, now);
     await this.#pendingSignUpRepo.update(pendingSignUp);
     logger.info({ messageId: sent.messageId }, "sign-up code sent");

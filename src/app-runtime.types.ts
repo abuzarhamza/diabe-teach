@@ -10,6 +10,7 @@ import type { CurriculumPackRepositoryPort } from "./application/ports/outbound/
 import type { GameSessionRepositoryPort } from "./application/ports/outbound/persistence/game-session-repository.port.js";
 import type { InstructorAccountRepositoryPort } from "./application/ports/outbound/persistence/instructor-account-repository.port.js";
 import type { PendingSignUpRepositoryPort } from "./application/ports/outbound/persistence/pending-sign-up-repository.port.js";
+import type { SignUpCodeEmailTemplatePort } from "./application/ports/outbound/sign-up-code-email-template.port.js";
 import type { SignUpCodeCipherPort, SignUpCodeSourcePort } from "./application/ports/outbound/sign-up-code.port.js";
 import type { WriteConflictBackoffPort } from "./application/ports/outbound/write-conflict-backoff.port.js";
 
@@ -85,4 +86,6 @@ export interface ProductionDependencies {
   readonly logger?: LoggerPort;
   /** Sends transactional email (Resend, the dev outbox, or the fail-closed sender). */
   readonly emailSender?: EmailSenderPort;
+  /** Writes the sign-up code email (subject, text, HTML); built once, shared by sign-up and resend. */
+  readonly signUpCodeEmailTemplate?: SignUpCodeEmailTemplatePort;
 }

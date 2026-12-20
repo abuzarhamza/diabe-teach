@@ -25,6 +25,7 @@ export function createSignUpHandler(dependencies?: SignUpHandlerDependencies) {
     signUpCodeSource: deps.signUpCodeSource!,
     signUpCodeCipher: deps.signUpCodeCipher!,
     emailSender: deps.emailSender!,
+    signUpCodeEmailTemplate: deps.signUpCodeEmailTemplate!,
     clock: deps.clock!,
   });
 

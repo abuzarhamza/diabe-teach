@@ -22,6 +22,7 @@ export function registerAccountTools(
     signUpCodeSource: deps.signUpCodeSource,
     signUpCodeCipher: deps.signUpCodeCipher,
     emailSender: deps.emailSender,
+    signUpCodeEmailTemplate: deps.signUpCodeEmailTemplate,
     clock: deps.clock,
   });
 
@@ -38,6 +39,7 @@ export function registerAccountTools(
     pendingSignUpRepo: deps.pendingSignUpRepo,
     signUpCodeCipher: deps.signUpCodeCipher,
     emailSender: deps.emailSender,
+    signUpCodeEmailTemplate: deps.signUpCodeEmailTemplate,
     clock: deps.clock,
   });
 

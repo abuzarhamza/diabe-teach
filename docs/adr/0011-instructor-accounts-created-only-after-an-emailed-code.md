@@ -19,6 +19,7 @@ ADR-0007 let anyone create an Instructor Account with any email and signed them 
 - Pending Sign-ups live in both stores behind `PendingSignUpRepositoryPort` (ADR-0010): the Postgres table `pending_sign_ups` (email primary key, plain columns, `sent_at timestamptz[]`, an index on `expires_at`) and the MongoDB collection `pending_sign_ups` (unique `email`, TTL index on `expiresAt`). A daily Netlify scheduled function deletes expired Pending Sign-ups on either store (PostgreSQL relies on it; MongoDB's TTL index also removes them). Saves are guarded by a `version` number, like Game Sessions.
 - Every Instructor Account is therefore verified by the time it exists. Accounts made before this change need nothing, and the rest of the API needs no "verified" checks. Sign-in is unchanged: an email with only a Pending Sign-up is an unknown account.
 - `SIGN_UP_CODE_SECRET` comes from the environment, else `auth.sign_up_code_secret` in `.env.dev.yaml`. Under `netlify dev` with neither, a fixed, public dev-only secret is used so local work and BDD need no setup. A deployed site without it fails closed: sign-up, verify and resend answer 500 and log that the secret is missing, and no other route is affected.
+- (2026-12-19) The email's content (subject, text, HTML) comes from an injected `SignUpCodeEmailTemplatePort` (`render({ code, validForDays })`), passed to sign-up and resend next to the email sender; `AppRuntime` builds the default template once (sign-up-code-email-template ticket 01).
 
 ## Consequences
 

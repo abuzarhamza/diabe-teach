@@ -33,6 +33,7 @@ An outbound port, `EmailSenderPort`, with three adapters: Resend for deployed si
 - `AppRuntime`: `EMAIL_PROVIDER` picks the adapter (`resend` today; a new provider is one new adapter plus one case), the same way `DATABASE_PROVIDER` picks the store. Under `netlify dev` the outbox is always used. With no `EMAIL_PROVIDER` on a deployed site, a sender that throws a configuration error, so email-dependent use cases fail closed.
 - Pino redaction gains `to`, `html`, `text` keys as a backstop; call sites never pass them.
 - Env table in `docs/agents/api-architecture.md` lists `RESEND_API_KEY` and `EMAIL_FROM`.
+- (2026-12-19) The sign-up code email's content now comes from an injected template port (`SignUpCodeEmailTemplatePort`, `.scratch/sign-up-code-email-template/`); `EmailSenderPort` is unchanged and only sends what the use case hands it.
 
 ## Testing Decisions
 

@@ -10,6 +10,7 @@ import type { CurriculumPackRepositoryPort } from "../../../application/ports/ou
 import type { GameSessionRepositoryPort } from "../../../application/ports/outbound/persistence/game-session-repository.port.js";
 import type { InstructorAccountRepositoryPort } from "../../../application/ports/outbound/persistence/instructor-account-repository.port.js";
 import type { PendingSignUpRepositoryPort } from "../../../application/ports/outbound/persistence/pending-sign-up-repository.port.js";
+import type { SignUpCodeEmailTemplatePort } from "../../../application/ports/outbound/sign-up-code-email-template.port.js";
 import type { SignUpCodeCipherPort, SignUpCodeSourcePort } from "../../../application/ports/outbound/sign-up-code.port.js";
 import type { WriteConflictBackoffPort } from "../../../application/ports/outbound/write-conflict-backoff.port.js";
 
@@ -32,6 +33,7 @@ export interface McpServerDependencies {
   readonly signUpCodeSource: SignUpCodeSourcePort;
   readonly signUpCodeCipher: SignUpCodeCipherPort;
   readonly emailSender: EmailSenderPort;
+  readonly signUpCodeEmailTemplate: SignUpCodeEmailTemplatePort;
   readonly passwordHasher: PasswordHasherPort;
   readonly accountTokenSigner: AccountTokenSignerPort;
   readonly accountTokenVerifier: AccountTokenVerifierPort;
