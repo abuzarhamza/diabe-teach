@@ -47,7 +47,7 @@ export function createSignInHandler(dependencies?: SignInHandlerDependencies) {
     bearerScheme: "none",
     apiKey: deps.apiKey,
     requireApiKey: deps.requireApiKey,
-  }, "signInInstructor");
+  }, "signInInstructor", { humanCheck: deps.humanCheck });
 }
 
 export const lambdaHandler = createSignInHandler();

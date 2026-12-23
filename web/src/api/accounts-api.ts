@@ -5,6 +5,15 @@ import { ApiHttpError, apiRequest } from "./http-client.ts";
 
 export type AccountTokenResponse = StoredAccount;
 
+// The body field that carries the Cloudflare Turnstile token (bot check), sent only when there is one.
+const HUMAN_CHECK_FIELD = "cf-turnstile-response";
+
+function withHumanCheck(body: Record<string, string>, humanCheckToken?: string): Record<string, string> {
+  return humanCheckToken
+    ? { ...body, [HUMAN_CHECK_FIELD]: humanCheckToken }
+    : body;
+}
+
 export interface InstructorAccountView {
   accountId: string;
   email: string;
@@ -13,12 +22,13 @@ export interface InstructorAccountView {
 
 // POST /api/v1/accounts/sign-in (200). The email is trimmed here; the server lower-cases it.
 // The returned Account Token is saved, so the teacher stays signed in after a reload.
-export async function signInInstructor(email: string, password: string): Promise<StoredAccount> {
+// `humanCheckToken` is the bot-check token, when the site has the check on.
+export async function signInInstructor(email: string, password: string, humanCheckToken?: string): Promise<StoredAccount> {
   const response = await apiRequest<AccountTokenResponse>("POST", "/api/v1/accounts/sign-in", {
-    body: {
+    body: withHumanCheck({
       email: email.trim(),
       password,
-    },
+    }, humanCheckToken),
   });
   return saveAccount(response);
 }
@@ -41,12 +51,12 @@ function isCodeSent(body: SignUpCodeSent | AccountTokenResponse): body is SignUp
 // 8-character code (ADR-0011): no account yet, the teacher confirms the code with verifySignUp.
 // With verification off (201) it creates the Instructor Account at once; the Account Token is saved.
 // The two answers are told apart by their body. The email is trimmed here; the server lower-cases it.
-export async function signUpInstructor(email: string, password: string): Promise<SignUpResult> {
+export async function signUpInstructor(email: string, password: string, humanCheckToken?: string): Promise<SignUpResult> {
   const response = await apiRequest<SignUpCodeSent | AccountTokenResponse>("POST", "/api/v1/accounts/sign-up", {
-    body: {
+    body: withHumanCheck({
       email: email.trim(),
       password,
-    },
+    }, humanCheckToken),
   });
   if (isCodeSent(response))
     return { kind: "code-sent", sent: response };
@@ -69,11 +79,11 @@ export async function verifySignUp(email: string, code: string): Promise<StoredA
 }
 
 // POST /api/v1/accounts/sign-up/resend (202): emails the same code again (at most once a minute, five an hour).
-export async function resendSignUpCode(email: string): Promise<SignUpCodeSent> {
+export async function resendSignUpCode(email: string, humanCheckToken?: string): Promise<SignUpCodeSent> {
   return apiRequest<SignUpCodeSent>("POST", "/api/v1/accounts/sign-up/resend", {
-    body: {
+    body: withHumanCheck({
       email: email.trim(),
-    },
+    }, humanCheckToken),
   });
 }
 

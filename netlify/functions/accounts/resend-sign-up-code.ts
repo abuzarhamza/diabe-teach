@@ -46,7 +46,7 @@ export function createResendSignUpCodeHandler(dependencies?: ResendSignUpCodeHan
     bearerScheme: "none",
     apiKey: deps.apiKey,
     requireApiKey: deps.requireApiKey,
-  }, "resendSignUpCode");
+  }, "resendSignUpCode", { humanCheck: deps.humanCheck });
 }
 
 export const lambdaHandler = createResendSignUpCodeHandler();

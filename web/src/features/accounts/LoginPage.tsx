@@ -9,6 +9,7 @@ import { loginErrorView, MIN_PASSWORD_LENGTH, signInCredentialsProblem, signUpCr
 import { JoinSessionForm } from "../game-session/JoinSessionForm.tsx";
 import { SoloPracticeForm } from "../game-session/SoloPracticeForm.tsx";
 import { ErrorBanner } from "../shared/ErrorBanner.tsx";
+import { useHumanCheck } from "../shared/human-check.tsx";
 import { useCreateAccount, useSignIn } from "./account-hooks.ts";
 import { useSignedInAccount } from "./use-signed-in-account.ts";
 
@@ -35,6 +36,8 @@ export function LoginPage() {
   const [localProblem, setLocalProblem] = useState<LoginErrorView | null>(null);
   // Why a teacher screen sent the teacher here, taken once when the screen opens (gone after a reload).
   const [sentHereReason] = useState(takeLoginReason);
+  // The bot check (teacher-bot-check-web): off without VITE_TURNSTILE_SITE_KEY.
+  const humanCheck = useHumanCheck();
 
   function focusField(field: LoginField | null) {
     if (field === "email")
@@ -70,8 +73,12 @@ export function LoginPage() {
     ? loginErrorView(serverError)
     : null);
 
-  // Runs the pre-check, then sends with `send` (one mutation) after clearing every earlier refusal.
-  function attempt(credentials: Credentials, problem: LoginErrorView | null, send: { mutate: (credentials: Credentials) => void }) {
+  // Runs the pre-check and the bot check, then sends with `send` (one mutation) after clearing every
+  // earlier refusal. The bot-check token works once, so the widget is asked for a new one after each send.
+  function attempt(credentials: Credentials, fieldProblem: LoginErrorView | null, send: { mutate: (credentials: Credentials) => void }) {
+    const problem = fieldProblem ?? (humanCheck.problem
+      ? { sentence: humanCheck.problem, focusField: null }
+      : null);
     setLocalProblem(problem);
     signIn.reset();
     signUp.reset();
@@ -79,7 +86,8 @@ export function LoginPage() {
       focusField(problem.focusField);
       return;
     }
-    send.mutate(credentials);
+    send.mutate({ ...credentials, humanCheckToken: humanCheck.token });
+    humanCheck.reset();
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -149,6 +157,7 @@ export function LoginPage() {
                   <input ref={passwordRef} type="password" id="password" name="password" maxLength={1024} autoComplete="current-password" required aria-describedby="password-hint" />
                   <span className="note" id="password-hint">{`At least ${MIN_PASSWORD_LENGTH} characters.`}</span>
                 </div>
+                {humanCheck.widget}
                 <div className="row">
                   <button className="btn primary" type="submit" disabled={isPending}>Sign in</button>
                   <button className="btn" type="button" disabled={isPending} onClick={handleCreateAccount}>Create account</button>

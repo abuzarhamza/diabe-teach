@@ -4,6 +4,7 @@ import type { BoardSeedGeneratorPort, SeededRandomPort } from "./application/por
 import type { CapabilityTokenPort, CapabilityTokenSignerPort } from "./application/ports/outbound/capability-token.port.js";
 import type { ClockPort } from "./application/ports/outbound/clock.port.js";
 import type { EmailSenderPort } from "./application/ports/outbound/email-sender.port.js";
+import type { HumanCheckPort } from "./application/ports/outbound/human-check.port.js";
 import type { IdGeneratorPort } from "./application/ports/outbound/id-generator.port.js";
 import type { LoggerPort, LogLevel } from "./application/ports/outbound/logger.port.js";
 import type { PasswordHasherPort } from "./application/ports/outbound/password-hasher.port.js";
@@ -67,6 +68,8 @@ export interface RuntimeEnvConfig {
   readonly siteUrl?: string;
   /** From SIGN_UP_EMAIL_VERIFICATION; `on` when unset. */
   readonly signUpEmailVerification: SignUpEmailVerification;
+  /** From TURNSTILE_SECRET_KEY; unset turns the bot check off (local work, tests, CI). */
+  readonly turnstileSecretKey?: string;
 }
 
 export interface ProductionDependencies {
@@ -99,4 +102,6 @@ export interface ProductionDependencies {
   readonly signUpCodeEmailTemplate?: SignUpCodeEmailTemplatePort;
   /** `off` makes sign-up create the account at once (201); `on`, or unset, emails a code (202). */
   readonly signUpEmailVerification?: SignUpEmailVerification;
+  /** The bot check on sign-up, sign-in and resend; undefined (off) without TURNSTILE_SECRET_KEY. */
+  readonly humanCheck?: HumanCheckPort;
 }

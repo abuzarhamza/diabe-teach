@@ -32,7 +32,7 @@ export function createSignUpHandler(dependencies?: SignUpHandlerDependencies) {
     bearerScheme: "none",
     apiKey: deps.apiKey,
     requireApiKey: deps.requireApiKey,
-  }, "signUpInstructor");
+  }, "signUpInstructor", { humanCheck: deps.humanCheck });
 }
 
 function startEmailedCodeSignUp(deps: SignUpHandlerDependencies) {

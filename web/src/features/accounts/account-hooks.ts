@@ -10,6 +10,8 @@ import { getCurrentAccount, resendSignUpCode, signInInstructor, signUpInstructor
 export interface Credentials {
   email: string;
   password: string;
+  // The bot-check token, when the site has the check on.
+  humanCheckToken?: string;
 }
 
 // What the screen wants to happen after a send: the hook stays free of routing and focus.
@@ -25,7 +27,7 @@ const MAX_RETRIES = 3;
 export function useSignIn({ onSuccess, onError }: SendCallbacks) {
   return useMutation<StoredAccount, ApiHttpError, Credentials>({
     // The call `mutate(credentials)` makes.
-    mutationFn: ({ email, password }) => signInInstructor(email, password),
+    mutationFn: ({ email, password, humanCheckToken }) => signInInstructor(email, password, humanCheckToken),
     // Runs once the API accepts the sign-in.
     onSuccess,
     // Runs once the API refuses it; `error` then holds the refusal for the screen.
@@ -40,7 +42,7 @@ export function useSignIn({ onSuccess, onError }: SendCallbacks) {
 export function useCreateAccount({ onSuccess, onError }: { onSuccess: (result: SignUpResult, credentials: Credentials) => void; onError: (error: ApiHttpError) => void }) {
   return useMutation<SignUpResult, ApiHttpError, Credentials>({
     // The call `mutate(credentials)` makes.
-    mutationFn: ({ email, password }) => signUpInstructor(email, password),
+    mutationFn: ({ email, password, humanCheckToken }) => signUpInstructor(email, password, humanCheckToken),
     // Runs once the API accepts the sign-up (code emailed, or account created).
     onSuccess: (result, credentials) => onSuccess(result, credentials),
     // Runs once the API refuses it; `error` then holds the refusal for the screen.
@@ -62,10 +64,16 @@ export function useVerifySignUp({ onSuccess, onError }: SendCallbacks) {
   });
 }
 
+export interface ResendRequest {
+  email: string;
+  // The bot-check token, when the site has the check on.
+  humanCheckToken?: string;
+}
+
 // Email the same code again: POST /api/v1/accounts/sign-up/resend.
 export function useResendSignUpCode({ onError }: Pick<SendCallbacks, "onError">) {
-  return useMutation<SignUpCodeSent, ApiHttpError, string>({
-    mutationFn: email => resendSignUpCode(email),
+  return useMutation<SignUpCodeSent, ApiHttpError, ResendRequest>({
+    mutationFn: ({ email, humanCheckToken }) => resendSignUpCode(email, humanCheckToken),
     onError,
   });
 }

@@ -83,7 +83,10 @@ paths:
             INVALID_REQUEST_BODY. The body is not a JSON object, the email is
             missing or not shaped like an email, or the password is missing or
             under 10 characters. `details.field` names the field. Nothing is
-            stored.
+            stored. Or HUMAN_CHECK_FAILED when the site's bot check is on
+            (TURNSTILE_SECRET_KEY set): `cf-turnstile-response` is missing, or
+            Cloudflare refused it (wrong, expired or already used). Get a new
+            token from the widget and try again.
           content:
             application/json:
               schema:
@@ -108,7 +111,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
         "503":
-          $ref: "#/components/responses/EmailNotSentError"
+          description: >-
+            EMAIL_NOT_SENT (as the EmailNotSentError response describes), or
+            HUMAN_CHECK_UNAVAILABLE: the site's bot check is on and Cloudflare
+            could not answer, so nothing was checked or done. Try again in a
+            few minutes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
 
   /api/v1/accounts/sign-up/verify:
     post:
@@ -203,7 +214,10 @@ paths:
           description: >-
             INVALID_REQUEST_BODY. The body is not a JSON object, or the email
             is missing or not shaped like an email. `details.field` names the
-            field.
+            field. Or HUMAN_CHECK_FAILED when the site's bot check is on
+            (TURNSTILE_SECRET_KEY set): `cf-turnstile-response` is missing, or
+            Cloudflare refused it (wrong, expired or already used). Get a new
+            token from the widget and try again.
           content:
             application/json:
               schema:
@@ -228,7 +242,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
         "503":
-          $ref: "#/components/responses/EmailNotSentError"
+          description: >-
+            EMAIL_NOT_SENT (as the EmailNotSentError response describes), or
+            HUMAN_CHECK_UNAVAILABLE: the site's bot check is on and Cloudflare
+            could not answer, so nothing was checked or done. Try again in a
+            few minutes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
 
   /api/v1/accounts/sign-in:
     post:
@@ -257,7 +279,10 @@ paths:
           description: >-
             INVALID_REQUEST_BODY. The body is not a JSON object, or `email` or
             `password` is not a string (or longer than its `maxLength`).
-            `details.field` names the field.
+            `details.field` names the field. Or HUMAN_CHECK_FAILED when the site's bot check is on
+            (TURNSTILE_SECRET_KEY set): `cf-turnstile-response` is missing, or
+            Cloudflare refused it (wrong, expired or already used). Get a new
+            token from the widget and try again.
           content:
             application/json:
               schema:
@@ -293,6 +318,15 @@ paths:
                 message: Too many wrong passwords. Sign-in is temporarily locked; try again later.
                 details:
                   lockedUntil: "2026-11-19T08:15:00.000Z"
+        "503":
+          description: >-
+            HUMAN_CHECK_UNAVAILABLE: the site's bot check is on and Cloudflare
+            could not answer, so nothing was checked or done. Try again in a
+            few minutes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
 
   /api/v1/accounts/me:
     get:
@@ -1834,6 +1868,13 @@ components:
           type: string
           minLength: 10
           maxLength: 1024
+        cf-turnstile-response:
+          type: string
+          maxLength: 2048
+          description: >-
+            The Cloudflare Turnstile widget's token. Required when the site's
+            bot check is on (TURNSTILE_SECRET_KEY set), ignored when it is off.
+            Each token works once.
 
     SignUpCodeSentResponse:
       type: object
@@ -1872,6 +1913,13 @@ components:
           format: email
           maxLength: 254
           example: rahman.s@aku.edu
+        cf-turnstile-response:
+          type: string
+          maxLength: 2048
+          description: >-
+            The Cloudflare Turnstile widget's token. Required when the site's
+            bot check is on (TURNSTILE_SECRET_KEY set), ignored when it is off.
+            Each token works once.
 
     SignInRequest:
       type: object
@@ -1887,6 +1935,13 @@ components:
         password:
           type: string
           maxLength: 1024
+        cf-turnstile-response:
+          type: string
+          maxLength: 2048
+          description: >-
+            The Cloudflare Turnstile widget's token. Required when the site's
+            bot check is on (TURNSTILE_SECRET_KEY set), ignored when it is off.
+            Each token works once.
 
     AccountTokenResponse:
       type: object
