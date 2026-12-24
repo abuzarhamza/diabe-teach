@@ -158,6 +158,7 @@ const ROUTES: readonly Route[] = [
     validBody: () => ({ email: "schema.test@example.edu", password: "long-enough-password" }),
     build: async () => ({
       handler: createSignUpHandler({
+        signUpEmailVerification: "on",
         accountRepo: new InMemoryInstructorAccountRepository(),
         pendingSignUpRepo: new InMemoryPendingSignUpRepository(),
         passwordHasher: new Argon2PasswordHasher(),

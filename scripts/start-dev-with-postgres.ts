@@ -202,6 +202,9 @@ function startNetlifyDev(databaseUrl: URL): void {
       ...process.env,
       DATABASE_PROVIDER: "postgres",
       DATABASE_URL: databaseUrl.href,
+      // Local runs keep the emailed-code step on (BDD and verify skills exercise
+      // it); deployed sites default to off. Set it in the shell to override.
+      SIGN_UP_EMAIL_VERIFICATION: process.env.SIGN_UP_EMAIL_VERIFICATION ?? "on",
     },
   });
   forwardOutput(netlifyProcess.stdout, process.stdout);

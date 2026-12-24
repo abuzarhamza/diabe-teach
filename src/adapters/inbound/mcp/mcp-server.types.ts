@@ -35,7 +35,7 @@ export interface McpServerDependencies {
   readonly signUpCodeCipher: SignUpCodeCipherPort;
   readonly emailSender: EmailSenderPort;
   readonly signUpCodeEmailTemplate: SignUpCodeEmailTemplatePort;
-  /** SIGN_UP_EMAIL_VERIFICATION; `off` makes sign_up_instructor create the account at once. Unset is `on`. */
+  /** SIGN_UP_EMAIL_VERIFICATION; `off` makes sign_up_instructor create the account at once. Unset is `off`. */
   readonly signUpEmailVerification?: SignUpEmailVerification;
   readonly passwordHasher: PasswordHasherPort;
   readonly accountTokenSigner: AccountTokenSignerPort;

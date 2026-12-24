@@ -69,7 +69,7 @@ export function registerAccountTools(
     "sign_up_instructor",
     {
       title: "Start an Instructor Account Sign-up",
-      description: "Create an Instructor Account (password minimum 10 characters). Two answers, depending on the server's SIGN_UP_EMAIL_VERIFICATION setting: with verification on (the default) it emails an 8-character code and answers { status: \"code-sent\", resendAfterSec }, with no account or Account Token yet, so ask for the code and confirm it with verify_sign_up; EMAIL_NOT_SENT (503) when the email cannot be sent: the sign-up waits, so try resend_sign_up_code later. With verification off it creates the account at once and answers { accountId, email, accountToken, expiresAt } with a 12-hour Account Token, and no code is needed. EMAIL_ALREADY_REGISTERED when the email already has an account.",
+      description: "Create an Instructor Account (password minimum 10 characters). Two answers, depending on the server's SIGN_UP_EMAIL_VERIFICATION setting: with verification on it emails an 8-character code and answers { status: \"code-sent\", resendAfterSec }, with no account or Account Token yet, so ask for the code and confirm it with verify_sign_up; EMAIL_NOT_SENT (503) when the email cannot be sent: the sign-up waits, so try resend_sign_up_code later. With verification off (the default) it creates the account at once and answers { accountId, email, accountToken, expiresAt } with a 12-hour Account Token, and no code is needed. EMAIL_ALREADY_REGISTERED when the email already has an account.",
       inputSchema: z.object({
         email: z.string().describe("Instructor email address (trimmed and lower-cased)."),
         password: z.string().describe("Password (minimum 10 characters)."),

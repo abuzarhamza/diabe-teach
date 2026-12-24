@@ -187,6 +187,9 @@ function startNetlifyDev(mongoUri: string): void {
       MONGODB_DB_NAME: "diabe_teach_test",
       // Disable reading from .env.dev.yaml for MongoDB settings
       USE_ENV_MONGODB: "true",
+      // Local runs keep the emailed-code step on (BDD and verify skills exercise
+      // it); deployed sites default to off. Set it in the shell to override.
+      SIGN_UP_EMAIL_VERIFICATION: process.env.SIGN_UP_EMAIL_VERIFICATION ?? "on",
       // AppRuntime ignores the API key when this is set under netlify dev.
       ...(NO_API_KEY
         ? { DEV_DISABLE_API_KEY: "true" }

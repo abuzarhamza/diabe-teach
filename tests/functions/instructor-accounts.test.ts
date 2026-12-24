@@ -104,9 +104,8 @@ function makeWorld(options: WorldOptions = {}) {
     ...(options.signUpCodeEmailTemplate
       ? { signUpCodeEmailTemplate: options.signUpCodeEmailTemplate }
       : {}),
-    ...(options.signUpEmailVerification
-      ? { signUpEmailVerification: options.signUpEmailVerification }
-      : {}),
+    // The emailed-code flow unless a test asks for off (the deployed default).
+    signUpEmailVerification: options.signUpEmailVerification ?? "on",
     signUpCodeSource: options.signUpCodeSource ?? new FixedSignUpCodeSource(),
     signUpCodeCipher: options.signUpCodeCipher ?? new HmacAesSignUpCodeCipher("test-sign-up-code-secret"),
     passwordHasher: new Argon2PasswordHasher(),
