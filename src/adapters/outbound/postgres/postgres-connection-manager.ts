@@ -4,6 +4,7 @@ import type { PostgresDatabase } from "./postgres-database.types.js";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { SilentLogger } from "../../../application/services/silent-logger.js";
+import { PostgresSslModePinner } from "./postgres-ssl-mode-pinner.js";
 
 interface CachedDatabase {
   readonly pool: Pool;
@@ -65,7 +66,8 @@ export class PostgresConnectionManager {
 
   static #open(url: string, options: PostgresPoolOptions, logger: LoggerPort): CachedDatabase {
     const pool = new Pool({
-      connectionString: url,
+      // sslmode=require → verify-full: the same check pg 8 makes, named so pg 9 keeps it (and no warning).
+      connectionString: PostgresSslModePinner.pin(url),
       max: options.maxConnections,
       idleTimeoutMillis: options.idleTimeoutMs,
     });
