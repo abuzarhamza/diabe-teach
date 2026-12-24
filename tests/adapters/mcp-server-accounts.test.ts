@@ -443,6 +443,7 @@ describe("mCP server: health, Instructor Accounts, auth and stdio isolation", ()
           throw new Error("connection refused for mongodb+srv://dbuser:topsecret@cluster.example.net/db");
         },
         saveSignInCounters: base.deps.accountRepo.saveSignInCounters.bind(base.deps.accountRepo),
+        savePassword: base.deps.accountRepo.savePassword.bind(base.deps.accountRepo),
         recordFailedSignIn: base.deps.accountRepo.recordFailedSignIn.bind(base.deps.accountRepo),
       },
     };

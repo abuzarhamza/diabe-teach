@@ -29,6 +29,7 @@ export class InstructorAccount {
       failedSignInCount: 0,
       lockedUntil: null,
       createdAt: input.createdAt,
+      passwordChangedAt: null,
     });
   }
 
@@ -114,6 +115,25 @@ export class InstructorAccount {
   /** A successful sign-in clears the wrong-password count and any ended lock. */
   public recordSuccessfulSignIn(): void {
     this.#props = { ...this.#props, failedSignInCount: 0, lockedUntil: null };
+  }
+
+  /**
+   * A forgotten-password reset (ADR-0012): the new hash replaces the old one,
+   * any wrong-password count and lock are cleared (the right code proves the
+   * teacher), and `passwordChangedAt` records when.
+   */
+  public changePassword(passwordHash: string, now: Date): void {
+    this.#props = {
+      ...this.#props,
+      passwordHash,
+      failedSignInCount: 0,
+      lockedUntil: null,
+      passwordChangedAt: now,
+    };
+  }
+
+  public get passwordChangedAt(): Date | null {
+    return this.#props.passwordChangedAt ?? null;
   }
 
   /** True when the sign-in counters differ from a fresh, unlocked account's. */

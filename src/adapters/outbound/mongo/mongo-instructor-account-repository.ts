@@ -71,6 +71,9 @@ export class MongoInstructorAccountRepository implements InstructorAccountReposi
           updateSignInCounters: async (accountId, counters) => {
             await model.updateOne({ _id: accountId }, { $set: counters }).exec();
           },
+          updatePassword: async (accountId, fields) => {
+            await model.updateOne({ _id: accountId }, { $set: fields }).exec();
+          },
           findOneAndUpdatePipeline: async (filter, update) =>
             model
               .findOneAndUpdate(filter, [
@@ -94,6 +97,7 @@ export class MongoInstructorAccountRepository implements InstructorAccountReposi
         failedSignInCount: props.failedSignInCount,
         lockedUntil: props.lockedUntil,
         createdAt: props.createdAt,
+        passwordChangedAt: props.passwordChangedAt ?? null,
       });
     }
     catch (error) {
@@ -125,6 +129,16 @@ export class MongoInstructorAccountRepository implements InstructorAccountReposi
     await collection.updateSignInCounters(account.accountId, {
       failedSignInCount: account.failedSignInCount,
       lockedUntil: account.lockedUntil,
+    });
+  }
+
+  public async savePassword(account: InstructorAccount): Promise<void> {
+    const collection = await this.#getCollection();
+    await collection.updatePassword(account.accountId, {
+      passwordHash: account.passwordHash,
+      failedSignInCount: account.failedSignInCount,
+      lockedUntil: account.lockedUntil,
+      passwordChangedAt: account.passwordChangedAt,
     });
   }
 
@@ -195,6 +209,7 @@ export class MongoInstructorAccountRepository implements InstructorAccountReposi
       failedSignInCount: doc.failedSignInCount ?? 0,
       lockedUntil: doc.lockedUntil ?? null,
       createdAt: doc.createdAt,
+      passwordChangedAt: doc.passwordChangedAt ?? null,
     });
   }
 }

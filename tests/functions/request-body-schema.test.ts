@@ -5,6 +5,8 @@ import { basename, resolve } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
+import { createConfirmPasswordResetHandler } from "../../netlify/functions/accounts/confirm-password-reset.js";
+import { createRequestPasswordResetHandler } from "../../netlify/functions/accounts/request-password-reset.js";
 import { createResendSignUpCodeHandler } from "../../netlify/functions/accounts/resend-sign-up-code.js";
 import { createSignInHandler } from "../../netlify/functions/accounts/sign-in.js";
 import { createSignUpHandler } from "../../netlify/functions/accounts/sign-up.js";
@@ -21,14 +23,17 @@ import { createSubmitSurveyHandler } from "../../netlify/functions/sessions/subm
 import { createTransitionPhaseHandler } from "../../netlify/functions/sessions/transition-phase.js";
 import { apiOperationIds, requestBodySchemas } from "../../src/adapters/inbound/http/request-schemas.generated.js";
 import { Argon2PasswordHasher } from "../../src/adapters/outbound/argon2-password-hasher.js";
+import { ConceptChainPasswordResetEmailTemplate } from "../../src/adapters/outbound/email/concept-chain-password-reset-email-template.js";
 import { FakeEmailSender } from "../../src/adapters/outbound/email/fake-email-sender.js";
 import { FakeCapabilityTokenAdapter } from "../../src/adapters/outbound/fake-capability-token-adapter.js";
 import { FakeClock } from "../../src/adapters/outbound/fake-clock.js";
 import { FixedSignUpCodeSource } from "../../src/adapters/outbound/fixed-sign-up-code-source.js";
 import { HmacAesSignUpCodeCipher } from "../../src/adapters/outbound/hmac-aes-sign-up-code-cipher.js";
+import { HmacPasswordResetCodeHasher } from "../../src/adapters/outbound/hmac-password-reset-code-hasher.js";
 import { InMemoryCurriculumPackRepository } from "../../src/adapters/outbound/in-memory-curriculum-pack-repository.js";
 import { InMemoryGameSessionRepository } from "../../src/adapters/outbound/in-memory-game-session-repository.js";
 import { InMemoryInstructorAccountRepository } from "../../src/adapters/outbound/in-memory-instructor-account-repository.js";
+import { InMemoryPasswordResetRepository } from "../../src/adapters/outbound/in-memory-password-reset-repository.js";
 import { InMemoryPendingSignUpRepository } from "../../src/adapters/outbound/in-memory-pending-sign-up-repository.js";
 import { DIABE_TEACH_PACK } from "../../src/domain/curriculum-pack/diabe-teach-pack.js";
 import { SignedInTeachers } from "./support/signed-in-teacher.js";
@@ -185,6 +190,50 @@ const ROUTES: readonly Route[] = [
         idGenerator: {
           generate: () => "account-1",
         },
+        clock: new FakeClock(new Date("2026-11-19T08:00:00.000Z")),
+        apiKey: undefined,
+        requireApiKey: false,
+      }) as unknown as Handler,
+    }),
+  },
+  {
+    operationId: "requestPasswordReset",
+    path: "/api/v1/accounts/password-reset",
+    needsToken: false,
+    validBody: () => ({ email: "schema.test@example.edu" }),
+    // No account has the email, so a valid body gets past the schema to the 202.
+    build: async () => ({
+      handler: createRequestPasswordResetHandler({
+        accountRepo: new InMemoryInstructorAccountRepository(),
+        passwordReset: {
+          repo: new InMemoryPasswordResetRepository(),
+          codeHasher: new HmacPasswordResetCodeHasher("request-schema-test-secret"),
+          emailTemplate: new ConceptChainPasswordResetEmailTemplate(),
+        },
+        signUpCodeSource: new FixedSignUpCodeSource(),
+        emailSender: new FakeEmailSender(),
+        clock: new FakeClock(new Date("2026-11-19T08:00:00.000Z")),
+        apiKey: undefined,
+        requireApiKey: false,
+      }) as unknown as Handler,
+    }),
+  },
+  {
+    operationId: "confirmPasswordReset",
+    path: "/api/v1/accounts/password-reset/confirm",
+    needsToken: false,
+    validBody: () => ({ email: "schema.test@example.edu", code: FixedSignUpCodeSource.DEFAULT_CODE, newPassword: "correct horse battery" }),
+    // No reset exists, so a valid body gets past the schema to a 404.
+    build: async () => ({
+      handler: createConfirmPasswordResetHandler({
+        accountRepo: new InMemoryInstructorAccountRepository(),
+        passwordReset: {
+          repo: new InMemoryPasswordResetRepository(),
+          codeHasher: new HmacPasswordResetCodeHasher("request-schema-test-secret"),
+          emailTemplate: new ConceptChainPasswordResetEmailTemplate(),
+        },
+        passwordHasher: new Argon2PasswordHasher(),
+        emailSender: new FakeEmailSender(),
         clock: new FakeClock(new Date("2026-11-19T08:00:00.000Z")),
         apiKey: undefined,
         requireApiKey: false,

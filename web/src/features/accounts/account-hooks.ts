@@ -1,8 +1,8 @@
 import type { StoredAccount } from "../../api/account-token-store.ts";
-import type { InstructorAccountView, SignUpCodeSent, SignUpResult } from "../../api/accounts-api.ts";
+import type { InstructorAccountView, PasswordResetRequested, SignUpCodeSent, SignUpResult } from "../../api/accounts-api.ts";
 import type { ApiHttpError } from "../../api/http-client.ts";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { getCurrentAccount, resendSignUpCode, signInInstructor, signUpInstructor, verifySignUp } from "../../api/accounts-api.ts";
+import { confirmPasswordReset, getCurrentAccount, requestPasswordReset, resendSignUpCode, signInInstructor, signUpInstructor, verifySignUp } from "../../api/accounts-api.ts";
 
 // The only accounts file that uses TanStack Query. Screens call these hooks by what they do;
 // each returns TanStack's result object: `mutate`, `isPending`, `error`, `data`, `reset`.
@@ -74,6 +74,30 @@ export interface ResendRequest {
 export function useResendSignUpCode({ onError }: Pick<SendCallbacks, "onError">) {
   return useMutation<SignUpCodeSent, ApiHttpError, ResendRequest>({
     mutationFn: ({ email, humanCheckToken }) => resendSignUpCode(email, humanCheckToken),
+    onError,
+  });
+}
+
+// Forgot password, step one: POST /api/v1/accounts/password-reset (always 202).
+export function useRequestPasswordReset({ onSuccess, onError }: SendCallbacks) {
+  return useMutation<PasswordResetRequested, ApiHttpError, ResendRequest>({
+    mutationFn: ({ email, humanCheckToken }) => requestPasswordReset(email, humanCheckToken),
+    onSuccess,
+    onError,
+  });
+}
+
+export interface PasswordResetEntry {
+  email: string;
+  code: string;
+  newPassword: string;
+}
+
+// Forgot password, step two: POST /api/v1/accounts/password-reset/confirm. Stores the Account Token.
+export function useConfirmPasswordReset({ onSuccess, onError }: SendCallbacks) {
+  return useMutation<StoredAccount, ApiHttpError, PasswordResetEntry>({
+    mutationFn: ({ email, code, newPassword }) => confirmPasswordReset(email, code, newPassword),
+    onSuccess,
     onError,
   });
 }

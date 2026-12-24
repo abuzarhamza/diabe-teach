@@ -31,6 +31,21 @@ export class DevOutbox {
     return DevOutbox.CODE_IN_TEXT.exec(text)?.[1];
   }
 
+  /** The password reset code in an email's text ("Your Concept Chain password reset code is K7PM4RX9."). */
+  public static readonly RESET_CODE_IN_TEXT = /password reset code is ([A-Z2-9]{8})\b/;
+
+  /** The password reset code in the last reset email sent to `email`; throws when there is none. */
+  public static lastPasswordResetCodeFor(email: string): string {
+    const code = DevOutbox.messagesTo(email)
+      .map(message => DevOutbox.RESET_CODE_IN_TEXT.exec(message.text)?.[1])
+      .filter((found): found is string => found !== undefined)
+      .at(-1);
+    if (!code) {
+      throw new Error(`No password reset code was emailed to the scenario's teacher in ${DevOutbox.PATH}.`);
+    }
+    return code;
+  }
+
   /** The 8-character code in the last message sent to `email`; throws when there is none. */
   public static lastSignUpCodeFor(email: string): string {
     const last = DevOutbox.messagesTo(email).at(-1);

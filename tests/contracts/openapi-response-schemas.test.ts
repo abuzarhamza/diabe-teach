@@ -6,7 +6,9 @@ import $RefParser from "@apidevtools/json-schema-ref-parser";
 import Ajv2020 from "ajv/dist/2020.js";
 import { beforeAll, describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
+import { createConfirmPasswordResetHandler } from "../../netlify/functions/accounts/confirm-password-reset.js";
 import { createGetCurrentAccountHandler } from "../../netlify/functions/accounts/get-current-account.js";
+import { createRequestPasswordResetHandler } from "../../netlify/functions/accounts/request-password-reset.js";
 import { createResendSignUpCodeHandler } from "../../netlify/functions/accounts/resend-sign-up-code.js";
 import { createSignInHandler } from "../../netlify/functions/accounts/sign-in.js";
 import { createSignUpHandler } from "../../netlify/functions/accounts/sign-up.js";
@@ -36,15 +38,18 @@ import { OPENAPI_PATH } from "../../scripts/generate-request-schemas.js";
 import { wrapLambdaHandler } from "../../src/adapters/inbound/http/lambda-to-v2-wrapper.js";
 import { Argon2PasswordHasher } from "../../src/adapters/outbound/argon2-password-hasher.js";
 import { CryptoBoardSeedGenerator } from "../../src/adapters/outbound/crypto-board-seed-generator.js";
+import { ConceptChainPasswordResetEmailTemplate } from "../../src/adapters/outbound/email/concept-chain-password-reset-email-template.js";
 import { FakeEmailSender } from "../../src/adapters/outbound/email/fake-email-sender.js";
 import { FakeClock } from "../../src/adapters/outbound/fake-clock.js";
 import { FixedSignUpCodeSource } from "../../src/adapters/outbound/fixed-sign-up-code-source.js";
 import { HmacAccountTokenAdapter } from "../../src/adapters/outbound/hmac-account-token-adapter.js";
 import { HmacAesSignUpCodeCipher } from "../../src/adapters/outbound/hmac-aes-sign-up-code-cipher.js";
 import { HmacCapabilityTokenAdapter } from "../../src/adapters/outbound/hmac-capability-token-adapter.js";
+import { HmacPasswordResetCodeHasher } from "../../src/adapters/outbound/hmac-password-reset-code-hasher.js";
 import { InMemoryCurriculumPackRepository } from "../../src/adapters/outbound/in-memory-curriculum-pack-repository.js";
 import { InMemoryGameSessionRepository } from "../../src/adapters/outbound/in-memory-game-session-repository.js";
 import { InMemoryInstructorAccountRepository } from "../../src/adapters/outbound/in-memory-instructor-account-repository.js";
+import { InMemoryPasswordResetRepository } from "../../src/adapters/outbound/in-memory-password-reset-repository.js";
 import { InMemoryPendingSignUpRepository } from "../../src/adapters/outbound/in-memory-pending-sign-up-repository.js";
 import { SeedrandomSeededRandom } from "../../src/adapters/outbound/seedrandom-seeded-random.js";
 import { DIABE_TEACH_PACK } from "../../src/domain/curriculum-pack/diabe-teach-pack.js";
@@ -167,8 +172,8 @@ describe("openAPI response schema contract suite (api-testing-suite ticket 02)",
     expect(valid, `${operationId} HTTP ${status} response schema mismatch: ${JSON.stringify(validate.errors)}\nBody: ${JSON.stringify(body)}`).toBe(true);
   }
 
-  it("compiles all 26 implemented OpenAPI operation response schemas cleanly in Ajv 2020-12", () => {
-    expect(schemasByOperation.size).toBe(26);
+  it("compiles all 28 implemented OpenAPI operation response schemas cleanly in Ajv 2020-12", () => {
+    expect(schemasByOperation.size).toBe(28);
     for (const [operationId, op] of schemasByOperation.entries()) {
       expect(Object.keys(op.responses).length, operationId).toBeGreaterThan(0);
       for (const [status, schema] of Object.entries(op.responses)) {
@@ -193,6 +198,11 @@ describe("openAPI response schema contract suite (api-testing-suite ticket 02)",
       emailSender: new FakeEmailSender(),
       signUpCodeSource: new FixedSignUpCodeSource(),
       signUpCodeCipher: new HmacAesSignUpCodeCipher(randomBytes(32).toString("hex")),
+      passwordReset: {
+        repo: new InMemoryPasswordResetRepository(),
+        codeHasher: new HmacPasswordResetCodeHasher(randomBytes(32).toString("hex")),
+        emailTemplate: new ConceptChainPasswordResetEmailTemplate(),
+      },
       packRepo,
       sessionRepo,
       passwordHasher: new Argon2PasswordHasher(),
@@ -294,6 +304,36 @@ describe("openAPI response schema contract suite (api-testing-suite ticket 02)",
     });
     expect(signUp409.status).toBe(409);
     assertResponseMatchesOpenApi("signUpInstructor", 409, signUp409.body);
+
+    // requestPasswordReset (202, 400) and confirmPasswordReset (400, 404, 200)
+    const requestResetRoute = wrap(createRequestPasswordResetHandler(deps), "/api/v1/accounts/password-reset");
+    const reset202 = await invoke(requestResetRoute, "POST", "/api/v1/accounts/password-reset", {
+      body: { email: "rahman.s@aku.edu" },
+    });
+    expect(reset202.status).toBe(202);
+    assertResponseMatchesOpenApi("requestPasswordReset", 202, reset202.body);
+    const reset400 = await invoke(requestResetRoute, "POST", "/api/v1/accounts/password-reset", {
+      body: { email: 42 },
+    });
+    expect(reset400.status).toBe(400);
+    assertResponseMatchesOpenApi("requestPasswordReset", 400, reset400.body);
+
+    const confirmResetRoute = wrap(createConfirmPasswordResetHandler(deps), "/api/v1/accounts/password-reset/confirm");
+    const confirm400 = await invoke(confirmResetRoute, "POST", "/api/v1/accounts/password-reset/confirm", {
+      body: { email: "rahman.s@aku.edu", code: "AAAAAAAA", newPassword: "correct horse battery" },
+    });
+    expect(confirm400.status).toBe(400);
+    assertResponseMatchesOpenApi("confirmPasswordReset", 400, confirm400.body);
+    const confirm404 = await invoke(confirmResetRoute, "POST", "/api/v1/accounts/password-reset/confirm", {
+      body: { email: "nobody@aku.edu", code: FixedSignUpCodeSource.DEFAULT_CODE, newPassword: "correct horse battery" },
+    });
+    expect(confirm404.status).toBe(404);
+    assertResponseMatchesOpenApi("confirmPasswordReset", 404, confirm404.body);
+    const confirm200 = await invoke(confirmResetRoute, "POST", "/api/v1/accounts/password-reset/confirm", {
+      body: { email: "rahman.s@aku.edu", code: FixedSignUpCodeSource.DEFAULT_CODE, newPassword: "correct horse battery" },
+    });
+    expect(confirm200.status).toBe(200);
+    assertResponseMatchesOpenApi("confirmPasswordReset", 200, confirm200.body);
 
     // signUpInstructor 201: SIGN_UP_EMAIL_VERIFICATION=off creates the account at once
     const signUpOffRoute = wrap(

@@ -35,6 +35,7 @@ export class PostgresInstructorAccountRepository implements InstructorAccountRep
         failedSignInCount: props.failedSignInCount,
         lockedUntil: props.lockedUntil,
         createdAt: props.createdAt,
+        passwordChangedAt: props.passwordChangedAt ?? null,
       });
     }
     catch (error) {
@@ -73,6 +74,18 @@ export class PostgresInstructorAccountRepository implements InstructorAccountRep
       .set({
         failedSignInCount: account.failedSignInCount,
         lockedUntil: account.lockedUntil,
+      })
+      .where(eq(instructorAccounts.id, account.accountId));
+  }
+
+  public async savePassword(account: InstructorAccount): Promise<void> {
+    await this.#db
+      .update(instructorAccounts)
+      .set({
+        passwordHash: account.passwordHash,
+        failedSignInCount: account.failedSignInCount,
+        lockedUntil: account.lockedUntil,
+        passwordChangedAt: account.passwordChangedAt,
       })
       .where(eq(instructorAccounts.id, account.accountId));
   }
@@ -149,6 +162,7 @@ export class PostgresInstructorAccountRepository implements InstructorAccountRep
       failedSignInCount: row.failedSignInCount,
       lockedUntil: row.lockedUntil,
       createdAt: row.createdAt,
+      passwordChangedAt: row.passwordChangedAt,
     });
   }
 }

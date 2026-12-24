@@ -6,8 +6,8 @@ import { DeleteExpiredSignUpsUseCase } from "../../../src/application/use-cases/
 export type DeleteExpiredSignUpsHandlerDependencies = Partial<ProductionDependencies>;
 
 /**
- * The daily scheduled cleanup (ADR-0011): deletes Pending Sign-ups 30 days
- * old or older from the store `DATABASE_PROVIDER` picks, logging only how
+ * The daily scheduled cleanup (ADR-0011, ADR-0012): deletes Pending Sign-ups
+ * 30 days old or older, and expired Password Resets, from the store `DATABASE_PROVIDER` picks, logging only how
  * many went. A scheduled function, not an HTTP route: Netlify invokes it with
  * a `{ next_run }` body, which it does not need. `afterInvocation` releases
  * the dev store connections, as `wrapLambdaHandler` does for the routes.
@@ -22,6 +22,7 @@ export function createDeleteExpiredSignUpsHandler(
   };
   const useCase = new DeleteExpiredSignUpsUseCase({
     pendingSignUpRepo: deps.pendingSignUpRepo!,
+    passwordResetRepo: deps.passwordResetRepo,
     clock: deps.clock!,
   });
 

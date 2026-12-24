@@ -87,6 +87,34 @@ export async function resendSignUpCode(email: string, humanCheckToken?: string):
   });
 }
 
+export interface PasswordResetRequested {
+  status: "reset-requested";
+  resendAfterSec: number;
+}
+
+// POST /api/v1/accounts/password-reset (202): emails a reset code if an account uses the email (ADR-0012).
+// The answer is the same for every email, so the screen never learns whether the account exists.
+export async function requestPasswordReset(email: string, humanCheckToken?: string): Promise<PasswordResetRequested> {
+  return apiRequest<PasswordResetRequested>("POST", "/api/v1/accounts/password-reset", {
+    body: withHumanCheck({
+      email: email.trim(),
+    }, humanCheckToken),
+  });
+}
+
+// POST /api/v1/accounts/password-reset/confirm (200): the right code sets the new password and signs the
+// teacher in. The code is sent in capitals without spaces or dashes. The Account Token is saved.
+export async function confirmPasswordReset(email: string, code: string, newPassword: string): Promise<StoredAccount> {
+  const response = await apiRequest<AccountTokenResponse>("POST", "/api/v1/accounts/password-reset/confirm", {
+    body: {
+      email: email.trim(),
+      code,
+      newPassword,
+    },
+  });
+  return saveAccount(response);
+}
+
 // GET /api/v1/accounts/me (200) with the stored Account Token: confirms the server still accepts it.
 // A 401 clears the token and leaves the "not accepted" reason for the Login screen (http-client.ts).
 export async function getCurrentAccount(): Promise<InstructorAccountView> {

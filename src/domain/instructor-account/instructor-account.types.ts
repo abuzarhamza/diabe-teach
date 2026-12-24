@@ -10,6 +10,12 @@ export interface InstructorAccountProps {
   /** While set and in the future, sign-in is refused. */
   readonly lockedUntil: Date | null;
   readonly createdAt: Date;
+  /**
+   * When the password was last changed by a reset (ADR-0012); null or absent
+   * when it never was. Kept so a later change can refuse Account Tokens
+   * issued before it.
+   */
+  readonly passwordChangedAt?: Date | null;
 }
 
 export interface RegisterInstructorAccountInput {

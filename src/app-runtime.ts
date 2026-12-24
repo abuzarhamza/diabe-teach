@@ -13,6 +13,7 @@ import { Argon2PasswordHasher } from "./adapters/outbound/argon2-password-hasher
 import { CryptoBoardSeedGenerator } from "./adapters/outbound/crypto-board-seed-generator.js";
 import { CryptoIdGenerator } from "./adapters/outbound/crypto-id-generator.js";
 import { CryptoSignUpCodeSource } from "./adapters/outbound/crypto-sign-up-code-source.js";
+import { ConceptChainPasswordResetEmailTemplate } from "./adapters/outbound/email/concept-chain-password-reset-email-template.js";
 import { ConceptChainSignUpCodeEmailTemplate } from "./adapters/outbound/email/concept-chain-sign-up-code-email-template.js";
 import { DEV_OUTBOX_PATH, OutboxEmailSender } from "./adapters/outbound/email/outbox-email-sender.js";
 import { ResendEmailSender } from "./adapters/outbound/email/resend-email-sender.js";
@@ -24,6 +25,7 @@ import { FixedSignUpCodeSource } from "./adapters/outbound/fixed-sign-up-code-so
 import { HmacAccountTokenAdapter } from "./adapters/outbound/hmac-account-token-adapter.js";
 import { HmacAesSignUpCodeCipher } from "./adapters/outbound/hmac-aes-sign-up-code-cipher.js";
 import { HmacCapabilityTokenAdapter } from "./adapters/outbound/hmac-capability-token-adapter.js";
+import { HmacPasswordResetCodeHasher } from "./adapters/outbound/hmac-password-reset-code-hasher.js";
 import { TurnstileHumanCheck } from "./adapters/outbound/human-check/turnstile-human-check.js";
 import {
   DEFAULT_MONGODB_DB_NAME,
@@ -32,6 +34,7 @@ import {
 import { MongoDevWorkerRelease } from "./adapters/outbound/mongo/mongo-dev-worker-release.js";
 import { MongoGameSessionRepository } from "./adapters/outbound/mongo/mongo-game-session-repository.js";
 import { MongoInstructorAccountRepository } from "./adapters/outbound/mongo/mongo-instructor-account-repository.js";
+import { MongoPasswordResetRepository } from "./adapters/outbound/mongo/mongo-password-reset-repository.js";
 import { MongoPendingSignUpRepository } from "./adapters/outbound/mongo/mongo-pending-sign-up-repository.js";
 import { PinoLogger } from "./adapters/outbound/pino-logger.js";
 import {
@@ -42,6 +45,7 @@ import { PostgresCurriculumPackRepository } from "./adapters/outbound/postgres/p
 import { PostgresDevWorkerRelease } from "./adapters/outbound/postgres/postgres-dev-worker-release.js";
 import { PostgresGameSessionRepository } from "./adapters/outbound/postgres/postgres-game-session-repository.js";
 import { PostgresInstructorAccountRepository } from "./adapters/outbound/postgres/postgres-instructor-account-repository.js";
+import { PostgresPasswordResetRepository } from "./adapters/outbound/postgres/postgres-password-reset-repository.js";
 import { PostgresPendingSignUpRepository } from "./adapters/outbound/postgres/postgres-pending-sign-up-repository.js";
 import { SeedrandomSeededRandom } from "./adapters/outbound/seedrandom-seeded-random.js";
 import { SystemClock } from "./adapters/outbound/system-clock.js";
@@ -355,8 +359,18 @@ export class AppRuntime {
       destination: options?.loggerDestination,
     });
 
+    const repositories = AppRuntime.#buildRepositories(config, env, logger);
     return {
-      ...AppRuntime.#buildRepositories(config, env, logger),
+      ...repositories,
+      // Reset needs a way to send the code and a secret to scramble it with;
+      // without both, the reset routes answer 503 PASSWORD_RESET_UNAVAILABLE.
+      passwordReset: config.email.provider === "none" || config.signUpCodeSecret === undefined
+        ? undefined
+        : {
+            repo: repositories.passwordResetRepo,
+            codeHasher: new HmacPasswordResetCodeHasher(config.signUpCodeSecret),
+            emailTemplate: new ConceptChainPasswordResetEmailTemplate({ siteUrl: config.siteUrl }),
+          },
       // Only netlify dev gets the fixed code; same guard as the dev-only secret.
       signUpCodeSource: env.NETLIFY_DEV === "true"
         ? new FixedSignUpCodeSource(DEV_ONLY_SIGN_UP_CODE)
@@ -413,7 +427,8 @@ export class AppRuntime {
     config: RuntimeEnvConfig,
     env: NodeJS.ProcessEnv,
     logger: LoggerPort,
-  ): Pick<ProductionDependencies, "packRepo" | "sessionRepo" | "accountRepo" | "pendingSignUpRepo"> {
+  ): Pick<ProductionDependencies, "packRepo" | "sessionRepo" | "accountRepo" | "pendingSignUpRepo">
+    & { readonly passwordResetRepo: NonNullable<ProductionDependencies["passwordResetRepo"]> } {
     if (config.databaseProvider === "postgres") {
       const url = config.postgresUrl!;
       const poolOptions = AppRuntime.#postgresPoolOptions(env);
@@ -423,6 +438,7 @@ export class AppRuntime {
         sessionRepo: new PostgresGameSessionRepository(database),
         accountRepo: new PostgresInstructorAccountRepository(database),
         pendingSignUpRepo: new PostgresPendingSignUpRepository(database),
+        passwordResetRepo: new PostgresPasswordResetRepository(database),
       };
     }
     return {
@@ -430,6 +446,7 @@ export class AppRuntime {
       sessionRepo: MongoGameSessionRepository.fromConfig(config, logger),
       accountRepo: MongoInstructorAccountRepository.fromConfig(config, logger),
       pendingSignUpRepo: MongoPendingSignUpRepository.fromConfig(config, logger),
+      passwordResetRepo: MongoPasswordResetRepository.fromConfig(config, logger),
     };
   }
 

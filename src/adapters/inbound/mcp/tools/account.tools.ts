@@ -3,7 +3,9 @@ import type { McpAuthResolver } from "../mcp-auth.js";
 import type { McpServerDependencies } from "../mcp-server.types.js";
 import type { McpToolExecutor } from "../mcp-tool-executor.js";
 import { z } from "zod";
+import { ConfirmPasswordResetUseCase } from "../../../../application/use-cases/confirm-password-reset.use-case.js";
 import { GetCurrentInstructorAccountUseCase } from "../../../../application/use-cases/get-current-instructor-account.use-case.js";
+import { RequestPasswordResetUseCase } from "../../../../application/use-cases/request-password-reset.use-case.js";
 import { ResendSignUpCodeUseCase } from "../../../../application/use-cases/resend-sign-up-code.use-case.js";
 import { SignInInstructorUseCase } from "../../../../application/use-cases/sign-in-instructor.use-case.js";
 import { SignUpWithoutVerificationUseCase } from "../../../../application/use-cases/sign-up-without-verification.use-case.js";
@@ -51,6 +53,23 @@ export function registerAccountTools(
     signUpCodeCipher: deps.signUpCodeCipher,
     emailSender: deps.emailSender,
     signUpCodeEmailTemplate: deps.signUpCodeEmailTemplate,
+    clock: deps.clock,
+  });
+
+  const requestPasswordResetUseCase = new RequestPasswordResetUseCase({
+    accountRepo: deps.accountRepo,
+    passwordReset: deps.passwordReset,
+    codeSource: deps.signUpCodeSource,
+    emailSender: deps.emailSender,
+    clock: deps.clock,
+  });
+
+  const confirmPasswordResetUseCase = new ConfirmPasswordResetUseCase({
+    accountRepo: deps.accountRepo,
+    passwordReset: deps.passwordReset,
+    passwordHasher: deps.passwordHasher,
+    accountTokenSigner: deps.accountTokenSigner,
+    emailSender: deps.emailSender,
     clock: deps.clock,
   });
 
@@ -163,6 +182,69 @@ export function registerAccountTools(
           resendAfterSec: result.resendAfterSec,
         };
       },
+    }),
+  );
+
+  server.registerTool(
+    "request_password_reset",
+    {
+      title: "Forgot Password: Email a Reset Code",
+      description: "Email an 8-character password reset code (works for 5 days) to an email that has an Instructor Account. Always answers { status: \"reset-requested\", resendAfterSec: 60 }, with an account or not, and sends at most one email a minute and five an hour; asking again sends a new code and the old one stops working. Then set the new password with confirm_password_reset. PASSWORD_RESET_UNAVAILABLE (503) when the site cannot send email.",
+      inputSchema: z.object({
+        email: z.string().describe("The Instructor Account's email."),
+      }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
+    },
+    async args => executor.execute({
+      toolName: "request_password_reset",
+      run: async () => {
+        const body = { email: args.email };
+        executor.validateRequestBody("requestPasswordReset", body);
+        const result = await requestPasswordResetUseCase.execute(body, executor.logger);
+        return {
+          status: result.status,
+          resendAfterSec: result.resendAfterSec,
+        };
+      },
+    }),
+  );
+
+  server.registerTool(
+    "confirm_password_reset",
+    {
+      title: "Forgot Password: Set a New Password",
+      description: "Set a new password (minimum 10 characters) with the 8-character code from request_password_reset: changes the password, clears any sign-in lock and returns a 12-hour Account Token. RESET_CODE_WRONG gives triesLeft; RESET_NOT_FOUND when no reset waits (never asked, expired, used, or five wrong codes): ask for a new code.",
+      inputSchema: z.object({
+        email: z.string().describe("The Instructor Account's email."),
+        code: z.string().describe("The 8-character code from the email (letters and digits); case, spaces and dashes are ignored."),
+        newPassword: z.string().describe("The new password, at least 10 characters."),
+      }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
+    },
+    async args => executor.execute({
+      toolName: "confirm_password_reset",
+      run: async () => {
+        const body = { email: args.email, code: args.code, newPassword: args.newPassword };
+        executor.validateRequestBody("confirmPasswordReset", body);
+        const result = await confirmPasswordResetUseCase.execute(body, executor.logger);
+        return {
+          accountId: result.accountId,
+          email: result.email,
+          accountToken: result.accountToken,
+          expiresAt: result.expiresAt,
+        };
+      },
+      extractResultIds: result => ({ accountId: result.accountId }),
     }),
   );
 

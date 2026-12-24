@@ -260,6 +260,28 @@ export async function resendSignUpCode(body: { email?: string }) {
   return toApiGatewayResult(res);
 }
 
+/** POST /api/v1/accounts/password-reset: emails a password reset code (always 202). */
+export async function requestPasswordReset(body: { email?: string }) {
+  const res = await request(BASE_URL)
+    .post("/api/v1/accounts/password-reset")
+    .set("Content-Type", "application/json")
+    .set("x-api-key", API_KEY)
+    .send(body);
+
+  return toApiGatewayResult(res);
+}
+
+/** POST /api/v1/accounts/password-reset/confirm: the emailed code and a new password. */
+export async function confirmPasswordReset(body: { email?: string; code?: string; newPassword?: string }) {
+  const res = await request(BASE_URL)
+    .post("/api/v1/accounts/password-reset/confirm")
+    .set("Content-Type", "application/json")
+    .set("x-api-key", API_KEY)
+    .send(body);
+
+  return toApiGatewayResult(res);
+}
+
 export async function signInInstructor(body: { email?: string; password?: string }) {
   const res = await request(BASE_URL)
     .post("/api/v1/accounts/sign-in")

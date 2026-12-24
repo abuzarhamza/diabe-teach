@@ -328,6 +328,144 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiErrorResponse"
 
+  /api/v1/accounts/password-reset:
+    post:
+      operationId: requestPasswordReset
+      tags: [Accounts]
+      summary: Forgot password - email a password reset code
+      description: >-
+        If an Instructor Account has this email, emails it a new 8-character
+        code that works for 5 days (ADR-0012). Asking again sends a new code
+        and the old one stops working. The answer is the same 202 for every
+        email, with an account or not, so it never reveals who has an
+        account; at most one email a minute and five an hour go to one
+        email, and a request over that limit gets the same 202 with nothing
+        sent. The email is trimmed and lower-cased. Any `Authorization`
+        header is ignored.
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetRequest"
+      responses:
+        "202":
+          description: >-
+            Requested. If the email has an account, a code is on its way.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PasswordResetRequestedResponse"
+        "400":
+          description: >-
+            INVALID_REQUEST_BODY. The body is not a JSON object, or the email
+            is missing or not shaped like an email. `details.field` names the
+            field. Or HUMAN_CHECK_FAILED when the site's bot check is on
+            (TURNSTILE_SECRET_KEY set): `cf-turnstile-response` is missing, or
+            Cloudflare refused it (wrong, expired or already used). Get a new
+            token from the widget and try again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "413":
+          $ref: "#/components/responses/PayloadTooLargeError"
+        "401":
+          description: UNAUTHORIZED_TOKEN. Missing or invalid x-api-key header.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          description: >-
+            PASSWORD_RESET_UNAVAILABLE: the site has no email service or no
+            SIGN_UP_CODE_SECRET, so it cannot send codes (checked first, for
+            every email). EMAIL_NOT_SENT: the email service refused or did
+            not answer; try again in a few minutes. HUMAN_CHECK_UNAVAILABLE:
+            the site's bot check is on and Cloudflare could not answer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+
+  /api/v1/accounts/password-reset/confirm:
+    post:
+      operationId: confirmPasswordReset
+      tags: [Accounts]
+      summary: Set a new password with the emailed code and sign in
+      description: >-
+        The right code and a new password (the same rules as sign-up) change
+        the Instructor Account's password, clear any sign-in lock, end the
+        reset, email a "password changed" notice and return a 12-hour Account
+        Token, the same response sign-in gives. A wrong code counts one try;
+        the fifth wrong code ends the reset, and the teacher asks for a new
+        code. A new password the rules refuse uses no try. Spaces and dashes
+        in the code are ignored. Any `Authorization` header is ignored.
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetConfirmRequest"
+      responses:
+        "200":
+          description: Password changed and signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountTokenResponse"
+        "400":
+          description: >-
+            INVALID_REQUEST_BODY (the body is not a JSON object, or the email,
+            code or new password is missing or malformed, or the new password
+            is shorter than 10 characters; `details.field` names the field),
+            or RESET_CODE_WRONG (the code does not match; `details.triesLeft`
+            is how many tries remain, from 4 down to 1). The fifth wrong code
+            answers 404 instead.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "413":
+          $ref: "#/components/responses/PayloadTooLargeError"
+        "401":
+          description: UNAUTHORIZED_TOKEN. Missing or invalid x-api-key header.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "404":
+          description: >-
+            RESET_NOT_FOUND. No reset waits for this email: never asked for
+            (or the email has no account), already used, expired after 5 days,
+            or ended by five wrong codes. Ask for a new code with
+            `POST /api/v1/accounts/password-reset`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "409":
+          description: >-
+            CONCURRENT_UPDATE_CONFLICT. Another confirm for the same email was
+            checked at the same moment; this code was not counted or used,
+            safe to retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "503":
+          description: >-
+            PASSWORD_RESET_UNAVAILABLE: the site has no email service or no
+            SIGN_UP_CODE_SECRET.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+
   /api/v1/accounts/me:
     get:
       operationId: getCurrentInstructorAccount
@@ -1841,6 +1979,9 @@ components:
         - SIGN_UP_NOT_FOUND
         - RESEND_TOO_SOON
         - EMAIL_NOT_SENT
+        - RESET_CODE_WRONG
+        - RESET_NOT_FOUND
+        - PASSWORD_RESET_UNAVAILABLE
         - INTERNAL_ERROR
 
     ApiErrorResponse:
@@ -1920,6 +2061,55 @@ components:
             The Cloudflare Turnstile widget's token. Required when the site's
             bot check is on (TURNSTILE_SECRET_KEY set), ignored when it is off.
             Each token works once.
+
+    PasswordResetRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          example: rahman.s@aku.edu
+        cf-turnstile-response:
+          type: string
+          maxLength: 2048
+          description: >-
+            The Cloudflare Turnstile widget's token. Required when the site's
+            bot check is on (TURNSTILE_SECRET_KEY set), ignored when it is off.
+            Each token works once.
+
+    PasswordResetRequestedResponse:
+      type: object
+      required: [status, resendAfterSec]
+      properties:
+        status:
+          type: string
+          enum: [reset-requested]
+        resendAfterSec:
+          type: integer
+          minimum: 0
+          description: Seconds before asking again can send another code (always 60).
+          example: 60
+
+    PasswordResetConfirmRequest:
+      type: object
+      required: [email, code, newPassword]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          example: rahman.s@aku.edu
+        code:
+          type: string
+          description: The 8-character code from the email (capital letters and digits, never 0, O, 1 or I); case, spaces and dashes are ignored.
+          pattern: "^[A-Za-z0-9 -]{8,12}$"
+          example: "K7PM4RX9"
+        newPassword:
+          type: string
+          minLength: 10
+          maxLength: 1024
 
     SignInRequest:
       type: object

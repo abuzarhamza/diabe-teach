@@ -3,11 +3,13 @@ import { afterAll, describe, expect, it } from "vitest";
 import { createDeleteExpiredSignUpsHandler } from "../../netlify/functions/accounts/delete-expired-sign-ups.js";
 import { config as scheduledConfig } from "../../netlify/functions/delete-expired-sign-ups.js";
 import { FakeClock } from "../../src/adapters/outbound/fake-clock.js";
+import { InMemoryPasswordResetRepository } from "../../src/adapters/outbound/in-memory-password-reset-repository.js";
 import { InMemoryPendingSignUpRepository } from "../../src/adapters/outbound/in-memory-pending-sign-up-repository.js";
 import { MongoPendingSignUpRepository } from "../../src/adapters/outbound/mongo/mongo-pending-sign-up-repository.js";
 import { PinoLogger } from "../../src/adapters/outbound/pino-logger.js";
 import { PostgresPendingSignUpRepository } from "../../src/adapters/outbound/postgres/postgres-pending-sign-up-repository.js";
 import { DeleteExpiredSignUpsUseCase } from "../../src/application/use-cases/delete-expired-sign-ups.use-case.js";
+import { PasswordReset } from "../../src/domain/password-reset/password-reset.js";
 import { PendingSignUp } from "../../src/domain/pending-sign-up/pending-sign-up.js";
 import { startMongoTestServer, stopMongoTestServer } from "../integration/support/mongo-test-server.js";
 import {
@@ -55,7 +57,7 @@ describe("deleteExpiredSignUpsUseCase", () => {
 
     const result = await useCase.execute();
 
-    expect(result).toEqual({ deleted: 2 });
+    expect(result).toEqual({ deleted: 2, deletedPasswordResets: 0 });
     expect(await repo.findByEmail("old@aku.edu")).toBeNull();
     expect(await repo.findByEmail("thirty-days@aku.edu")).toBeNull();
     expect(await repo.findByEmail("recent@aku.edu")).not.toBeNull();
@@ -87,10 +89,46 @@ describe("deleteExpiredSignUpsUseCase", () => {
       clock: new FakeClock(NOW),
     }).execute(logger);
 
-    expect(result).toEqual({ deleted: 0 });
+    expect(result).toEqual({ deleted: 0, deletedPasswordResets: 0 });
     expect(sink.lines()).toEqual([
       expect.objectContaining({ msg: "expired sign-ups deleted", count: 0 }),
     ]);
+  });
+});
+
+describe("deleteExpiredSignUpsUseCase with Password Resets (ADR-0012)", () => {
+  it("also deletes the Password Resets 5 days old or older, keeps the younger ones, and logs only the count", async () => {
+    const pendingSignUpRepo = new InMemoryPendingSignUpRepository();
+    const passwordResetRepo = new InMemoryPasswordResetRepository();
+    for (const [email, daysAgo] of [
+      ["old@aku.edu", 6],
+      ["five-days@aku.edu", 5],
+      ["recent@aku.edu", 4],
+    ] as const) {
+      await passwordResetRepo.create(PasswordReset.start({
+        email,
+        accountId: `account-${email}`,
+        codeHash: "hmac-of-the-code",
+        now: new Date(NOW.getTime() - daysAgo * DAY_MS),
+      }));
+    }
+    const { sink, logger } = capturingLogger();
+
+    const result = await new DeleteExpiredSignUpsUseCase({
+      pendingSignUpRepo,
+      passwordResetRepo,
+      clock: new FakeClock(NOW),
+    }).execute(logger);
+
+    expect(result).toEqual({ deleted: 0, deletedPasswordResets: 2 });
+    expect(await passwordResetRepo.findByEmail("old@aku.edu")).toBeNull();
+    expect(await passwordResetRepo.findByEmail("five-days@aku.edu")).toBeNull();
+    expect(await passwordResetRepo.findByEmail("recent@aku.edu")).not.toBeNull();
+    expect(sink.lines()).toEqual([
+      expect.objectContaining({ msg: "expired sign-ups deleted", count: 0 }),
+      expect.objectContaining({ msg: "expired password resets deleted", count: 2 }),
+    ]);
+    expect(sink.raw).not.toContain("@aku.edu");
   });
 });
 
@@ -142,6 +180,7 @@ describe("delete-expired-sign-ups scheduled function", () => {
       const handler = createDeleteExpiredSignUpsHandler(
         {
           pendingSignUpRepo: repo,
+          passwordResetRepo: undefined,
           clock: new FakeClock(NOW),
           logger,
         },

@@ -13,6 +13,8 @@ export const instructorAccountSchema = new Schema(
     failedSignInCount: { type: Number, required: true, default: 0 },
     lockedUntil: { type: Date, default: null },
     createdAt: { type: Date, required: true },
+    // Set by a password reset (ADR-0012).
+    passwordChangedAt: { type: Date, default: null },
   },
   {
     collection: INSTRUCTOR_ACCOUNTS_COLLECTION,

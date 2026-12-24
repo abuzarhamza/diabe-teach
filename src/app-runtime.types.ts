@@ -8,9 +8,11 @@ import type { HumanCheckPort } from "./application/ports/outbound/human-check.po
 import type { IdGeneratorPort } from "./application/ports/outbound/id-generator.port.js";
 import type { LoggerPort, LogLevel } from "./application/ports/outbound/logger.port.js";
 import type { PasswordHasherPort } from "./application/ports/outbound/password-hasher.port.js";
+import type { PasswordResetServices } from "./application/ports/outbound/password-reset.port.js";
 import type { CurriculumPackRepositoryPort } from "./application/ports/outbound/persistence/curriculum-pack-repository.port.js";
 import type { GameSessionRepositoryPort } from "./application/ports/outbound/persistence/game-session-repository.port.js";
 import type { InstructorAccountRepositoryPort } from "./application/ports/outbound/persistence/instructor-account-repository.port.js";
+import type { PasswordResetRepositoryPort } from "./application/ports/outbound/persistence/password-reset-repository.port.js";
 import type { PendingSignUpRepositoryPort } from "./application/ports/outbound/persistence/pending-sign-up-repository.port.js";
 import type { SignUpCodeEmailTemplatePort } from "./application/ports/outbound/sign-up-code-email-template.port.js";
 import type { SignUpCodeCipherPort, SignUpCodeSourcePort } from "./application/ports/outbound/sign-up-code.port.js";
@@ -104,4 +106,15 @@ export interface ProductionDependencies {
   readonly signUpEmailVerification?: SignUpEmailVerification;
   /** The bot check on sign-up, sign-in and resend; undefined (off) without TURNSTILE_SECRET_KEY. */
   readonly humanCheck?: HumanCheckPort;
+  /**
+   * Forgot-password reset (ADR-0012): present only when the site can send
+   * email and has SIGN_UP_CODE_SECRET; absent, both reset routes answer 503
+   * PASSWORD_RESET_UNAVAILABLE.
+   */
+  readonly passwordReset?: PasswordResetServices;
+  /**
+   * The Password Reset store, wired whatever the email settings, so the
+   * daily cleanup can always run.
+   */
+  readonly passwordResetRepo?: PasswordResetRepositoryPort;
 }

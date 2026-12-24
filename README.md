@@ -143,9 +143,9 @@ A merge to `main` deploys production. Settings live in Netlify → **Site config
 
 Generate a secret with `openssl rand -base64 48` in your own terminal.
 
-### Optional features (both off by default)
+### Optional features (all off by default)
 
-A fresh deploy works with neither: teachers sign up and are signed in at once, and there is no bot check.
+A fresh deploy works with none of them: teachers sign up and are signed in at once, there is no bot check, and "Forgot your password?" says reset isn't available yet.
 
 **1. Emailed sign-up code** (`SIGN_UP_EMAIL_VERIFICATION`, [ADR-0011](docs/adr/0011-instructor-accounts-created-only-after-an-emailed-code.md))
 
@@ -158,6 +158,8 @@ A fresh deploy works with neither: teachers sign up and are signed in at once, a
 | `EMAIL_FROM` | needed only with `on`: e.g. `Concept Chain <onboarding@resend.dev>`. Resend's shared sender delivers only to your own Resend account address; real teachers need a verified domain. |
 
 To turn it on: set the last four first, then `SIGN_UP_EMAIL_VERIFICATION=on`, then redeploy. To turn it off again: delete `SIGN_UP_EMAIL_VERIFICATION` (or set `off`) and redeploy. Accounts made while it is off are not email-verified. Locally, `npm run dev:local` runs with it **on** (fixed code `88888888`, emails written to `.netlify/dev-outbox.jsonl`); start it with `SIGN_UP_EMAIL_VERIFICATION=off npm run dev:local` to try the other mode.
+
+**Forgotten-password reset** ([ADR-0012](docs/adr/0012-password-reset-by-emailed-code.md)): "Forgot your password?" on the Login screen emails an 8-character code that works for 5 days; the code and a new password sign the teacher in, and a "password changed" email follows. It needs **email** (`EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM`) and **`SIGN_UP_CODE_SECRET`**, the same four variables as above, **even with `SIGN_UP_EMAIL_VERIFICATION` off**. Without them the reset routes answer `PASSWORD_RESET_UNAVAILABLE`. It also needs the `password_resets` migration: run `npm run db:migrate` (below) after deploying.
 
 **2. Cloudflare Turnstile bot check** on Sign in, Create account and "Send a new code"
 
@@ -200,7 +202,8 @@ For the dev database in `.env.local`, use `npm run db:migrate` and `npm run db:r
 | `relation "…" does not exist` | A migration was not applied | Run the migrate script above. No redeploy needed. |
 | `must be owner of schema …` / `of table …` | A script ran as the app role | Use the `neondb_owner` connection string. |
 | "We couldn't confirm you're a person" | Turnstile refused the token. The log's `human check refused` line gives Cloudflare's reason. | `invalid-input-secret`: the secret doesn't match the site key, so copy it again and redeploy. Token reasons: reload the page and retry. |
-| "Wrong email or password" | Normal sign-in refusal | Nothing to fix. |
+| "Wrong email or password" | Normal sign-in refusal | The teacher can use **Forgot your password?** (needs email set up). |
+| "Password reset isn't available on this site yet" | No `EMAIL_PROVIDER` or no `SIGN_UP_CODE_SECRET` | Set the four email/secret variables above and redeploy. |
 
 For a read-only health check of the live site: `node --import tsx .agents/skills/verify-diabe-teach-prod/scripts/vprod.ts doctor` (ends with `DOCTOR HEALTHY`).
 

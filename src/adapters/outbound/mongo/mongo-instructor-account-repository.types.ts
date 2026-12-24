@@ -5,6 +5,7 @@ export interface InstructorAccountDocument {
   failedSignInCount?: number;
   lockedUntil?: Date | null;
   createdAt: Date;
+  passwordChangedAt?: Date | null;
 }
 
 export interface InstructorAccountCollectionLike {
@@ -16,6 +17,10 @@ export interface InstructorAccountCollectionLike {
   updateSignInCounters: (
     accountId: string,
     counters: Pick<InstructorAccountDocument, "failedSignInCount" | "lockedUntil">,
+  ) => Promise<void>;
+  updatePassword: (
+    accountId: string,
+    fields: Pick<InstructorAccountDocument, "passwordHash" | "failedSignInCount" | "lockedUntil" | "passwordChangedAt">,
   ) => Promise<void>;
   /**
    * Applies `update` (an aggregation pipeline) to the one account matching

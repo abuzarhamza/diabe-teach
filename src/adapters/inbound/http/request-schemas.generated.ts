@@ -96,6 +96,55 @@ export const requestBodySchemas = {
       }
     }
   },
+  "requestPasswordReset": {
+    "required": true,
+    "schema": {
+      "type": "object",
+      "required": [
+        "email"
+      ],
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "cf-turnstile-response": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "The Cloudflare Turnstile widget's token. Required when the site's bot check is on (TURNSTILE_SECRET_KEY set), ignored when it is off. Each token works once."
+        }
+      }
+    }
+  },
+  "confirmPasswordReset": {
+    "required": true,
+    "schema": {
+      "type": "object",
+      "required": [
+        "email",
+        "code",
+        "newPassword"
+      ],
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "code": {
+          "type": "string",
+          "description": "The 8-character code from the email (capital letters and digits, never 0, O, 1 or I); case, spaces and dashes are ignored.",
+          "pattern": "^[A-Za-z0-9 -]{8,12}$"
+        },
+        "newPassword": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1024
+        }
+      }
+    }
+  },
   "registerCurriculumPack": {
     "required": true,
     "schema": {
@@ -1102,6 +1151,8 @@ export const apiOperationIds = [
   "verifySignUp",
   "resendSignUpCode",
   "signInInstructor",
+  "requestPasswordReset",
+  "confirmPasswordReset",
   "getCurrentInstructorAccount",
   "listCurriculumPacks",
   "registerCurriculumPack",
