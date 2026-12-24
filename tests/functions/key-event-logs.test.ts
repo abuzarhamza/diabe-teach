@@ -101,6 +101,7 @@ function makeApi(logger: LoggerPort) {
   let nextId = 0;
   const emailSender = new FakeEmailSender();
   const shared = {
+    signUpEmailVerification: "on" as const,
     accountRepo,
     pendingSignUpRepo: new InMemoryPendingSignUpRepository(),
     emailSender,

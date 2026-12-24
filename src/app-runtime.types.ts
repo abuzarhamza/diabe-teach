@@ -66,7 +66,7 @@ export interface RuntimeEnvConfig {
    * has no button.
    */
   readonly siteUrl?: string;
-  /** From SIGN_UP_EMAIL_VERIFICATION; `on` when unset. */
+  /** From SIGN_UP_EMAIL_VERIFICATION; `off` when unset. */
   readonly signUpEmailVerification: SignUpEmailVerification;
   /** From TURNSTILE_SECRET_KEY; unset turns the bot check off (local work, tests, CI). */
   readonly turnstileSecretKey?: string;

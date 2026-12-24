@@ -154,16 +154,17 @@ export class AppRuntime {
   }
 
   /**
-   * SIGN_UP_EMAIL_VERIFICATION: `on` (the default, so forgetting it never
-   * weakens sign-up) emails a code first (ADR-0011); `off` creates the
-   * account at sign-up and needs no SIGN_UP_CODE_SECRET or email provider.
-   * Any other value is a startup error, so a typo never silently picks one.
+   * SIGN_UP_EMAIL_VERIFICATION: `off` (the default, so a new site works
+   * before email is set up) creates the account at sign-up and needs no
+   * SIGN_UP_CODE_SECRET or email provider; `on` emails a code first
+   * (ADR-0011) and needs both. Any other value is a startup error, so a typo
+   * never silently picks one.
    */
   static #resolveSignUpEmailVerification(env: NodeJS.ProcessEnv): SignUpEmailVerification {
-    const value = AppRuntime.#trimOrFallback(env.SIGN_UP_EMAIL_VERIFICATION)?.toLowerCase() ?? "on";
+    const value = AppRuntime.#trimOrFallback(env.SIGN_UP_EMAIL_VERIFICATION)?.toLowerCase() ?? "off";
     if (value !== "on" && value !== "off") {
       throw new Error(
-        `SIGN_UP_EMAIL_VERIFICATION "${value}" is not supported: use "on" (the default) or "off".`,
+        `SIGN_UP_EMAIL_VERIFICATION "${value}" is not supported: use "off" (the default) or "on".`,
       );
     }
     return value;

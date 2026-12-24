@@ -47,8 +47,8 @@ paths:
         email); otherwise it answers 202 without sending. The email is
         trimmed and lower-cased; the password must be at least 10
         characters. Any `Authorization` header is ignored. The server setting
-        `SIGN_UP_EMAIL_VERIFICATION` picks the answer: `on` (the default)
-        answers 202 as above; `off` creates the Instructor Account at once,
+        `SIGN_UP_EMAIL_VERIFICATION` picks the answer: `on` answers 202 as
+        above; `off` (the default) creates the Instructor Account at once,
         sends no email, stores no Pending Sign-up and answers 201 with the
         account and an Account Token (the same body as verify's 201). With
         verification off, verify and resend answer 404 SIGN_UP_NOT_FOUND.
@@ -71,7 +71,7 @@ paths:
                 $ref: "#/components/schemas/AccountTokenResponse"
         "202":
           description: >-
-            SIGN_UP_EMAIL_VERIFICATION is on (the default): Pending Sign-up
+            SIGN_UP_EMAIL_VERIFICATION is on: Pending Sign-up
             stored and the code emailed (or already emailed less than a minute
             ago). No Account Token yet.
           content:

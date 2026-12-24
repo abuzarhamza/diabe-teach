@@ -21,7 +21,7 @@ A teacher signs up with an email and a password, receives an 8-character code by
 
 ## How to get to it (user POV)
 
-- `POST /api/v1/accounts/sign-up` with `{ "email", "password" }` (no bearer token): `202` with verification on (the default, and what the local launch runs), `201` with the account and token when the server runs with `SIGN_UP_EMAIL_VERIFICATION=off` (then verify and resend answer `404 SIGN_UP_NOT_FOUND`).
+- `POST /api/v1/accounts/sign-up` with `{ "email", "password" }` (no bearer token): `202` with verification on (what the local launch runs; deployed sites default to off), `201` with the account and token when the server runs with `SIGN_UP_EMAIL_VERIFICATION=off` (then verify and resend answer `404 SIGN_UP_NOT_FOUND`).
 - `POST /api/v1/accounts/sign-up/verify` with `{ "email", "code" }` (no bearer token).
 - `POST /api/v1/accounts/sign-up/resend` with `{ "email" }` (no bearer token).
 - `POST /api/v1/accounts/sign-in` with `{ "email", "password" }` (no bearer token).
@@ -34,7 +34,7 @@ A teacher signs up with an email and a password, receives an 8-character code by
 Preconditions:
 
 - Baseline from the [README](./README.md), and `vapi doctor` printed `DOCTOR HEALTHY`.
-- The server was launched by `launch.sh` (netlify dev, so the fixed code `88888888` and the outbox are in effect, and `SIGN_UP_EMAIL_VERIFICATION` is unset, i.e. on).
+- The server was launched by `launch.sh` (netlify dev, so the fixed code `88888888` and the outbox are in effect, and `dev:local` sets `SIGN_UP_EMAIL_VERIFICATION=on`).
 - No account or Pending Sign-up exists yet for `verify.teacher@example.edu`, `tries.teacher@example.edu` or `lock.teacher@example.edu`. Any new launch meets this.
 
 - **Sign up (mixed-case email with spaces).** Run `vapi req teacher-accounts sign-up POST /api/v1/accounts/sign-up --json '{"email":"  Verify.Teacher@Example.edu ","password":"correct horse battery"}' --expect 202 --expect-field status=code-sent --expect-field resendAfterSec=60`. No account and no token exist yet.
@@ -60,7 +60,7 @@ Preconditions:
 ## Gotchas
 
 - Sign-up no longer returns a token. Any recipe that needs a teacher must sign up (`--expect 202`) and then verify with code `88888888` (`--expect 201 --save accountToken=accountToken`). The fixed code exists only under netlify dev (`DEV_ONLY_SIGN_UP_CODE` in `src/app-runtime.ts`); a deployed site generates a random code and sends real email.
-- With `SIGN_UP_EMAIL_VERIFICATION=off` sign-up answers `201` with the token directly and verify and resend answer `404`. `launch.sh` does not set it, so the recipes above assume it is on.
+- With `SIGN_UP_EMAIL_VERIFICATION=off` sign-up answers `201` with the token directly and verify and resend answer `404`. `dev:local` (which `launch.sh` runs) sets it to on, so the recipes above assume it is on.
 - `.netlify/dev-outbox.jsonl` survives relaunches and is never cleaned. `vapi outbox` counts only lines written since this run's `dev-local.pid` was created, so counts start at 0 on each launch. The file holds recipients and bodies; don't `cat` it into a transcript, use `vapi outbox`.
 - Re-signing up for an email with a Pending Sign-up answers `202` again (same code, new password) and only re-sends when the one-a-minute / five-an-hour limit allows.
 - The email is normalised only on the way in. Assert the `email` the server returns, not the string you sent.

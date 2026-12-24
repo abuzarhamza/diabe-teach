@@ -14,9 +14,9 @@ const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8" };
 
 /**
  * POST /api/v1/accounts/sign-up. SIGN_UP_EMAIL_VERIFICATION picks the use
- * case: `on` (the default) stores a Pending Sign-up and emails its
- * 8-character code, 202 (ADR-0011); `off` creates the Instructor Account at
- * once, 201 with the account and Account Token (the same body as verify's).
+ * case: `off` (the default) creates the Instructor Account at once, 201 with
+ * the account and Account Token (the same body as verify's); `on` stores a
+ * Pending Sign-up and emails its 8-character code, 202 (ADR-0011).
  */
 export function createSignUpHandler(dependencies?: SignUpHandlerDependencies) {
   const deps = {

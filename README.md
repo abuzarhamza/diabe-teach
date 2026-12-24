@@ -127,6 +127,85 @@ A complete, Git-tracked **Bruno** collection covering all **24 implemented endpo
 
 ---
 
+## ☁️ Deploying to Netlify (Production Setup)
+
+A merge to `main` deploys production. Settings live in Netlify → **Site configuration → Environment variables**. Netlify only applies a changed variable to **new** deploys, so after changing one, go to **Deploys → Trigger deploy → Deploy site**.
+
+### Required settings
+
+| Variable | Value | Notes |
+|---|---|---|
+| `DATABASE_PROVIDER` | `postgres` (or `mongo`, the default) | Picks the store ([ADR-0010](docs/adr/0010-postgresql-adapter-beside-mongodb.md)). |
+| `DATABASE_URL` | Postgres connection string (secret, scope **Functions**) | Use a limited **app** role (production uses `diabe_app_prod`: read and write rows, no table changes). `NETLIFY_DB_URL` also works. With `mongo`: `MONGODB_URI` instead. |
+| `ACCOUNT_TOKEN_SECRET` | long random string (secret) | Signs teacher Account Tokens. Changing it signs every teacher out. |
+| `CAPABILITY_TOKEN_SECRET` | long random string (secret) | Signs game tokens. |
+| `API_KEY` | leave **unset** for the website | When set, every route needs `x-api-key`, which the browser app never sends (and must never be built with `VITE_API_KEY`). |
+
+Generate a secret with `openssl rand -base64 48` in your own terminal.
+
+### Optional features (both off by default)
+
+A fresh deploy works with neither: teachers sign up and are signed in at once, and there is no bot check.
+
+**1. Emailed sign-up code** (`SIGN_UP_EMAIL_VERIFICATION`, [ADR-0011](docs/adr/0011-instructor-accounts-created-only-after-an-emailed-code.md))
+
+| Variable | Value |
+|---|---|
+| `SIGN_UP_EMAIL_VERIFICATION` | `off` (the default when unset): **Create account** makes the account straight away. `on`: it emails an 8-character code first, and the account exists only once the teacher enters it on "Enter your code". |
+| `SIGN_UP_CODE_SECRET` | needed only with `on`: `openssl rand -base64 48` (secret, scope Functions). Keep it stable: changing it only breaks codes already sent but not yet entered. |
+| `EMAIL_PROVIDER` | needed only with `on`: `resend` |
+| `RESEND_API_KEY` | needed only with `on`: your Resend API key (secret) |
+| `EMAIL_FROM` | needed only with `on`: e.g. `Concept Chain <onboarding@resend.dev>`. Resend's shared sender delivers only to your own Resend account address; real teachers need a verified domain. |
+
+To turn it on: set the last four first, then `SIGN_UP_EMAIL_VERIFICATION=on`, then redeploy. To turn it off again: delete `SIGN_UP_EMAIL_VERIFICATION` (or set `off`) and redeploy. Accounts made while it is off are not email-verified. Locally, `npm run dev:local` runs with it **on** (fixed code `88888888`, emails written to `.netlify/dev-outbox.jsonl`); start it with `SIGN_UP_EMAIL_VERIFICATION=off npm run dev:local` to try the other mode.
+
+**2. Cloudflare Turnstile bot check** on Sign in, Create account and "Send a new code"
+
+1. Cloudflare dashboard → **Turnstile → Add widget**: name it, add the hostname `conceptchainedu.netlify.app` (plus any custom domain), mode **Managed**, pre-clearance **No** → **Create**. It shows a **Site Key** and a **Secret Key**.
+2. In Netlify, set **both** of these, then redeploy:
+
+| Variable | Production | Deploy Previews (Cloudflare test keys) | Notes |
+|---|---|---|---|
+| `TURNSTILE_SECRET_KEY` | the Secret Key | `1x0000000000000000000000000000000AA` | Secret, scope **Functions**. |
+| `VITE_TURNSTILE_SITE_KEY` | the Site Key | `1x00000000000000000000AA` | **Not** secret (it is built into the page), scope **Builds**. |
+
+Set them together: the secret without the site key makes every sign-in fail with "We couldn't confirm you're a person". To switch the check off, delete `TURNSTILE_SECRET_KEY` and redeploy.
+
+### Database (PostgreSQL)
+
+The Netlify build does **not** run migrations. After merging a PR that adds a folder under `drizzle/migrations/`, apply it to production yourself, or that feature answers "An unexpected error occurred".
+
+Both scripts run as the role that **owns** the tables (on Neon: `neondb_owner`), not the app role: only the owner may create or drop tables, and tables it creates are shared with the app role automatically. Put that role's connection string (Neon → your production branch → **Connect** → role `neondb_owner`, pooling off) in a file that git ignores:
+
+```bash
+# .env.prod.local  (ignored by git: .env* and *.local)
+DATABASE_URL_UNPOOLED=postgresql://neondb_owner:…@ep-…neon.tech/concept_chain?sslmode=require
+```
+
+| Task | Command | What it does |
+|---|---|---|
+| Apply new migrations (safe, keeps data) | `node --env-file=.env.prod.local --import tsx scripts/migrate-postgres.ts` | Applies only the migrations not yet applied, then adds the example System Pack if missing. Safe to run again. |
+| Wipe and rebuild (**deletes everything**) | `node --env-file=.env.prod.local --import tsx scripts/reset-postgres.ts` | Run once without `--confirm` first: it changes nothing and prints the host. Then add `--confirm <that host>`. It drops every table, row and enum type (teacher accounts, games, packs) and the migration record, keeps the `public` schema and its grants, re-applies every migration and loads the System Pack. No undo. |
+
+For the dev database in `.env.local`, use `npm run db:migrate` and `npm run db:reset` (add `-- --confirm <host>` to the reset). Both scripts print only the host and database name, never the password. Delete `.env.prod.local` when you are done.
+
+### Troubleshooting
+
+"An unexpected error occurred" on the site is a server crash (HTTP 500). Netlify → **Logs → Functions** → the route (`sign-up`, `sign-in`, …) shows the cause:
+
+| Log line or message | Cause | Fix |
+|---|---|---|
+| `SIGN_UP_CODE_SECRET is not set` | Emailed code is on without its secret | Set `SIGN_UP_CODE_SECRET` and redeploy, or turn the emailed code off. |
+| `EMAIL_PROVIDER is resend but not set: …` | An email variable is missing | Set the variable it names and redeploy. |
+| `relation "…" does not exist` | A migration was not applied | Run the migrate script above. No redeploy needed. |
+| `must be owner of schema …` / `of table …` | A script ran as the app role | Use the `neondb_owner` connection string. |
+| "We couldn't confirm you're a person" | Turnstile refused the token. The log's `human check refused` line gives Cloudflare's reason. | `invalid-input-secret`: the secret doesn't match the site key, so copy it again and redeploy. Token reasons: reload the page and retry. |
+| "Wrong email or password" | Normal sign-in refusal | Nothing to fix. |
+
+For a read-only health check of the live site: `node --import tsx .agents/skills/verify-diabe-teach-prod/scripts/vprod.ts doctor` (ends with `DOCTOR HEALTHY`).
+
+---
+
 ## 🛠️ Commands & Verification Suite
 
 | Command | Description |
@@ -145,6 +224,8 @@ A complete, Git-tracked **Bruno** collection covering all **24 implemented endpo
 | `npx vitest run --no-file-parallelism` | Run all Vitest unit, handler, contract, and architecture guard tests |
 | `npm run test:postgres:real` | Opt-in: rerun the account contract and the classroom stampede on a real Postgres in Docker (`@testcontainers/postgresql`) |
 | `npm run db:generate` | Generate a Postgres migration in `drizzle/migrations/` from the Drizzle schema (commit the output) |
+| `npm run db:migrate` | Apply pending Postgres migrations and add the System Pack (database from `.env.local`; see [Deploying to Netlify](#️-deploying-to-netlify-production-setup) for production) |
+| `npm run db:reset` | Wipe a Postgres database and rebuild it with the System Pack; changes nothing without `-- --confirm <host>` |
 | `npm run test:bdd` | Run all 5 Cucumber BDD features sequentially against a running `npm run dev:local` (or `dev:local:postgres`) server |
 | `npm run generate:request-schemas` | Regenerate Ajv 2020-12 request schemas from [`docs/api/openapi.yaml`](docs/api/openapi.yaml) |
 | `npm run generate:api-docs` | Regenerate standalone Bruno HTML docs ([`docs/api/api-docs.html`](docs/api/api-docs.html)) from [`docs/api/bruno/`](docs/api/bruno/) |

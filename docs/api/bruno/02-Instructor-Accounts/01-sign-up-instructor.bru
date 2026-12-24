@@ -44,7 +44,7 @@ docs {
 
   Starts creating an **Instructor Account** (ADR-0011): stores a **Pending Sign-up** (the email trimmed and lower-cased, an Argon2id hash of the password of at least 10 characters, and a scrambled 8-character code) and emails the code. No account and no Account Token exist yet: confirm the code with **Verify Sign-up**.
 
-  The server setting `SIGN_UP_EMAIL_VERIFICATION` picks the answer: `on` (the default) is the emailed-code flow above (202). `off` creates the account at once, sends no email and answers 201 with the account and a 12-hour Account Token (the same body as Verify Sign-up's 201), which this request then saves as `{{accountToken}}` and `{{accountId}}`; Verify Sign-up and Resend then answer 404 `SIGN_UP_NOT_FOUND`.
+  The server setting `SIGN_UP_EMAIL_VERIFICATION` picks the answer: `on` is the emailed-code flow above (202; `npm run dev:local` runs with it on). `off` (the default on a deployed site) creates the account at once, sends no email and answers 201 with the account and a 12-hour Account Token (the same body as Verify Sign-up's 201), which this request then saves as `{{accountToken}}` and `{{accountId}}`; Verify Sign-up and Resend then answer 404 `SIGN_UP_NOT_FOUND`.
 
   Under `netlify dev` nothing is sent: the email is appended to `.netlify/dev-outbox.jsonl`. Under `netlify dev` every code is `88888888` (`DEV_ONLY_SIGN_UP_CODE`), already set as `{{signUpCode}}` in the Local Dev environment; a deployed site emails a random code, which you copy into `{{signUpCode}}`.
 

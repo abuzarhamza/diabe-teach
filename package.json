@@ -40,6 +40,7 @@
     "bench": "vitest bench --run",
     "test:mutation": "stryker run",
     "db:migrate": "node --env-file-if-exists=.env.local --import tsx scripts/migrate-postgres.ts",
+    "db:reset": "node --env-file-if-exists=.env.local --import tsx scripts/reset-postgres.ts",
     "email:test-sign-up-code": "node --import tsx scripts/send-test-sign-up-code-email.ts"
   },
   "dependencies": {

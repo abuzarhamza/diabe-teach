@@ -76,6 +76,7 @@ describe("penetration & API Security Tests: OWASP API Top 10 & Cross-Session BOL
   };
 
   const sharedDeps = {
+    signUpEmailVerification: "on" as const,
     accountRepo,
     pendingSignUpRepo: new InMemoryPendingSignUpRepository(),
     emailSender: new FakeEmailSender(),

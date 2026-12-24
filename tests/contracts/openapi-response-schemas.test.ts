@@ -187,6 +187,7 @@ describe("openAPI response schema contract suite (api-testing-suite ticket 02)",
     let seq = 0;
 
     const deps = {
+      signUpEmailVerification: "on" as const,
       accountRepo,
       pendingSignUpRepo: new InMemoryPendingSignUpRepository(),
       emailSender: new FakeEmailSender(),

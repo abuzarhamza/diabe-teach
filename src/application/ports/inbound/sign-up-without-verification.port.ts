@@ -6,8 +6,8 @@ import type { PasswordHasherPort } from "../outbound/password-hasher.port.js";
 import type { InstructorAccountRepositoryPort } from "../outbound/persistence/instructor-account-repository.port.js";
 
 /**
- * SIGN_UP_EMAIL_VERIFICATION: `on` (the default) emails a code before the
- * account exists (ADR-0011); `off` creates the account at sign-up.
+ * SIGN_UP_EMAIL_VERIFICATION: `off` (the default) creates the account at
+ * sign-up; `on` emails a code before the account exists (ADR-0011).
  */
 export type SignUpEmailVerification = "on" | "off";
 
