@@ -132,6 +132,26 @@ function defineInstructorAccountRepositoryContract(
       expect(cleared?.toProps()).toEqual(account.toProps());
     });
 
+    it("stores a changed password with cleared counters and the change time, and nothing else", async () => {
+      const account = await newAccount(`password-${name}@aku.edu`);
+      await harness.repo.create(account);
+      const now = new Date("2026-12-23T09:00:00.000Z");
+      for (let attempt = 0; attempt < InstructorAccount.MAX_FAILED_SIGN_INS; attempt++) {
+        account.recordFailedSignIn(now);
+      }
+      await harness.repo.saveSignInCounters(account);
+
+      account.changePassword("$argon2id$the-new-password-hash", now);
+      await harness.repo.savePassword(account);
+      const stored = await harness.repo.findByEmail(account.email);
+
+      expect(stored?.toProps()).toEqual(account.toProps());
+      expect(stored?.passwordHash).toBe("$argon2id$the-new-password-hash");
+      expect(stored?.lockedUntil).toBeNull();
+      expect(stored?.failedSignInCount).toBe(0);
+      expect(stored?.passwordChangedAt).toEqual(now);
+    });
+
     it("counts every one of four concurrent failed attempts", async () => {
       const account = await newAccount(`concurrent-four-${name}@aku.edu`);
       await harness.repo.create(account);

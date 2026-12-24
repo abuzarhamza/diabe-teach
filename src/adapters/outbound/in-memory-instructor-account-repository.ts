@@ -45,6 +45,24 @@ export class InMemoryInstructorAccountRepository implements InstructorAccountRep
     );
   }
 
+  public async savePassword(account: InstructorAccount): Promise<void> {
+    const stored = this.#accountsById.get(account.accountId);
+    if (!stored) {
+      return;
+    }
+    const { passwordHash, failedSignInCount, lockedUntil, passwordChangedAt } = account.toProps();
+    this.#accountsById.set(
+      account.accountId,
+      InstructorAccount.rehydrate({
+        ...stored.toProps(),
+        passwordHash,
+        failedSignInCount,
+        lockedUntil,
+        passwordChangedAt: passwordChangedAt ?? null,
+      }),
+    );
+  }
+
   public async recordFailedSignIn(accountId: string, now: Date): Promise<InstructorAccount | null> {
     // No await between the read and the write, so each call is atomic.
     const stored = this.#accountsById.get(accountId);

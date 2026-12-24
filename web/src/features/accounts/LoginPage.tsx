@@ -104,6 +104,14 @@ export function LoginPage() {
     attempt(credentials, signUpCredentialsProblem(credentials.email, credentials.password), signUp);
   }
 
+  // "Forgot your password?" opens /reset-password with the email typed so far (read at click time).
+  function carryEmail(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    navigate("/reset-password", {
+      state: { email: emailRef.current?.value.trim() ?? "" },
+    });
+  }
+
   function handleSignOut() {
     // The Email field does not exist until the form renders, so its ref callback takes the cursor then.
     focusEmailOnShowRef.current = true;
@@ -163,7 +171,11 @@ export function LoginPage() {
                   <button className="btn" type="button" disabled={isPending} onClick={handleCreateAccount}>Create account</button>
                 </div>
                 <ErrorBanner sentence={shown?.sentence} error={localProblem ? null : serverError} />
-                <p className="foot"><Link to="/verify-email">Already have a code? Enter it</Link></p>
+                <p className="foot">
+                  <Link to="/reset-password" onClick={carryEmail}>Forgot your password?</Link>
+                  {" · "}
+                  <Link to="/verify-email">Already have a code? Enter it</Link>
+                </p>
               </form>
             )}
 

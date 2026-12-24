@@ -47,7 +47,7 @@ describe("netlify function: stateless Streamable HTTP POST /mcp", () => {
     }));
     expect(listRes.status).toBe(200);
     const listJson = await listRes.json() as { result: { tools: Array<{ name: string }> } };
-    expect(listJson.result.tools).toHaveLength(27);
+    expect(listJson.result.tools).toHaveLength(29);
 
     const callRes = await handler(makeMcpPostRequest({
       jsonrpc: "2.0",

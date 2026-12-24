@@ -15,6 +15,11 @@ export interface InstructorAccountRepositoryPort {
    */
   saveSignInCounters: (account: InstructorAccount) => Promise<void>;
   /**
+   * Stores a changed password (ADR-0012): the password hash, the cleared
+   * sign-in counters and `passwordChangedAt`. Nothing else changes.
+   */
+  savePassword: (account: InstructorAccount) => Promise<void>;
+  /**
    * Records one wrong password at `now` as a single atomic update on the
    * stored account (the aggregate's rule: the fifth in a row locks it for 15
    * minutes and restarts the count). Does nothing while a lock is in force at

@@ -68,6 +68,10 @@ _Avoid_: JWT session cookie, API key, user login token
 A teacher's persistent identity, made of a unique email (trimmed and lower-cased) and a password kept only as a hash. It has no display name; the name learners see is chosen per Game Session.
 _Avoid_: User, profile, login, teacher record
 
+**Password Reset**:
+A forgotten-password reset waiting for its emailed 8-character code (ADR-0012), one per Instructor Account email. The right code, with a new password, changes the password, lifts any sign-in lock and signs the teacher in. It works for 5 days; five wrong codes end it; asking again replaces the code. Stored only as a hash.
+_Avoid_: Password recovery token, reset link
+
 **Pending Sign-up**:
 A sign-up waiting for its emailed 8-character code: the email, the password (kept only as a hash) and the code (kept only scrambled). It is not an Instructor Account and gives no Account Token; the right code turns it into the Instructor Account. One per email; it works for up to 30 days.
 _Avoid_: Unverified account, inactive account, registration request

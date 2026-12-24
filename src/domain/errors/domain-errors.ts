@@ -436,10 +436,10 @@ export class InvalidAccountEmailError extends DomainError {
 export class InvalidAccountPasswordError extends DomainError {
   public readonly code = "INVALID_REQUEST_BODY" as const;
 
-  public constructor(minLength: number, maxLength: number) {
+  public constructor(minLength: number, maxLength: number, field = "password") {
     super(
       `A password of at least ${minLength} characters (and at most ${maxLength}) is required.`,
-      { field: "password", minLength, maxLength },
+      { field, minLength, maxLength },
     );
   }
 }
@@ -504,6 +504,40 @@ export class PendingSignUpChangedError extends DomainError {
 
   public constructor() {
     super("This sign-up was changed by another request. Try again.");
+  }
+}
+
+/**
+ * No Password Reset for this email: never asked for, already used, expired
+ * after 5 days, or ended by five wrong codes. Also the answer for an email
+ * with no account, so it reveals nothing. The teacher asks for a new code.
+ */
+export class PasswordResetNotFoundError extends DomainError {
+  public readonly code = "RESET_NOT_FOUND" as const;
+
+  public constructor() {
+    super("No password reset is waiting for this email, or its code has ended. Ask for a new code.");
+  }
+}
+
+/** A password reset code that does not match; `triesLeft` says how many remain. */
+export class PasswordResetCodeWrongError extends DomainError {
+  public readonly code = "RESET_CODE_WRONG" as const;
+
+  public constructor(triesLeft: number) {
+    super("That code is not right. Check the email and try again.", { triesLeft });
+  }
+}
+
+/**
+ * A Password Reset save found the stored one changed (or created) by another
+ * request since it was loaded. Nothing was overwritten; safe to retry.
+ */
+export class PasswordResetChangedError extends DomainError {
+  public readonly code = "CONCURRENT_UPDATE_CONFLICT" as const;
+
+  public constructor() {
+    super("This password reset was changed by another request. Try again.");
   }
 }
 

@@ -7,6 +7,7 @@ import type { EmailSenderPort } from "../../../application/ports/outbound/email-
 import type { IdGeneratorPort } from "../../../application/ports/outbound/id-generator.port.js";
 import type { LoggerPort } from "../../../application/ports/outbound/logger.port.js";
 import type { PasswordHasherPort } from "../../../application/ports/outbound/password-hasher.port.js";
+import type { PasswordResetServices } from "../../../application/ports/outbound/password-reset.port.js";
 import type { CurriculumPackRepositoryPort } from "../../../application/ports/outbound/persistence/curriculum-pack-repository.port.js";
 import type { GameSessionRepositoryPort } from "../../../application/ports/outbound/persistence/game-session-repository.port.js";
 import type { InstructorAccountRepositoryPort } from "../../../application/ports/outbound/persistence/instructor-account-repository.port.js";
@@ -42,6 +43,8 @@ export interface McpServerDependencies {
   readonly accountTokenVerifier: AccountTokenVerifierPort;
   readonly idGenerator: IdGeneratorPort;
   readonly logger?: LoggerPort;
+  /** Forgot-password reset (ADR-0012); absent, both reset tools answer PASSWORD_RESET_UNAVAILABLE. */
+  readonly passwordReset?: PasswordResetServices;
 }
 
 /**

@@ -38,6 +38,8 @@ export const instructorAccounts = pgTable("instructor_accounts", {
   failedSignInCount: integer("failed_sign_in_count").notNull().default(0),
   lockedUntil: timestampTz("locked_until"),
   createdAt: timestampTz("created_at").notNull(),
+  /** Set by a password reset (ADR-0012); null until the first one. */
+  passwordChangedAt: timestampTz("password_changed_at"),
 }, table => [
   unique(INSTRUCTOR_ACCOUNTS_EMAIL_UNIQUE).on(table.email),
 ]);
@@ -66,6 +68,31 @@ export const pendingSignUps = pgTable("pending_sign_ups", {
   version: integer("version").notNull().default(0),
 }, table => [
   index("pending_sign_ups_expires_at_idx").on(table.expiresAt),
+]);
+
+/** The primary key a second Password Reset for the same email violates. */
+export const PASSWORD_RESETS_PKEY = "password_resets_pkey";
+
+/**
+ * One row per Password Reset (ADR-0012), keyed by the account's normalised
+ * email. Only `code_hash` is stored (HMAC-SHA-256 under a key derived from
+ * SIGN_UP_CODE_SECRET); asking again replaces it. Not a foreign key to
+ * `instructor_accounts`, like `pending_sign_ups`: accounts are never deleted,
+ * and confirm treats a missing account as no reset.
+ */
+export const passwordResets = pgTable("password_resets", {
+  email: text("email").primaryKey(),
+  accountId: text("account_id").notNull(),
+  codeHash: text("code_hash").notNull(),
+  wrongTries: integer("wrong_tries").notNull().default(0),
+  sentAt: timestampTz("sent_at").array().notNull().default(sql`'{}'::timestamptz[]`),
+  lastSentAt: timestampTz("last_sent_at"),
+  lastMessageId: text("last_message_id"),
+  createdAt: timestampTz("created_at").notNull(),
+  expiresAt: timestampTz("expires_at").notNull(),
+  version: integer("version").notNull().default(0),
+}, table => [
+  index("password_resets_expires_at_idx").on(table.expiresAt),
 ]);
 
 /** The primary key a second registration of the same Pack Version violates. */

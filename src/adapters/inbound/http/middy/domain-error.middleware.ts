@@ -2,6 +2,7 @@ import type { MiddlewareObj } from "@middy/core";
 import type { RequestLogFields } from "../lambda-to-v2-wrapper.types.js";
 import { EmailDeliveryFailedError } from "../../../../application/errors/email-errors.js";
 import { HumanCheckFailedError, HumanCheckUnavailableError } from "../../../../application/errors/human-check-errors.js";
+import { PasswordResetUnavailableError } from "../../../../application/errors/password-reset-errors.js";
 import {
   AccountTemporarilyLockedError,
   AdjudicationLockedError,
@@ -34,6 +35,9 @@ import {
   PackNotFoundError,
   PackValidationFailedError,
   ParticipantHasLeftError,
+  PasswordResetChangedError,
+  PasswordResetCodeWrongError,
+  PasswordResetNotFoundError,
   PayloadTooLargeError,
   PendingSignUpChangedError,
   PhaseClosedForSubmissionsError,
@@ -83,6 +87,7 @@ export function domainErrorMiddleware(): MiddlewareObj<any, any> {
           || error instanceof InvalidAccountPasswordError
           || error instanceof InvalidSignUpCodeError
           || error instanceof SignUpCodeWrongError
+          || error instanceof PasswordResetCodeWrongError
           || error instanceof HumanCheckFailedError
         ) {
           statusCode = 400;
@@ -92,6 +97,7 @@ export function domainErrorMiddleware(): MiddlewareObj<any, any> {
           || error instanceof SessionNotFoundError
           || error instanceof RoomCodeNotFoundError
           || error instanceof SignUpNotFoundError
+          || error instanceof PasswordResetNotFoundError
         ) {
           statusCode = 404;
         }
@@ -111,6 +117,7 @@ export function domainErrorMiddleware(): MiddlewareObj<any, any> {
           || error instanceof PhaseHasNoTimerError
           || error instanceof SoloSessionNotJoinableError
           || error instanceof PendingSignUpChangedError
+          || error instanceof PasswordResetChangedError
         ) {
           statusCode = 409;
         }
@@ -134,6 +141,10 @@ export function domainErrorMiddleware(): MiddlewareObj<any, any> {
         // The email service refused or timed out, or (EmailNotConfiguredError,
         // a subclass) a deployed site has no email provider: retry later.
         else if (error instanceof EmailDeliveryFailedError) {
+          statusCode = 503;
+        }
+        // The site cannot send email or has no SIGN_UP_CODE_SECRET.
+        else if (error instanceof PasswordResetUnavailableError) {
           statusCode = 503;
         }
         // Cloudflare could not answer the bot check: retry later.
