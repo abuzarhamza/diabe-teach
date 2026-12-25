@@ -6,6 +6,8 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import {
   DEFAULT_ROUND_TIMERS,
   includesSurvey,
+  NEW_PACK_HINT,
+  NEW_PACK_LINK,
   NO_PACKS_SENTENCE,
   NO_SURVEY_SENTENCE,
   NO_TIMER_LABEL,
@@ -67,6 +69,23 @@ function PackChoice({ pack, checked, onChoose }: PackChoiceProps) {
         <span className="by" id={factsId}>{packSetupFacts(pack)}</span>
       </span>
     </label>
+  );
+}
+
+// The way to a new topic, shaped like a topic: a dashed tile after the list (or alone when there is none).
+function NewPackTile() {
+  return (
+    <div className="packs newpack-row">
+      <Link className="pack newpack" to="/packs/new">
+        <span>
+          <span className="nm">
+            <span aria-hidden="true">+ </span>
+            {NEW_PACK_LINK}
+          </span>
+          <span className="by">{NEW_PACK_HINT}</span>
+        </span>
+      </Link>
+    </div>
   );
 }
 
@@ -186,13 +205,7 @@ export function GameSetupPage() {
             </h2>
             {packs.isPending && <p className="note">Loading the pack library…</p>}
             {showRequestedRefusal && <ErrorBanner sentence={REQUESTED_PACK_UNUSABLE} />}
-            {noPacks && (
-              <p className="note">
-                {NO_PACKS_SENTENCE}
-                {" "}
-                <Link to="/packs/new">Create a pack</Link>
-              </p>
-            )}
+            {noPacks && <p className="note">{NO_PACKS_SENTENCE}</p>}
             {packs.data && !noPacks && (
               <div className="packs" role="radiogroup" aria-labelledby="setup-pack-heading">
                 {playable.map(pack => (
@@ -200,6 +213,8 @@ export function GameSetupPage() {
                 ))}
               </div>
             )}
+            {/* Always in sight, next to the topics: a teacher who wants their own topic sees where to make it. */}
+            {packs.data && <NewPackTile />}
             <ErrorBanner error={packs.error} />
           </section>
         </div>
