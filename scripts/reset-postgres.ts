@@ -24,6 +24,7 @@ import process from "node:process";
 import { pathToFileURL } from "node:url";
 import { Pool as PgPool } from "pg";
 import { PostgresCredentialStripper } from "../src/adapters/outbound/postgres/postgres-credential-stripper.js";
+import { PostgresSslModePinner } from "../src/adapters/outbound/postgres/postgres-ssl-mode-pinner.js";
 import { describeTarget, migrateAndSeed, migrationConnectionString } from "./migrate-postgres.js";
 
 export const EXIT_OK = 0;
@@ -80,7 +81,10 @@ export async function resetPostgres(options: ResetOptions): Promise<number> {
   }
 
   output.log(`🐘 Resetting ${target}`);
-  const pool = new PgPool({ connectionString, max: 1 });
+  const pool = new PgPool({
+    connectionString: PostgresSslModePinner.pin(connectionString),
+    max: 1,
+  });
   try {
     await logRowCounts(pool, output);
     await wipe(pool);
