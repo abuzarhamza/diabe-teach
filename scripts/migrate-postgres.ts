@@ -20,6 +20,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool as PgPool } from "pg";
 import { PostgresCredentialStripper } from "../src/adapters/outbound/postgres/postgres-credential-stripper.js";
+import { PostgresSslModePinner } from "../src/adapters/outbound/postgres/postgres-ssl-mode-pinner.js";
 import { PostgresSystemPackSeeder } from "../src/adapters/outbound/postgres/postgres-system-pack-seeder.js";
 
 export const MIGRATIONS_FOLDER = fileURLToPath(new URL("../drizzle/migrations", import.meta.url));
@@ -51,7 +52,10 @@ async function main(): Promise<void> {
   }
   console.log(`🐘 Migrating ${describeTarget(connectionString)}`);
 
-  const pool = new PgPool({ connectionString, max: 1 });
+  const pool = new PgPool({
+    connectionString: PostgresSslModePinner.pin(connectionString),
+    max: 1,
+  });
   try {
     await migrateAndSeed(pool, line => console.log(line));
   }

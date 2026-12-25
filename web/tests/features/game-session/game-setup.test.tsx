@@ -232,9 +232,22 @@ describe("game Setup refusals and edge cases are explained (react-game-setup 02)
     renderApp("/setup");
 
     expect(await screen.findByText("There are no packs to pick from yet.")).toBeTruthy();
-    const link = screen.getByRole("link", { name: "Create a pack" });
+    const link = screen.getByRole("link", { name: /Create a new pack/ });
     expect(link.getAttribute("href")).toBe("/packs/new");
     expect(startButton().disabled).toBe(true);
+  });
+
+  it("shows \"Create a new pack\" next to the topics even when the System Pack is there", async () => {
+    await openSetup("/setup", [systemPack]);
+    const link = screen.getByRole("link", { name: /Create a new pack/ });
+    expect(link.getAttribute("href")).toBe("/packs/new");
+    expect(link.textContent).toContain("Your own topic and cards");
+  });
+
+  it("\"Create a new pack\" opens the Pack Editor", async () => {
+    const { user, router } = await openSetup("/setup", [systemPack]);
+    await user.click(screen.getByRole("link", { name: /Create a new pack/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/packs/new"));
   });
 
   it("a 422 names how many cards the pack has and how many its board needs", async () => {

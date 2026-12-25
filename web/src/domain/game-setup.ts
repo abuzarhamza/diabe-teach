@@ -124,6 +124,10 @@ export const REQUESTED_PACK_UNUSABLE = "The pack in your link can't be used: it 
 // Shown instead of the topics when there is no playable pack.
 export const NO_PACKS_SENTENCE = "There are no packs to pick from yet.";
 
+// The tile under the topics that opens the Pack Editor, always shown so making a topic needs no hunting.
+export const NEW_PACK_LINK = "Create a new pack";
+export const NEW_PACK_HINT = "Your own topic and cards";
+
 // True when ?packId names a pack no game can start with (archived, or not in the list).
 export function requestedPackUnusable(packs: SetupPack[], requestedPackId: string | null): boolean {
   return requestedPackId !== null && !playablePacks(packs).some(pack => pack.id === requestedPackId);

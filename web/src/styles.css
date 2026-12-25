@@ -194,6 +194,9 @@ header.top nav a{font-weight:700;color:var(--accent)}
 .pack.choice:hover{border-color:var(--accent)}
 .pack.choice:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
 .pack.choice input{margin:0;accent-color:var(--accent)}
+.newpack-row{margin-top:8px}
+.pack.newpack{border-style:dashed;color:var(--accent);text-decoration:none}
+.pack.newpack:hover,.pack.newpack:focus-visible{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
 .side{align-self:stretch}
 .startp{position:sticky;top:12px}
 @media (max-width:920px){.startp{position:static}}
